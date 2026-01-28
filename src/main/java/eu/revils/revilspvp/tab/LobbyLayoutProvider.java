@@ -52,7 +52,9 @@ final class LobbyLayoutProvider implements BiConsumer<Player, TabLayout> {
     }
 
     public List<RankData> getSortedRanks() {
-        List<RankData> ranks = new ArrayList<>(AquaCore.INSTANCE.getRankManagement().getRanks());
+        List<RankData> ranks = new ArrayList<RankData>(
+                AquaCore.INSTANCE.getRankManagement().getRanks().values()
+        );
         ranks.sort(Comparator.comparing(RankData::getWeight).reversed());
         return ranks;
     }

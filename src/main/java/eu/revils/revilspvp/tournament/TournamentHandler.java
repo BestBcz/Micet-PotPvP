@@ -233,15 +233,24 @@ public class TournamentHandler implements Listener {
     private static List<TournamentStatus> allStatuses = Lists.newArrayList();
 
     private void populateTournamentStatuses() {
+        // 获取所有可用的 Kit
         List<KitType> viewableKits = KitType.getAllTypes().stream().filter(kit -> !kit.isHidden()).collect(Collectors.toList());
+
+        // 这一部分是原本就有的，是安全的
         allStatuses.add(new TournamentStatus(0, ImmutableList.of(1), ImmutableList.of(16, 32), viewableKits));
         allStatuses.add(new TournamentStatus(250, ImmutableList.of(1), ImmutableList.of(32), viewableKits));
-        allStatuses.add(new TournamentStatus(300, ImmutableList.of(1), ImmutableList.of(48, 64), ImmutableList.of(KitType.byId("NODEBUFF"))));
-        allStatuses.add(new TournamentStatus(400, ImmutableList.of(1), ImmutableList.of(64), ImmutableList.of(KitType.byId("NODEBUFF"))));
-        allStatuses.add(new TournamentStatus(500, ImmutableList.of(1), ImmutableList.of(128), ImmutableList.of(KitType.byId("NODEBUFF"))));
-        allStatuses.add(new TournamentStatus(600, ImmutableList.of(1), ImmutableList.of(128), ImmutableList.of(KitType.byId("NODEBUFF"))));
-        allStatuses.add(new TournamentStatus(700, ImmutableList.of(1), ImmutableList.of(128), ImmutableList.of(KitType.byId("NODEBUFF"))));
-        allStatuses.add(new TournamentStatus(800, ImmutableList.of(1), ImmutableList.of(128), ImmutableList.of(KitType.byId("NODEBUFF"))));
+
+        // --- 修改开始 ---
+        // 原代码强行使用了 KitType.byId("NODEBUFF")，如果该 Kit 不存在就会崩服。
+        // 我们这里改回使用 viewableKits，这样无论你有多少 Kit，或者叫什么名字，都不会崩。
+
+        allStatuses.add(new TournamentStatus(300, ImmutableList.of(1), ImmutableList.of(48, 64), viewableKits));
+        allStatuses.add(new TournamentStatus(400, ImmutableList.of(1), ImmutableList.of(64), viewableKits));
+        allStatuses.add(new TournamentStatus(500, ImmutableList.of(1), ImmutableList.of(128), viewableKits));
+        allStatuses.add(new TournamentStatus(600, ImmutableList.of(1), ImmutableList.of(128), viewableKits));
+        allStatuses.add(new TournamentStatus(700, ImmutableList.of(1), ImmutableList.of(128), viewableKits));
+        allStatuses.add(new TournamentStatus(800, ImmutableList.of(1), ImmutableList.of(128), viewableKits));
+        // --- 修改结束 ---
     }
 
     @EventHandler
