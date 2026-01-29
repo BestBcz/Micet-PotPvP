@@ -2,8 +2,9 @@ name: RevilsPvP
 authors:
   - Elb1to
   - Scalebound
+  - Bcz
 version: 3.1
-description: PotPvP for Revils Network by Elb1to and Scalebound.
+description: PotPvP fork.
 main: eu.revils.revilspvp.RevilsPvP
 depend:
   - ProtocolLib
