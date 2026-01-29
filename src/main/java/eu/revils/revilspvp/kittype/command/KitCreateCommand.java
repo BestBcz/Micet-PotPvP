@@ -23,6 +23,8 @@ public class KitCreateCommand {
 		kitType.setDisplayColor(ChatColor.AQUA);
 		kitType.setIcon(new MaterialData(Material.DIAMOND_SWORD));
 		kitType.setSort(50);
+		kitType.setDefaultArmor(player.getInventory().getArmorContents());
+		kitType.setDefaultInventory(player.getInventory().getContents());
 		kitType.saveAsync();
 
 		KitType.getAllTypes().add(kitType);
