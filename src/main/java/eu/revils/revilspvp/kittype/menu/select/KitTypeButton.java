@@ -36,7 +36,7 @@ final class KitTypeButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.WHITE + "★ " + ChatColor.AQUA.toString() + ChatColor.BOLD.toString() + kitType.getDisplayName() + ChatColor.WHITE + " ★";
+        return ChatColor.AQUA.toString() + kitType.getDisplayName();
     }
 
     @Override
@@ -53,7 +53,6 @@ final class KitTypeButton extends Button {
             description.addAll(descriptionLines);
         }
 
-        description.add(ChatColor.YELLOW.toString() + ChatColor.UNDERLINE + "Left-Click" + ChatColor.YELLOW + " to select " + ChatColor.AQUA + ChatColor.BOLD + kitType.getDisplayName() + ChatColor.YELLOW + " kit.");
 
         return description;
     }
