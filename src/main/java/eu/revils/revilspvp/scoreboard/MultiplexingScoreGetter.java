@@ -11,7 +11,6 @@ import eu.revils.revilspvp.setting.Setting;
 import eu.revils.revilspvp.setting.SettingHandler;
 import org.bukkit.entity.Player;
 
-
 import net.frozenorb.qlib.scoreboard.ScoreGetter;
 import net.frozenorb.qlib.util.LinkedList;
 
@@ -24,8 +23,7 @@ final class MultiplexingScoreGetter implements ScoreGetter {
     MultiplexingScoreGetter(
             BiConsumer<Player, LinkedList<String>> matchScoreGetter,
             BiConsumer<Player, LinkedList<String>> lobbyScoreGetter,
-            BiConsumer<Player, LinkedList<String>> gameScoreGetter
-    ) {
+            BiConsumer<Player, LinkedList<String>> gameScoreGetter) {
         this.matchScoreGetter = matchScoreGetter;
         this.lobbyScoreGetter = lobbyScoreGetter;
         this.gameScoreGetter = gameScoreGetter;
@@ -33,7 +31,8 @@ final class MultiplexingScoreGetter implements ScoreGetter {
 
     @Override
     public void getScores(LinkedList<String> scores, Player player) {
-        if (RevilsPvP.getInstance() == null) return;
+        if (RevilsPvP.getInstance() == null)
+            return;
         MatchHandler matchHandler = RevilsPvP.getInstance().getMatchHandler();
         SettingHandler settingHandler = RevilsPvP.getInstance().getSettingHandler();
 
@@ -52,10 +51,7 @@ final class MultiplexingScoreGetter implements ScoreGetter {
         }
 
         if (!scores.isEmpty()) {
-            scores.addFirst("&a&7&m----------------------");
-            scores.add("");
-            scores.add("&7https://revils.eu/");
-            scores.add("&f&7&m----------------------");
+            // Header/Footer handled by individual ScoreGetters
         }
     }
 

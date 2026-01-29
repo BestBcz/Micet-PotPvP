@@ -58,14 +58,16 @@ object SkywarsGameEvent : GameEvent {
             name = "2v2 $name"
         }
 
-        toReturn.add("&cEvent &7($name)")
-        //TODO: Fix MaxPlayers for when the event has started xd
-        toReturn.add("&6 ${RevilsPvPLang.LEFT_ARROW_NAKED} &fPlayers: &7${logic.getPlayersLeft()}/${game.getMaxPlayers()}")
+        eu.revils.revilspvp.scoreboard.ScoreboardHelper.addSeparator(toReturn)
+        toReturn.add("&fEvent&7: &a$name")
+        toReturn.add("&fPlayers&7: &a${logic.getPlayersLeft()}/${game.getMaxPlayers()}")
 
         if (game.state == GameState.RUNNING) {
-            toReturn.add("&6 ${RevilsPvPLang.LEFT_ARROW_NAKED} &fKills: &7${player.getStatistic(Statistic.PLAYER_KILLS)}")
+            toReturn.add("&fKills&7: &a${player.getStatistic(Statistic.PLAYER_KILLS)}")
         }
-
+        toReturn.add("")
+        toReturn.add(eu.revils.revilspvp.scoreboard.ScoreboardHelper.FOOTER)
+        eu.revils.revilspvp.scoreboard.ScoreboardHelper.addSeparatorLong(toReturn)
         return toReturn
     }
 

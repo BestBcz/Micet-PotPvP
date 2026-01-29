@@ -55,6 +55,7 @@ object SumoGameEvent : GameEvent {
             name = "2v2 $name"
         }
 
+        eu.revils.revilspvp.scoreboard.ScoreboardHelper.addSeparator(toReturn)
         toReturn.add("&fEvent&7: &a$name")
         toReturn.add("&fPlayers&7: &a${logic.getPlayersLeft()}/${game.players.size}")
 
@@ -65,12 +66,13 @@ object SumoGameEvent : GameEvent {
                 val opponent = logic.getNextParticipant(fighter)
 
                 if (opponent != null && fighter != null) {
-                    toReturn.add("&7")
-                    toReturn.add("&bCurrent Match&7:")
-                    toReturn.add("&b" + fighter.getName() + "&7 vs. &c" + opponent.getName())
+                    toReturn.add("&fFight&7: &b${fighter.getName()} &3vs &b${opponent.getName()}")
                 }
             }
         }
+        toReturn.add("")
+        toReturn.add(eu.revils.revilspvp.scoreboard.ScoreboardHelper.FOOTER)
+        eu.revils.revilspvp.scoreboard.ScoreboardHelper.addSeparatorLong(toReturn)
         return toReturn
     }
 

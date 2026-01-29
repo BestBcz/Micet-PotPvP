@@ -57,13 +57,16 @@ object LastManStandingGameEvent : GameEvent {
             name = "2v2 $name"
         }
 
+        eu.revils.revilspvp.scoreboard.ScoreboardHelper.addSeparator(toReturn)
         toReturn.add("&fEvent&7: &a$name")
         toReturn.add("&fPlayers&7: &a${logic.getPlayersLeft()}/${game.players.size}")
 
         if (game.state == GameState.RUNNING) {
-            toReturn.add("")
             toReturn.add("&fKills&7: &a${player.getStatistic(Statistic.PLAYER_KILLS)}")
         }
+        toReturn.add("")
+        toReturn.add(eu.revils.revilspvp.scoreboard.ScoreboardHelper.FOOTER)
+        eu.revils.revilspvp.scoreboard.ScoreboardHelper.addSeparatorLong(toReturn)
         return toReturn
     }
 

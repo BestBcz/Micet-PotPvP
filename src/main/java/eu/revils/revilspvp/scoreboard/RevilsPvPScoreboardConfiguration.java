@@ -1,21 +1,18 @@
 package eu.revils.revilspvp.scoreboard;
 
-
 import net.frozenorb.qlib.scoreboard.ScoreboardConfiguration;
 import net.frozenorb.qlib.scoreboard.TitleGetter;
-import org.apache.commons.lang.StringEscapeUtils;
 
 public final class RevilsPvPScoreboardConfiguration {
 
     public static ScoreboardConfiguration create() {
         ScoreboardConfiguration configuration = new ScoreboardConfiguration();
 
-        configuration.setTitleGetter(TitleGetter.forStaticString(" &b&lRevils &7" + StringEscapeUtils.unescapeJava("\u2758") +" &fPractice 6.0"));
+        configuration.setTitleGetter(TitleGetter.forStaticString("&bMiCet &7(&fPractice&7)"));
         configuration.setScoreGetter(new MultiplexingScoreGetter(
                 new MatchScoreGetter(),
                 new LobbyScoreGetter(),
-                new GameScoreGetter()
-        ));
+                new GameScoreGetter()));
 
         return configuration;
     }
