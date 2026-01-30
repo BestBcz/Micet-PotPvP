@@ -25,6 +25,8 @@ public final class LobbyItems {
     public static final ItemStack UNFOLLOW_ITEM = new ItemStack(Material.INK_SACK, 1, DyeColor.RED.getDyeData());
     public static final ItemStack PLAYER_STATISTICS = new ItemStack(Material.SKULL_ITEM, 1, (byte) 3);
     public static final ItemStack MICET_MENU = new ItemStack(Material.COMPASS);
+    public static final ItemStack MICET_SETTINGS = new ItemStack(Material.REDSTONE_COMPARATOR);
+
 
 
 
@@ -37,7 +39,8 @@ public final class LobbyItems {
         ItemUtils.setDisplayName(PLAYER_SETTINGS, YELLOW + "Settings" + GRAY + " (Right-Click)");
         ItemUtils.setDisplayName(UNFOLLOW_ITEM, RED + "Stop Following" + GRAY + " (Right-Click)");
         ItemUtils.setDisplayName(PLAYER_STATISTICS, DARK_GREEN + "Leaderboards" + GRAY + " (Right-Click)");
-        ItemUtils.setDisplayName(MICET_MENU, AQUA + "Micet" + GRAY + " Menu");
+        ItemUtils.setDisplayName(MICET_MENU, AQUA + "Micet" + WHITE + " Menu");
+        ItemUtils.setDisplayName(MICET_SETTINGS, AQUA + "SETTINGS");
 
     }
 
