@@ -139,8 +139,9 @@ public final class LobbyUtils {
                 inventory.setItem(1, QueueItems.JOIN_SOLO_RANKED_QUEUE_ITEM);
                 inventory.setItem(4, LobbyItems.MANAGE_ITEM);
                 //inventory.setItem(6, LobbyItems.PLAYER_STATISTICS);
-                inventory.setItem(7, LobbyItems.PLAYER_SETTINGS);
-                inventory.setItem(8, KitItems.OPEN_EDITOR_ITEM);
+                inventory.setItem(9, LobbyItems.PLAYER_SETTINGS);
+                //inventory.setItem(8, KitItems.OPEN_EDITOR_ITEM);
+                inventory.setItem(8, LobbyItems.MICET_MENU);
 
                 ItemStack eventItem = EventItems.getEventItem();
 
