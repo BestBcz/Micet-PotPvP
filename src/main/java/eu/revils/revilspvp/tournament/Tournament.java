@@ -251,7 +251,7 @@ public class Tournament {
         Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███&b█&7███ &bPlayers&7: &f" + (this.activeParties.size() * multiplier) + "/" + (requiredTeams * multiplier)));
         Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███&b█&7███ &bTeam Size&7: &f" + this.getRequiredPartySize()));
         Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███&b█&7███"));
-        Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███&b█&7███ &eUse &2/join &eto enter the tournament."));
+        Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███&b█&7███ &bUse &f/join &bto enter the tournament."));
         Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███████"));
         Bukkit.broadcastMessage("");
     }
