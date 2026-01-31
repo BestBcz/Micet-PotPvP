@@ -19,6 +19,7 @@ import eu.revils.revilspvp.kit.KitHandler;
 import eu.revils.revilspvp.lobby.LobbyHandler;
 import eu.revils.revilspvp.morpheus.EventTask;
 import eu.revils.revilspvp.party.PartyHandler;
+import eu.revils.revilspvp.Micet.misplace.MisplaceManager;
 import eu.revils.revilspvp.kt.menu.ButtonListeners;
 import eu.revils.revilspvp.kt.protocol.InventoryAdapter;
 import eu.revils.revilspvp.kt.protocol.LagCheck;
@@ -139,6 +140,8 @@ public final class RevilsPvP extends JavaPlugin {
     @Getter
     private TournamentHandler tournamentHandler;
     @Getter
+    private MisplaceManager misplaceManager;
+    @Getter
     public Redis redis;
     @Getter
     public CommandHandler commandHandler;
@@ -218,6 +221,8 @@ public final class RevilsPvP extends JavaPlugin {
         eloHandler = new EloHandler();
         pvpClassHandler = new PvPClassHandler();
         tournamentHandler = new TournamentHandler();
+        misplaceManager = new MisplaceManager(this);
+        getServer().getPluginManager().registerEvents(misplaceManager, this);
 
         getServer().getPluginManager().registerEvents(new BasicPreventionListener(), this);
         getServer().getPluginManager().registerEvents(new BowHealthListener(), this);
