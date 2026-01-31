@@ -87,16 +87,17 @@ public final class RevilsPvP extends JavaPlugin {
 
     private static RevilsPvP instance;
 
-    @Getter private static Gson gson = new GsonBuilder()
-        .registerTypeHierarchyAdapter(PotionEffect.class, new PotionEffectAdapter())
-        .registerTypeHierarchyAdapter(ItemStack.class, new ItemStackAdapter())
-        .registerTypeHierarchyAdapter(Location.class, new LocationAdapter())
-        .registerTypeHierarchyAdapter(Vector.class, new VectorAdapter())
-        .registerTypeAdapter(BlockVector.class, new BlockVectorAdapter())
-        .registerTypeHierarchyAdapter(KitType.class, new KitTypeJsonAdapter()) // custom KitType serializer
-        .registerTypeAdapter(ChunkSnapshot.class, new ChunkSnapshotAdapter())
-        .serializeNulls()
-        .create();
+    @Getter
+    private static Gson gson = new GsonBuilder()
+            .registerTypeHierarchyAdapter(PotionEffect.class, new PotionEffectAdapter())
+            .registerTypeHierarchyAdapter(ItemStack.class, new ItemStackAdapter())
+            .registerTypeHierarchyAdapter(Location.class, new LocationAdapter())
+            .registerTypeHierarchyAdapter(Vector.class, new VectorAdapter())
+            .registerTypeAdapter(BlockVector.class, new BlockVectorAdapter())
+            .registerTypeHierarchyAdapter(KitType.class, new KitTypeJsonAdapter()) // custom KitType serializer
+            .registerTypeAdapter(ChunkSnapshot.class, new ChunkSnapshotAdapter())
+            .serializeNulls()
+            .create();
 
     public static Gson plainGson = new GsonBuilder()
             .registerTypeHierarchyAdapter(PotionEffect.class, new PotionEffectAdapter())
@@ -108,37 +109,59 @@ public final class RevilsPvP extends JavaPlugin {
             .create();
 
     private MongoClient mongoClient;
-    @Getter private MongoDatabase mongoDatabase;
-    @Getter private SettingHandler settingHandler;
-    @Getter private DuelHandler duelHandler;
-    @Getter private KitHandler kitHandler;
-    @Getter private LobbyHandler lobbyHandler;
+    @Getter
+    private MongoDatabase mongoDatabase;
+    @Getter
+    private SettingHandler settingHandler;
+    @Getter
+    private DuelHandler duelHandler;
+    @Getter
+    private KitHandler kitHandler;
+    @Getter
+    private LobbyHandler lobbyHandler;
     private ArenaHandler arenaHandler;
-    @Getter private MatchHandler matchHandler;
-    @Getter private PartyHandler partyHandler;
-    @Getter private QueueHandler queueHandler;
-    @Getter private RematchHandler rematchHandler;
-    @Getter private PostMatchInvHandler postMatchInvHandler;
-    @Getter private FollowHandler followHandler;
-    @Getter private EloHandler eloHandler;
-    @Getter private PvPClassHandler pvpClassHandler;
-    @Getter private TournamentHandler tournamentHandler;
-    @Getter public Redis redis;
-    @Getter public CommandHandler commandHandler;
-    @Getter public VisibilityEngine visibilityEngine;
-    @Getter public UUIDCache uuidCache;
-    @Getter private ChatColor dominantColor = ChatColor.GOLD;
-    @Getter private RevilsPvPCache cache = new RevilsPvPCache();
+    @Getter
+    private MatchHandler matchHandler;
+    @Getter
+    private PartyHandler partyHandler;
+    @Getter
+    private QueueHandler queueHandler;
+    @Getter
+    private RematchHandler rematchHandler;
+    @Getter
+    private PostMatchInvHandler postMatchInvHandler;
+    @Getter
+    private FollowHandler followHandler;
+    @Getter
+    private EloHandler eloHandler;
+    @Getter
+    private PvPClassHandler pvpClassHandler;
+    @Getter
+    private TournamentHandler tournamentHandler;
+    @Getter
+    public Redis redis;
+    @Getter
+    public CommandHandler commandHandler;
+    @Getter
+    public VisibilityEngine visibilityEngine;
+    @Getter
+    public UUIDCache uuidCache;
+    @Getter
+    private ChatColor dominantColor = ChatColor.GOLD;
+    @Getter
+    private RevilsPvPCache cache = new RevilsPvPCache();
+    @Getter
+    private eu.revils.revilspvp.util.MessageConfig messageConfig;
 
     @Override
     public void onEnable() {
         instance = this;
+        this.messageConfig = new eu.revils.revilspvp.util.MessageConfig();
 
         if (!this.getDescription().getAuthors().contains("Elb1to") ||
                 !this.getDescription().getAuthors().contains("Scalebound") ||
                 !this.getDescription().getName().equals("RevilsPvP") ||
-                !this.getDescription().getDescription().equals("PotPvP for Revils Network by Elb1to and Scalebound."))
-        {
+                !this.getDescription().getDescription().equals("PotPvP for Revils Network by Elb1to and Scalebound.")) {
             int i;
             for (i = 0; i < 10; i++) {
                 Bukkit.getServer().broadcastMessage(ChatColor.RED + "FUCKING");
@@ -208,7 +231,7 @@ public final class RevilsPvP extends JavaPlugin {
         FrozenTabHandler.setLayoutProvider(new RevilsPvPLayoutProvider());
         FrozenScoreboardHandler.setConfiguration(RevilsPvPScoreboardConfiguration.create());
         FrozenNametagHandler.registerProvider(new RevilsPvPNametagProvider());
-        
+
         // menu api
         getServer().getPluginManager().registerEvents(new ButtonListeners(), this);
 
@@ -229,7 +252,8 @@ public final class RevilsPvP extends JavaPlugin {
     @Override
     public void onDisable() {
         for (Match match : this.matchHandler.getHostedMatches()) {
-            if (match.getKitType().isBuildingAllowed()) match.getArena().restore();
+            if (match.getKitType().isBuildingAllowed())
+                match.getArena().restore();
         }
 
         try {
@@ -246,7 +270,8 @@ public final class RevilsPvP extends JavaPlugin {
     }
 
     private void setupHourEvents() {
-        ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor((new ThreadFactoryBuilder()).setNameFormat("qLib - Hour Event Thread").setDaemon(true).build());
+        ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor(
+                (new ThreadFactoryBuilder()).setNameFormat("qLib - Hour Event Thread").setDaemon(true).build());
         int minOfHour = Calendar.getInstance().get(12);
         int minToHour = 60 - minOfHour;
         int minToHalfHour = (minToHour >= 30) ? minToHour : (30 - minOfHour);
@@ -257,7 +282,8 @@ public final class RevilsPvP extends JavaPlugin {
 
         executor.scheduleAtFixedRate(() -> Bukkit.getScheduler().runTask(this, () -> {
             Date dateNow = Date.from(Instant.now());
-            Bukkit.getServer().getPluginManager().callEvent(new HalfHourEvent(dateNow.getHours(), dateNow.getMinutes()));
+            Bukkit.getServer().getPluginManager()
+                    .callEvent(new HalfHourEvent(dateNow.getHours(), dateNow.getMinutes()));
         }), minToHalfHour, 30L, TimeUnit.MINUTES);
     }
 
@@ -296,20 +322,19 @@ public final class RevilsPvP extends JavaPlugin {
             mongoDatabase = new MongoClient(
                     new ServerAddress(
                             getConfig().getString("Mongo.Host"),
-                            getConfig().getInt("Mongo.Port")
-                    ),
+                            getConfig().getInt("Mongo.Port")),
                     MongoCredential.createCredential(
                             getConfig().getString("Mongo.Auth.User"),
-                            "admin", getConfig().getString("Mongo.Auth.Pass").toCharArray()
-                    ),
-                    MongoClientOptions.builder().build()
-            ).getDatabase("RevilsPvP");
+                            "admin", getConfig().getString("Mongo.Auth.Pass").toCharArray()),
+                    MongoClientOptions.builder().build()).getDatabase("RevilsPvP");
         } else {
-            mongoDatabase = new MongoClient(getConfig().getString("Mongo.Host"), getConfig().getInt("Mongo.Port")).getDatabase("RevilsPvP");
+            mongoDatabase = new MongoClient(getConfig().getString("Mongo.Host"), getConfig().getInt("Mongo.Port"))
+                    .getDatabase("RevilsPvP");
         }
     }
 
-    // This is here because chunk snapshots are (still) being deserialized, and serialized sometimes.
+    // This is here because chunk snapshots are (still) being deserialized, and
+    // serialized sometimes.
     private static class ChunkSnapshotAdapter extends TypeAdapter<ChunkSnapshot> {
 
         @Override

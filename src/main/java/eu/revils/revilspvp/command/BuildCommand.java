@@ -20,7 +20,6 @@ public final class BuildCommand {
             InventoryUtils.resetInventoryNow(sender);
             sender.sendMessage(ChatColor.RED + "Build mode has been disabled.");
         } else {
-            // on
             sender.setMetadata("Build", new FixedMetadataValue(RevilsPvP.getInstance(), true));
             sender.setGameMode(GameMode.CREATIVE);
             sender.getInventory().clear();

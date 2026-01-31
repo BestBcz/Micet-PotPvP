@@ -21,7 +21,7 @@ import java.util.Map;
 
 public final class ManageCommand {
 
-    @Command(names = {"manage"}, permission = "op")
+    @Command(names = { "manage" }, permission = "op")
     public static void manage(Player sender) {
         new ManageMenu().openMenu(sender);
     }
@@ -29,15 +29,14 @@ public final class ManageCommand {
     public static class ManageMenu extends Menu {
 
         public ManageMenu() {
-            super("Admin Management Menu");
+            super(eu.revils.revilspvp.RevilsPvP.getInstance().getMessageConfig().get("admin.manage.menu-title"));
         }
 
         @Override
         public Map<Integer, Button> getButtons(Player player) {
             return ImmutableMap.of(
-                3, new ManageKitButton(),
-                5, new ManageArenaButton()
-            );
+                    3, new ManageKitButton(),
+                    5, new ManageArenaButton());
         }
 
     }
@@ -46,7 +45,7 @@ public final class ManageCommand {
 
         @Override
         public String getName(Player player) {
-            return ChatColor.YELLOW + "Manage kit type definitions";
+            return eu.revils.revilspvp.RevilsPvP.getInstance().getMessageConfig().get("admin.manage.kit-button.name");
         }
 
         @Override
@@ -75,7 +74,7 @@ public final class ManageCommand {
 
         @Override
         public String getName(Player player) {
-            return ChatColor.YELLOW + "Manage the arena grid";
+            return eu.revils.revilspvp.RevilsPvP.getInstance().getMessageConfig().get("admin.manage.arena-button.name");
         }
 
         @Override

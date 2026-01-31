@@ -22,15 +22,15 @@ import java.util.UUID;
 
 public final class PartyFfaCommand {
 
-    @Command(names = {"party ffa", "p ffa", "t ffa", "team ffa", "f ffa"}, permission = "")
+    @Command(names = { "party ffa", "p ffa", "t ffa", "team ffa", "f ffa" }, permission = "")
     public static void partyFfa(Player sender) {
         PartyHandler partyHandler = RevilsPvP.getInstance().getPartyHandler();
         Party party = partyHandler.getParty(sender);
 
         if (party == null) {
-            sender.sendMessage(RevilsPvPLang.NOT_IN_PARTY);
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.not-in-party"));
         } else if (!party.isLeader(sender.getUniqueId())) {
-            sender.sendMessage(RevilsPvPLang.NOT_LEADER_OF_PARTY);
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.not-leader"));
         } else {
             MatchHandler matchHandler = RevilsPvP.getInstance().getMatchHandler();
 
@@ -56,15 +56,15 @@ public final class PartyFfaCommand {
         }
     }
 
-    @Command(names = {"party devffa", "p devffa", "t devffa", "team devffa", "f devffa"}, permission = "")
+    @Command(names = { "party devffa", "p devffa", "t devffa", "team devffa", "f devffa" }, permission = "")
     public static void partyDevFfa(Player sender, @Param(name = "team size", defaultValue = "1") int teamSize) {
         PartyHandler partyHandler = RevilsPvP.getInstance().getPartyHandler();
         Party party = partyHandler.getParty(sender);
 
         if (party == null) {
-            sender.sendMessage(RevilsPvPLang.NOT_IN_PARTY);
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.not-in-party"));
         } else if (!party.isLeader(sender.getUniqueId())) {
-            sender.sendMessage(RevilsPvPLang.NOT_LEADER_OF_PARTY);
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.not-leader"));
         } else {
             MatchHandler matchHandler = RevilsPvP.getInstance().getMatchHandler();
 
@@ -81,7 +81,7 @@ public final class PartyFfaCommand {
 
                 List<UUID> availableMembers = new ArrayList<>(party.getMembers());
                 Collections.shuffle(availableMembers);
-                
+
                 List<MatchTeam> teams = new ArrayList<>();
 
                 while (availableMembers.size() >= teamSize) {

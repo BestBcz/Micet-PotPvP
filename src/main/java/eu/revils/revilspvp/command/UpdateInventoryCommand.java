@@ -1,5 +1,6 @@
 package eu.revils.revilspvp.command;
 
+import eu.revils.revilspvp.RevilsPvP;
 import eu.revils.revilspvp.util.InventoryUtils;
 import eu.revils.revilspvp.kt.command.Command;
 
@@ -14,10 +15,10 @@ import org.bukkit.entity.Player;
  */
 public final class UpdateInventoryCommand {
 
-    @Command(names = {"updateinventory", "updateinv", "upinv", "ui"}, permission = "")
+    @Command(names = { "updateinventory", "updateinv", "upinv", "ui" }, permission = "")
     public static void updateInventory(Player sender) {
         InventoryUtils.resetInventoryDelayed(sender);
-        sender.sendMessage(ChatColor.GREEN + "Updated your inventory.");
+        sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("general.inventory-updated"));
     }
 
 }

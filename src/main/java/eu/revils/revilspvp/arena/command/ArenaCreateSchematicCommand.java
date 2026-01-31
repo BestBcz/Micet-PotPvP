@@ -14,11 +14,12 @@ import java.io.File;
 public final class ArenaCreateSchematicCommand {
 
     @Command(names = { "arena createSchematic" }, permission = "op")
-    public static void arenaCreateSchematic(Player sender, @Param(name="schematic") String schematicName) {
+    public static void arenaCreateSchematic(Player sender, @Param(name = "schematic") String schematicName) {
         ArenaHandler arenaHandler = RevilsPvP.getInstance().getArenaHandler();
 
         if (arenaHandler.getSchematic(schematicName) != null) {
-            sender.sendMessage(ChatColor.RED + "Schematic " + schematicName + " already exists");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("admin.arena.create.exists")
+                    .replace("<name>", schematicName));
             return;
         }
 
@@ -26,7 +27,9 @@ public final class ArenaCreateSchematicCommand {
         File schemFile = schematic.getSchematicFile();
 
         if (!schemFile.exists()) {
-            sender.sendMessage(ChatColor.RED + "No file for " + schematicName + " found. (" + schemFile.getPath() + ")");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("admin.arena.create.no-file")
+                    .replace("<name>", schematicName)
+                    .replace("<path>", schemFile.getPath()));
             return;
         }
 
@@ -39,7 +42,7 @@ public final class ArenaCreateSchematicCommand {
             throw new RuntimeException(ex);
         }
 
-        sender.sendMessage(ChatColor.GREEN + "Schematic created.");
+        sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("admin.arena.create.success"));
     }
 
 }

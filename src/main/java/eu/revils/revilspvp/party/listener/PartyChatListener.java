@@ -3,7 +3,6 @@ package eu.revils.revilspvp.party.listener;
 import eu.revils.revilspvp.RevilsPvP;
 import eu.revils.revilspvp.party.Party;
 
-import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -30,17 +29,25 @@ public final class PartyChatListener implements Listener {
         Party party = RevilsPvP.getInstance().getPartyHandler().getParty(player);
 
         if (party == null) {
-            player.sendMessage(ChatColor.RED + "You aren't in a party!");
+            player.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.chat.not-in-party"));
             return;
         }
 
         if (canUsePartyChat.getOrDefault(player.getUniqueId(), 0L) > System.currentTimeMillis()) {
-            player.sendMessage(ChatColor.RED + "Wait a bit before sending another message.");
+            player.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.chat.cooldown"));
             return;
         }
 
-        ChatColor prefixColor = party.isLeader(player.getUniqueId()) ? ChatColor.AQUA : ChatColor.LIGHT_PURPLE;
-        party.message(prefixColor.toString() + ChatColor.BOLD + "[P] " + player.getName() + ": " + ChatColor.LIGHT_PURPLE + message);
+        String prefix = party.isLeader(player.getUniqueId())
+                ? RevilsPvP.getInstance().getMessageConfig().get("party.chat.prefix-leader")
+                : RevilsPvP.getInstance().getMessageConfig().get("party.chat.prefix-member");
+
+        String format = RevilsPvP.getInstance().getMessageConfig().get("party.chat.format")
+                .replace("<prefix>", prefix)
+                .replace("<player>", player.getName())
+                .replace("<message>", message);
+
+        party.message(format);
 
         canUsePartyChat.put(player.getUniqueId(), System.currentTimeMillis() + 2_000);
         RevilsPvP.getInstance().getLogger().info("[Party Chat] " + player.getName() + ": " + message);

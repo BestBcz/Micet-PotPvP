@@ -17,12 +17,14 @@ public final class MapCommand {
         Match match = matchHandler.getMatchPlayingOrSpectating(sender);
 
         if (match == null) {
-            sender.sendMessage(ChatColor.RED + "You are not in a match.");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("match.map.not-in-match"));
             return;
         }
 
         Arena arena = match.getArena();
-        sender.sendMessage(ChatColor.YELLOW + "Playing on copy " + ChatColor.AQUA + arena.getCopy() + ChatColor.YELLOW + " of " + ChatColor.AQUA + arena.getSchematic() + ChatColor.YELLOW + ".");
+        sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("match.map.format")
+                .replace("<copy>", String.valueOf(arena.getCopy()))
+                .replace("<map>", arena.getSchematic()));
     }
 
 }

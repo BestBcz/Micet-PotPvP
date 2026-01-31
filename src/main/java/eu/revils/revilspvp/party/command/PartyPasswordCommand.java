@@ -12,19 +12,21 @@ import org.bukkit.entity.Player;
 
 public final class PartyPasswordCommand {
 
-    @Command(names = {"party password", "p password", "t password", "team password", "party pass", "p pass", "t pass", "team pass", "f password", "f pass"}, permission = "")
+    @Command(names = { "party password", "p password", "t password", "team password", "party pass", "p pass", "t pass",
+            "team pass", "f password", "f pass" }, permission = "")
     public static void partyPassword(Player sender, @Param(name = "password") String password) {
         Party party = RevilsPvP.getInstance().getPartyHandler().getParty(sender);
 
         if (party == null) {
-            sender.sendMessage(RevilsPvPLang.NOT_IN_PARTY);
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.not-in-party"));
         } else if (!party.isLeader(sender.getUniqueId())) {
-            sender.sendMessage(RevilsPvPLang.NOT_LEADER_OF_PARTY);
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.not-leader"));
         } else {
             party.setAccessRestriction(PartyAccessRestriction.PASSWORD);
             party.setPassword(password);
 
-            sender.sendMessage(ChatColor.YELLOW + "Your party's password is now " + ChatColor.AQUA + password + ChatColor.YELLOW + ".");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.status.password-set")
+                    .replace("<password>", password));
         }
     }
 

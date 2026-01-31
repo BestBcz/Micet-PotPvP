@@ -24,17 +24,19 @@ public final class SpectateCommand {
     private static final int SPECTATE_COOLDOWN_SECONDS = 2;
     private static final Map<UUID, Long> cooldowns = new HashMap<>();
 
-    @Command(names = {"spectate", "spec"}, permission = "")
+    @Command(names = { "spectate", "spec" }, permission = "")
     public static void spectate(Player sender, @Param(name = "target") Player target) {
         if (sender == target) {
-            sender.sendMessage(ChatColor.RED + "You cannot spectate yourself.");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("match.spectate.self-error"));
             return;
-        } else if (cooldowns.containsKey(sender.getUniqueId()) && cooldowns.get(sender.getUniqueId()) > System.currentTimeMillis()) {
-            sender.sendMessage(ChatColor.RED + "Please wait before using this command again.");
+        } else if (cooldowns.containsKey(sender.getUniqueId())
+                && cooldowns.get(sender.getUniqueId()) > System.currentTimeMillis()) {
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("match.spectate.cooldown"));
             return;
         }
 
-        cooldowns.put(sender.getUniqueId(), System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(SPECTATE_COOLDOWN_SECONDS));
+        cooldowns.put(sender.getUniqueId(),
+                System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(SPECTATE_COOLDOWN_SECONDS));
 
         MatchHandler matchHandler = RevilsPvP.getInstance().getMatchHandler();
         SettingHandler settingHandler = RevilsPvP.getInstance().getSettingHandler();
@@ -42,24 +44,30 @@ public final class SpectateCommand {
         Match targetMatch = matchHandler.getMatchPlayingOrSpectating(target);
 
         if (targetMatch == null) {
-            sender.sendMessage(ChatColor.RED + target.getName() + " is not in a match.");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("match.spectate.target-not-in-match")
+                    .replace("<player>", target.getName()));
             return;
         }
 
-        //boolean bypassesSpectating = RevilsPvP.getInstance().getTournamentHandler().isInTournament(targetMatch);
+        // boolean bypassesSpectating =
+        // RevilsPvP.getInstance().getTournamentHandler().isInTournament(targetMatch);
         boolean bypassesSpectating = false;
 
         // only check the seting if the target is actually playing in the match
-        if (!bypassesSpectating && (targetMatch.getTeam(target.getUniqueId()) != null && !settingHandler.getSetting(target, Setting.ALLOW_SPECTATORS))) {
+        if (!bypassesSpectating && (targetMatch.getTeam(target.getUniqueId()) != null
+                && !settingHandler.getSetting(target, Setting.ALLOW_SPECTATORS))) {
             if (sender.isOp() || sender.hasPermission("basic.staff")) {
-                sender.sendMessage(ChatColor.RED + "Bypassing " + target.getName() + "'s no spectators preference...");
+                sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("match.spectate.bypass-message")
+                        .replace("<player>", target.getName()));
             } else {
-                sender.sendMessage(ChatColor.RED + target.getName() + " doesn't allow spectators at the moment.");
+                sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("match.spectate.no-spectators")
+                        .replace("<player>", target.getName()));
                 return;
             }
         }
 
-        if ((!sender.isOp() && !sender.hasPermission("basic.staff")) && targetMatch.getTeams().size() == 2 && !bypassesSpectating) {
+        if ((!sender.isOp() && !sender.hasPermission("basic.staff")) && targetMatch.getTeams().size() == 2
+                && !bypassesSpectating) {
             MatchTeam teamA = targetMatch.getTeams().get(0);
             MatchTeam teamB = targetMatch.getTeams().get(1);
 
@@ -67,11 +75,10 @@ public final class SpectateCommand {
                 UUID teamAPlayer = teamA.getFirstMember();
                 UUID teamBPlayer = teamB.getFirstMember();
 
-                if (
-                    !settingHandler.getSetting(Bukkit.getPlayer(teamAPlayer), Setting.ALLOW_SPECTATORS) ||
-                    !settingHandler.getSetting(Bukkit.getPlayer(teamBPlayer), Setting.ALLOW_SPECTATORS)
-                ) {
-                    sender.sendMessage(ChatColor.RED + "Not all players in that 1v1 have spectators enabled.");
+                if (!settingHandler.getSetting(Bukkit.getPlayer(teamAPlayer), Setting.ALLOW_SPECTATORS) ||
+                        !settingHandler.getSetting(Bukkit.getPlayer(teamBPlayer), Setting.ALLOW_SPECTATORS)) {
+                    sender.sendMessage(
+                            RevilsPvP.getInstance().getMessageConfig().get("match.spectate.not-all-allowed"));
                     return;
                 }
             }
@@ -90,7 +97,8 @@ public final class SpectateCommand {
 
             if (currentlySpectating != null) {
                 if (currentlySpectating.equals(targetMatch)) {
-                    sender.sendMessage(ChatColor.RED + "You're already spectating this match.");
+                    sender.sendMessage(
+                            RevilsPvP.getInstance().getMessageConfig().get("match.spectate.already-spectating"));
                     return;
                 }
 

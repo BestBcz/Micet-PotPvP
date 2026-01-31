@@ -25,6 +25,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+@SuppressWarnings("deprecation")
 public final class KitHandler {
 
     public static final String MONGO_COLLECTION_NAME = "playerKits";
@@ -52,9 +53,9 @@ public final class KitHandler {
 
     public Optional<Kit> getKit(Player player, KitType kitType, int slot) {
         return kitData.getOrDefault(player.getUniqueId(), ImmutableList.of())
-            .stream()
-            .filter(k -> k.getType() == kitType && k.getSlot() == slot)
-            .findFirst();
+                .stream()
+                .filter(k -> k.getType() == kitType && k.getSlot() == slot)
+                .findFirst();
     }
 
     public Kit saveDefaultKit(Player player, KitType kitType, int slot) {
@@ -78,7 +79,8 @@ public final class KitHandler {
     public void saveKitsAsync(Player player) {
         Bukkit.getScheduler().runTaskAsynchronously(RevilsPvP.getInstance(), () -> {
             MongoCollection<Document> collection = MongoUtils.getCollection(MONGO_COLLECTION_NAME);
-            List kitJson = (List) JSON.parse(RevilsPvP.getGson().toJson(kitData.getOrDefault(player.getUniqueId(), ImmutableList.of())));
+            List kitJson = (List) JSON
+                    .parse(RevilsPvP.getGson().toJson(kitData.getOrDefault(player.getUniqueId(), ImmutableList.of())));
 
             Document query = new Document("_id", player.getUniqueId().toString());
             Document kitUpdate = new Document("$set", new Document("kits", kitJson));
@@ -106,9 +108,8 @@ public final class KitHandler {
         Document typeQuery = new Document("type", kitType.getId());
 
         collection.updateMany(
-            new Document("kits", new Document("$elemMatch", typeQuery)),
-            new Document("$pull", new Document("kits", typeQuery))
-        );
+                new Document("kits", new Document("$elemMatch", typeQuery)),
+                new Document("$pull", new Document("kits", typeQuery)));
 
         return -1;
     }
@@ -119,7 +120,8 @@ public final class KitHandler {
 
         if (playerKits != null) {
             List kits = playerKits.get("kits", List.class);
-            Type listKit = new TypeToken<List<Kit>>() {}.getType();
+            Type listKit = new TypeToken<List<Kit>>() {
+            }.getType();
 
             kitData.put(playerUuid, RevilsPvP.getGson().fromJson(JSON.serialize(kits), listKit));
         }

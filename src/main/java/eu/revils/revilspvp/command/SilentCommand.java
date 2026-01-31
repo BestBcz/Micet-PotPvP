@@ -10,18 +10,18 @@ import org.bukkit.metadata.FixedMetadataValue;
 
 public final class SilentCommand {
 
-    @Command(names = {"silent"}, permission = "revilspvp.silent")
+    @Command(names = { "silent" }, permission = "revilspvp.silent")
     public static void silent(Player sender) {
         if (sender.hasMetadata("ModMode")) {
             sender.removeMetadata("ModMode", RevilsPvP.getInstance());
             sender.removeMetadata("invisible", RevilsPvP.getInstance());
 
-            sender.sendMessage(ChatColor.RED + "Silent mode has been disabled.");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("admin.silent-mode-disabled"));
         } else {
             sender.setMetadata("ModMode", new FixedMetadataValue(RevilsPvP.getInstance(), true));
             sender.setMetadata("invisible", new FixedMetadataValue(RevilsPvP.getInstance(), true));
-            
-            sender.sendMessage(ChatColor.GREEN + "Silent mode has been enabled.");
+
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("admin.silent-mode-enabled"));
         }
 
         VisibilityUtils.updateVisibility(sender);

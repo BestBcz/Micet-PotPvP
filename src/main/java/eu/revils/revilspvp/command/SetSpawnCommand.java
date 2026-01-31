@@ -16,19 +16,19 @@ import org.bukkit.entity.Player;
  */
 public final class SetSpawnCommand {
 
-    @Command(names = {"setspawn"}, permission = "op")
+    @Command(names = { "setspawn" }, permission = "op")
     public static void setSpawn(Player sender) {
         Location loc = sender.getLocation();
 
         sender.getWorld().setSpawnLocation(
-            loc.getBlockX(),
-            loc.getBlockY(),
-            loc.getBlockZ(),
-            loc.getYaw(),
-            loc.getPitch()
-        );
+                loc.getBlockX(),
+                loc.getBlockY(),
+                loc.getBlockZ(),
+                loc.getYaw(),
+                loc.getPitch());
 
-        sender.sendMessage(ChatColor.YELLOW + "Spawn point updated!");
+        sender.sendMessage(
+                eu.revils.revilspvp.RevilsPvP.getInstance().getMessageConfig().get("admin.setspawn.success"));
     }
 
 }

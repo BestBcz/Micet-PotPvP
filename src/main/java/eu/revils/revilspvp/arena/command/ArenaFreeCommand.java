@@ -11,7 +11,7 @@ public final class ArenaFreeCommand {
     @Command(names = { "arena free" }, permission = "op")
     public static void arenaFree(Player sender) {
         RevilsPvP.getInstance().getArenaHandler().getGrid().free();
-        sender.sendMessage(ChatColor.GREEN + "Arena grid has been freed.");
+        sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("admin.arena.free.success"));
     }
 
 }

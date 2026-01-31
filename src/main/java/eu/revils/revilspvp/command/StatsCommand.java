@@ -16,11 +16,13 @@ public final class StatsCommand {
     public static void onCommandExecute(Player sender) {
         EloHandler eloHandler = RevilsPvP.getInstance().getEloHandler();
         sender.sendMessage(ChatColor.GRAY + RevilsPvPLang.LONG_LINE);
-        sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&b" + sender.getName() + "&7's stats"));
+        sender.sendMessage(
+                RevilsPvP.getInstance().getMessageConfig().get("stats.header").replace("<player>", sender.getName()));
         for (KitType kitType : KitType.getAllTypes()) {
             if (kitType.isSupportsRanked()) {
-                sender.sendMessage(ChatColor.translateAlternateColorCodes('&',
-                        "&7" + kitType.getDisplayName() + " elo: &f" + eloHandler.getElo(sender, kitType)));
+                sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("stats.elo-entry")
+                        .replace("<kit>", kitType.getDisplayName())
+                        .replace("<elo>", String.valueOf(eloHandler.getElo(sender, kitType))));
             }
         }
         sender.sendMessage(ChatColor.GRAY + RevilsPvPLang.LONG_LINE);

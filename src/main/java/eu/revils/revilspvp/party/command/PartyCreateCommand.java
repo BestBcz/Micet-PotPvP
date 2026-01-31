@@ -14,12 +14,12 @@ public final class PartyCreateCommand {
         PartyHandler partyHandler = RevilsPvP.getInstance().getPartyHandler();
 
         if (partyHandler.hasParty(sender)) {
-            sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&bYou are already in a party!"));
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.already-in-party"));
             return;
         }
 
         partyHandler.getOrCreateParty(sender);
-        sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&bYou have created a new party!"));
+        sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.created"));
     }
 
 }

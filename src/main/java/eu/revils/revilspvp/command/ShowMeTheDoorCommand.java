@@ -10,14 +10,12 @@ import java.util.concurrent.ThreadLocalRandom;
 
 public final class ShowMeTheDoorCommand {
 
-    private static final List<String> reasons = ImmutableList.of(
-            "Here's the door.",
-            "Go cry about it.",
-            "Later, skater!"
-    );
-
-    @Command(names = {"showmethedoor"}, permission = "")
+    @Command(names = { "showmethedoor" }, permission = "")
     public static void showmethedoor(Player sender) {
+        List<String> reasons = eu.revils.revilspvp.RevilsPvP.getInstance().getMessageConfig()
+                .getList("showmethedoor.reasons");
+        if (reasons == null || reasons.isEmpty())
+            return;
         String reason = reasons.get(ThreadLocalRandom.current().nextInt(reasons.size()));
         sender.kickPlayer(ChatColor.YELLOW + reason);
     }

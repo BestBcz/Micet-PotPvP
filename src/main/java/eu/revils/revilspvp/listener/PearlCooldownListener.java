@@ -5,7 +5,7 @@ import eu.revils.revilspvp.match.MatchTeam;
 import eu.revils.revilspvp.match.event.MatchCountdownStartEvent;
 import eu.revils.revilspvp.match.event.MatchTerminateEvent;
 import net.mineaus.lunar.api.LunarClientAPI;
-import org.bukkit.ChatColor;
+
 import org.bukkit.Material;
 import org.bukkit.entity.EnderPearl;
 import org.bukkit.entity.EntityType;
@@ -91,8 +91,8 @@ public final class PearlCooldownListener implements Listener {
         secondsLeft = Math.round(10D * secondsLeft) / 10D;
 
         event.setCancelled(true);
-        player.sendMessage(ChatColor.RED + "You cannot use this for another " + ChatColor.BOLD + secondsLeft
-                + ChatColor.RED + " seconds!");
+        player.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("cooldown.pearl").replace("<time>",
+                String.valueOf(secondsLeft)));
         player.updateInventory();
     }
 

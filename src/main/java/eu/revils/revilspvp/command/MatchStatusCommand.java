@@ -18,7 +18,8 @@ public final class MatchStatusCommand {
         Match match = matchHandler.getMatchPlayingOrSpectating(target);
 
         if (match == null) {
-            sender.sendMessage(ChatColor.RED + target.getName() + " is not playing in or spectating a match.");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("match.status.not-playing")
+                    .replace("<player>", target.getName()));
             return;
         }
 

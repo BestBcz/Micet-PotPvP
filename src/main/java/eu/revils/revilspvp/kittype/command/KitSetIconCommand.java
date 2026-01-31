@@ -1,5 +1,6 @@
 package eu.revils.revilspvp.kittype.command;
 
+import eu.revils.revilspvp.RevilsPvP;
 import eu.revils.revilspvp.kittype.KitType;
 import eu.revils.revilspvp.kt.command.Command;
 import eu.revils.revilspvp.kt.command.data.parameter.Param;
@@ -11,14 +12,14 @@ public class KitSetIconCommand {
 	@Command(names = { "kittype seticon" }, permission = "op", description = "Sets a kit-type's icon")
 	public static void execute(Player player, @Param(name = "kittype") KitType kitType) {
 		if (player.getItemInHand() == null) {
-			player.sendMessage(ChatColor.RED + "Please hold an item in your hand.");
+			player.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("admin.kittype.icon.no-item"));
 			return;
 		}
 
 		kitType.setIcon(player.getItemInHand().getData());
 		kitType.saveAsync();
 
-		player.sendMessage(ChatColor.GREEN + "You've updated this kit-type's icon.");
+		player.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("admin.kittype.icon.success"));
 	}
 
 }

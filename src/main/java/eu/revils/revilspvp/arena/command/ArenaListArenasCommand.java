@@ -14,23 +14,30 @@ import org.bukkit.entity.Player;
 public final class ArenaListArenasCommand {
 
     @Command(names = { "arena listArenas" }, permission = "op")
-    public static void arenaListArenas(Player sender, @Param(name="schematic") String schematicName) {
+    public static void arenaListArenas(Player sender, @Param(name = "schematic") String schematicName) {
         ArenaHandler arenaHandler = RevilsPvP.getInstance().getArenaHandler();
         ArenaSchematic schematic = arenaHandler.getSchematic(schematicName);
 
         if (schematic == null) {
-            sender.sendMessage(ChatColor.RED + "Schematic " + schematicName + " not found.");
-            sender.sendMessage(ChatColor.RED + "List all schematics with /arena listSchematics");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("admin.arena.schematic.not-found")
+                    .replace("<name>", schematicName));
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("admin.arena.schematic.list-hint"));
             return;
         }
 
-        sender.sendMessage(ChatColor.RED + "------ " + ChatColor.WHITE + schematic.getName() + " Arenas" + ChatColor.RED + " ------");
+        sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("admin.arena.list.header").replace("<name>",
+                schematic.getName()));
 
         for (Arena arena : arenaHandler.getArenas(schematic)) {
             String locationStr = LocationUtils.locToStr(arena.getSpectatorSpawn());
-            String occupiedStr = arena.isInUse() ? ChatColor.RED + "In Use" : ChatColor.GREEN + "Open";
+            String occupiedStr = arena.isInUse()
+                    ? RevilsPvP.getInstance().getMessageConfig().get("admin.arena.list.in-use")
+                    : RevilsPvP.getInstance().getMessageConfig().get("admin.arena.list.open");
 
-            sender.sendMessage(arena.getCopy() + ": " + ChatColor.GREEN + locationStr + ChatColor.GRAY + " - " + occupiedStr);
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("admin.arena.list.format")
+                    .replace("<copy>", String.valueOf(arena.getCopy()))
+                    .replace("<location>", locationStr)
+                    .replace("<status>", occupiedStr));
         }
     }
 

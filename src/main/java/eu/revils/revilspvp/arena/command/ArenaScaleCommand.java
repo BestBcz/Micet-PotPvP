@@ -13,20 +13,24 @@ import org.bukkit.entity.Player;
 public final class ArenaScaleCommand {
 
     @Command(names = { "arena scale" }, permission = "op")
-    public static void arenaScale(Player sender, @Param(name="schematic") String schematicName, @Param(name="count") int count) {
+    public static void arenaScale(Player sender, @Param(name = "schematic") String schematicName,
+            @Param(name = "count") int count) {
         ArenaHandler arenaHandler = RevilsPvP.getInstance().getArenaHandler();
         ArenaSchematic schematic = arenaHandler.getSchematic(schematicName);
 
         if (schematic == null) {
-            sender.sendMessage(ChatColor.RED + "Schematic " + schematicName + " not found.");
-            sender.sendMessage(ChatColor.RED + "List all schematics with /arena listSchematics");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("admin.arena.schematic.not-found")
+                    .replace("<name>", schematicName));
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("admin.arena.schematic.list-hint"));
             return;
         }
 
-        sender.sendMessage(ChatColor.GREEN + "Starting...");
+        sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("admin.arena.scale.starting"));
 
         arenaHandler.getGrid().scaleCopies(schematic, count, () -> {
-            sender.sendMessage(ChatColor.GREEN + "Scaled " + schematic.getName() + " to " + count + " copies.");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("admin.arena.scale.success")
+                    .replace("<name>", schematic.getName())
+                    .replace("<count>", String.valueOf(count)));
         });
     }
 

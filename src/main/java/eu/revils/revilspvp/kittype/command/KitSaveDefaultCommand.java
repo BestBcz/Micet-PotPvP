@@ -9,12 +9,15 @@ import org.bukkit.entity.Player;
 public final class KitSaveDefaultCommand {
 
     @Command(names = "kit saveDefault", permission = "op")
-    public static void kitSaveDefault(Player sender, @Param(name="kit type") KitType kitType) {
+    public static void kitSaveDefault(Player sender, @Param(name = "kit type") KitType kitType) {
         kitType.setDefaultArmor(sender.getInventory().getArmorContents());
         kitType.setDefaultInventory(sender.getInventory().getContents());
         kitType.saveAsync();
 
-        sender.sendMessage(ChatColor.YELLOW + "Saved default armor/inventory for " + kitType + ".");
+        eu.revils.revilspvp.RevilsPvP.getInstance().getMessageConfig().get("admin.kittype.save.success")
+                .replace("<kit>", kitType.toString());
+        sender.sendMessage(eu.revils.revilspvp.RevilsPvP.getInstance().getMessageConfig()
+                .get("admin.kittype.save.success").replace("<kit>", kitType.toString()));
     }
 
 }

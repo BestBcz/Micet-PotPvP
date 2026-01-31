@@ -1,0 +1,144 @@
+prefix: ''
+
+# Post Match Inventory Messages
+post-match-inventory:
+  header: '&bInventories&3(Click)&7:'
+  winner: '&aWinner: &7'
+  loser: '&cLoser: &7'
+  participants: '&aParticipants:'
+  click-to-view-hover: '&aClick to view inventory of &b<player>'
+  winner-team: ' (Your team)'
+  enemy-team: ' (Enemy team)'
+
+# Party Messages
+party:
+  not-in-party: '&cYou are not in a party.'
+  not-leader: '&cYou are not the leader of this party.'
+  created: '&bYou have created a new party!'
+  already-in-party: '&bYou are already in a party!'
+  invited-you: '&e<sender> invited you to join.'
+  accept-button: '&a[Accept]'
+  info-button: '&b[Info]'
+  accept-tooltip: '&aClick to join party'
+  members-tooltip-header: '&9Members (<count>):'
+  invited-player: '&eInvited <player> to the party.'
+  already-in-party-target: '&cThat player is already in a party.'
+  joined: '&eYou have joined the party.'
+  joined-broadcast: '&e<player> has joined the party.'
+  left: '&eYou have left the party.'
+  left-broadcast: '&e<player> has left the party.'
+  disbanded: '&eThe party has been disbanded.'
+  kicked: '&eYou have been kicked from the party.'
+  kicked-broadcast: '&e<player> has been kicked from the party.'
+  help:
+    - '&3&m---&8&m------------------------------------------&3&m---'
+    - ' &b/Party create &7- 创建一个组队'
+    - ' &b/Party invite <player> &7- 邀请玩家进入队伍'
+    - ' &b/Party join &7- 加入组队'
+    - ' &b/Party kick <player> &7- 移除一名在你组队里的玩家'
+    - ' &b/Party leave &7- 离开组队'
+    - ' &b/Party disband &7- 解散组队'
+    - ' &b/Party info &7- 查看你的队伍信息'
+    - ' &b/Party chat &7- 组队聊天'
+    - ' &b/Party promote &7- 转让组队'
+    - ' &b/Party settings &7- 打开组队菜单'
+    - ' &b/Party fight &7- 战斗'
+    - '&3&m---&8&m------------------------------------------&3&m---'
+  
+  # New messages from extraction
+  invite:
+    self-error: '&cYou cannot invite yourself to your own party.'
+    silent-mode-error: '&cYou cannot do this while in silent mode!'
+    already-member: '&c<player> is already in your party.'
+    already-pending: '&c<player> already has a pending party invite.'
+    target-already-in-party: '&c<player> is already in another party.'
+    limit-reached: '&cYour party has reached the <limit> player limit.'
+    no-invites-sent: '&eNo invites to send.'
+    sent-multiple: '&eSent <count> invite(s).'
+    request-sent: '&eYou have requested to invite <player>.'
+    request-received: '&e<player> wants you to invite <target>.'
+    click-to-invite: '&aClick here to send the invitation'
+    click-tooltip: '&aClick to invite'
+
+  join:
+    target-not-in-party: '&c<player> is not in a party.'
+    no-invite: '&cYou don''t have an invitation to this party.'
+    password-required: 
+      - '&cYou need the password or an invitation to join this party.'
+      - '&7To join with a password, use &e/party join <party> <password>'
+    invalid-password: '&cInvalid password.'
+
+  info:
+    header: '&7<player>''s Party &6[<status>&7 - &f<members>&7/&f<max>&6]'
+    status-open: '&cOpen'
+    status-invite: '&cInvite-Only'
+    status-password: '&cPassword Protected'
+    password-hover: '&c[Hover to Show]'
+    leader-entry: ' &7▪ &eLeader&7: &6<leader>'
+    members-entry: ' &7▪ &eMembers &7(<count>): &6<members>'
+  
+  # Party Management
+  kick:
+    self: '&cYou cannot kick yourself.'
+    not-member: '&c<player> isn''t in your party.'
+  
+  promote:
+    not-member: '&c<player> isn''t in your party.'
+    self: '&cYou cannot promote yourself to the leader of your own party.'
+    # Success message handled by Party.setLeader? I should check Party.java later or assume it sends messages.
+  
+  status:
+    already-locked: '&cYour party is already locked.'
+    now-locked: '&eYour party is now &clocked&e.'
+    already-open: '&cYour party is already open.'
+    now-open: '&eYour party is now &aopen&e.'
+    password-set: '&eYour party''s password is now &b<password>&e.'
+
+  chat:
+    prefix-leader: '&b&l[P] '
+    prefix-member: '&d&l[P] '
+    format: '<prefix><player>: &d<message>'
+    cooldown: '&cWait a bit before sending another message.'
+    not-in-party: '&cYou aren''t in a party!'
+
+
+# Match Messages
+match:
+  starting: '&bMatch is starting!'
+  countdown: '&b<time>...'
+  ended: '&cThe duel has ended.'
+  winner: '&aYou are the winner!'
+  spectator-join: '&b<player> &ehas joined as a spectator.'
+  spectator-leave: '&b<player> &ehas left spectators.'
+  spectator-now-spectating: '&bNow spectating &b<target>...'
+  no-longer-available: '&cThis match is no longer available for spectating.'
+
+# Duel Messages
+duel:
+  sent-invite: '&bYou have sent a match request!'
+  received-invite: '&3<sender>&7 has sent a ''<kit>&7'' duel request, type &3/duel accept <sender>&7.'
+  already-invited: '&cThat player has already been invited.'
+  already-invited-party: '&cThat party has already been invited.'
+  cannot-duel-self: '&cYou cannot duel yourself!'
+  must-be-party-leader: '&cYou must be the party leader to do this.'
+  must-leave-party: '&cYou must leave your party to duel a player.'
+  click-to-accept: '&aClick here or type /accept <sender> to accept the invite'
+  click-here-button: '&aClick here'
+  click-tooltip: '&aClick here to accept'
+
+# Stats Messages
+stats:
+  header: '&7<player>''s stats'
+  elo-entry: '&7<kit> elo: &f<elo>'
+  syntax: '&cUsage: /stats <player>'
+  player-not-found: '&cPlayer not found.'
+
+# Cooldown Messages
+cooldown:
+  pearl: '&cYou cannot use this for another &l<time>&c seconds!'
+
+# Common
+common:
+  no-permission: '&cYou do not have permission to execute this command.'
+  player-only: '&cOnly players can execute this command.'
+

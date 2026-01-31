@@ -10,32 +10,41 @@ import eu.revils.revilspvp.tournament.TournamentHandler;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 
+import java.util.List;
+
 public final class PartyJoinCommand {
 
     // default value for password parameter used to detect that password
     // wasn't provided. No Optional<String> :(
     private static final String NO_PASSWORD_PROVIDED = "revils_best_eu";
 
-    @Command(names = {"party join", "p join", "t join", "team join", "f join"}, permission = "")
-    public static void partyJoin(Player sender, @Param(name = "player") Player target, @Param(name = "password", defaultValue = NO_PASSWORD_PROVIDED) String providedPassword) {
+    @Command(names = { "party join", "p join", "t join", "team join", "f join" }, permission = "")
+    public static void partyJoin(Player sender, @Param(name = "player") Player target,
+            @Param(name = "password", defaultValue = NO_PASSWORD_PROVIDED) String providedPassword) {
         TournamentHandler tournamentHandler = RevilsPvP.getInstance().getTournamentHandler();
         PartyHandler partyHandler = RevilsPvP.getInstance().getPartyHandler();
         Party targetParty = partyHandler.getParty(target);
 
         if (partyHandler.hasParty(sender)) {
-            sender.sendMessage(ChatColor.RED + "You are already in a party. You must leave your current party first.");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.join.already-in-party"));
             return;
         }
 
-        /*if (!partyHandler.hasParty(sender)) {
-            if (targetParty.getMembers().size() != tournamentHandler.getTournament().getRequiredPartySize()) {
-                sender.sendMessage(ChatColor.RED + "The party you are trying to join exceeds the required members to join the tournament.");
-                return;
-            }
-        }*/
+        /*
+         * if (!partyHandler.hasParty(sender)) {
+         * if (targetParty.getMembers().size() !=
+         * tournamentHandler.getTournament().getRequiredPartySize()) {
+         * sender.sendMessage(ChatColor.RED +
+         * "The party you are trying to join exceeds the required members to join the tournament."
+         * );
+         * return;
+         * }
+         * }
+         */
 
         if (targetParty == null) {
-            sender.sendMessage(ChatColor.RED + target.getName() + " is not in a party.");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.join.target-not-in-party")
+                    .replace("<player>", target.getName()));
             return;
         }
 
@@ -49,18 +58,23 @@ public final class PartyJoinCommand {
                 if (invite != null) {
                     targetParty.join(sender);
                 } else {
-                    sender.sendMessage(ChatColor.RED + "You don't have an invitation to this party.");
+                    sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.join.no-invite"));
                 }
                 break;
             case PASSWORD:
                 if (providedPassword.equals(NO_PASSWORD_PROVIDED) && invite == null) {
-                    sender.sendMessage(ChatColor.RED + "You need the password or an invitation to join this party.");
-                    sender.sendMessage(ChatColor.GRAY + "To join with a password, use " + ChatColor.YELLOW + "/party join " + target.getName() + " <password>");
+                    List<String> passwordMessages = RevilsPvP.getInstance().getMessageConfig()
+                            .getList("party.join.password-required");
+                    if (passwordMessages != null) {
+                        for (String msg : passwordMessages) {
+                            sender.sendMessage(msg.replace("<party>", target.getName()));
+                        }
+                    }
                     return;
                 }
                 String correctPassword = targetParty.getPassword();
                 if (invite == null && !correctPassword.equals(providedPassword)) {
-                    sender.sendMessage(ChatColor.RED + "Invalid password.");
+                    sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.join.invalid-password"));
                 } else {
                     targetParty.join(sender);
                 }

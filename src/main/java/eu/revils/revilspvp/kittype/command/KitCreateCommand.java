@@ -14,7 +14,7 @@ public class KitCreateCommand {
 	@Command(names = { "kittype create" }, permission = "op", description = "Creates a new kit-type")
 	public static void execute(Player player, @Param(name = "name") String id) {
 		if (KitType.byId(id) != null) {
-			player.sendMessage(ChatColor.RED + "A kit-type by that name already exists.");
+			player.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("admin.kittype.create.exists"));
 			return;
 		}
 
@@ -30,7 +30,8 @@ public class KitCreateCommand {
 		KitType.getAllTypes().add(kitType);
 		RevilsPvP.getInstance().getQueueHandler().addQueues(kitType);
 
-		player.sendMessage(ChatColor.GREEN + "You've created a new kit-type by the ID \"" + kitType.getId() + "\".");
+		player.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("admin.kittype.create.success")
+				.replace("<id>", kitType.getId()));
 	}
 
 }

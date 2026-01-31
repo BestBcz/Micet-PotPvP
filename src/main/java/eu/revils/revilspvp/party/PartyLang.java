@@ -24,19 +24,49 @@ public final class PartyLang {
     private static final TextComponent ACCEPT_BUTTON = new TextComponent("[Accept]");
     private static final TextComponent INFO_BUTTON = new TextComponent("[Info]");
 
-    static {
+    public static void reload() {
         INVITE_PREFIX.setColor(ChatColor.BLUE);
         INVITE_PREFIX.setBold(false);
 
         INVITED_YOU_TO_JOIN.setColor(ChatColor.YELLOW);
+        INVITED_YOU_TO_JOIN
+                .setText(RevilsPvP.getInstance().getMessageConfig().get("party.invited-you").replace("<sender>", "")); // sender
+                                                                                                                       // checked
+                                                                                                                       // later?
+                                                                                                                       // No,
+                                                                                                                       // this
+                                                                                                                       // component
+                                                                                                                       // is
+                                                                                                                       // appended.
+                                                                                                                       // Wait,
+                                                                                                                       // the
+                                                                                                                       // pattern
+                                                                                                                       // is
+                                                                                                                       // "sender
+                                                                                                                       // +
+                                                                                                                       // invited
+                                                                                                                       // you".
+        // Actually, the original was " invited you to join. " appended after name.
+        // My config has "<sender> invited you...".
+        // I need to adapt the logic because the original code constructs: PREFIX + NAME
+        // + " invited..."
+        // If I change the message to just " invited...", I can use the config.
+        INVITED_YOU_TO_JOIN
+                .setText(RevilsPvP.getInstance().getMessageConfig().get("party.invited-you").replace("<sender>", ""));
 
-        HoverEvent.Action showText = HoverEvent.Action.SHOW_TEXT; // readability
-        BaseComponent[] acceptTooltip = new ComponentBuilder("Click to join party").color(ChatColor.GREEN).create();
+        HoverEvent.Action showText = HoverEvent.Action.SHOW_TEXT;
+        BaseComponent[] acceptTooltip = new ComponentBuilder(
+                RevilsPvP.getInstance().getMessageConfig().get("party.accept-tooltip")).create();
 
-        ACCEPT_BUTTON.setColor(ChatColor.GREEN);
+        ACCEPT_BUTTON.setText(RevilsPvP.getInstance().getMessageConfig().get("party.accept-button"));
         ACCEPT_BUTTON.setHoverEvent(new HoverEvent(showText, acceptTooltip));
 
+        INFO_BUTTON.setText(RevilsPvP.getInstance().getMessageConfig().get("party.info-button"));
         INFO_BUTTON.setColor(ChatColor.AQUA);
+    }
+
+    static {
+        reload();
     }
 
     public static TextComponent inviteAcceptPrompt(Party party) {

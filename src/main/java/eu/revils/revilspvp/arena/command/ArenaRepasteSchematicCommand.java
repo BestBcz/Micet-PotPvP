@@ -13,33 +13,36 @@ import org.bukkit.entity.Player;
 public final class ArenaRepasteSchematicCommand {
 
     @Command(names = { "arena repasteSchematic" }, permission = "op")
-    public static void arenaRepasteSchematic(Player sender, @Param(name="schematic") String schematicName) {
+    public static void arenaRepasteSchematic(Player sender, @Param(name = "schematic") String schematicName) {
         ArenaHandler arenaHandler = RevilsPvP.getInstance().getArenaHandler();
         ArenaSchematic schematic = arenaHandler.getSchematic(schematicName);
 
         if (schematic == null) {
-            sender.sendMessage(ChatColor.RED + "Schematic " + schematicName + " not found.");
-            sender.sendMessage(ChatColor.RED + "List all schematics with /arena listSchematics");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("admin.arena.schematic.not-found")
+                    .replace("<name>", schematicName));
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("admin.arena.schematic.list-hint"));
             return;
         }
-
 
         int currentCopies = arenaHandler.countArenas(schematic);
 
         if (currentCopies == 0) {
-            sender.sendMessage(ChatColor.RED + "No copies of " + schematic.getName() + " exist.");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("admin.arena.repaste.no-copies")
+                    .replace("<name>", schematic.getName()));
             return;
         }
 
         ArenaGrid arenaGrid = arenaHandler.getGrid();
 
-        sender.sendMessage(ChatColor.GREEN + "Starting...");
+        sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("admin.arena.repaste.starting"));
 
         arenaGrid.scaleCopies(schematic, 0, () -> {
-            sender.sendMessage(ChatColor.GREEN + "Removed old maps, creating new copies...");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("admin.arena.repaste.removed-old"));
 
             arenaGrid.scaleCopies(schematic, currentCopies, () -> {
-                sender.sendMessage(ChatColor.GREEN + "Repasted " + currentCopies + " arenas using the newest " + schematic.getName() + " schematic.");
+                sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("admin.arena.repaste.success")
+                        .replace("<count>", String.valueOf(currentCopies))
+                        .replace("<name>", schematic.getName()));
             });
         });
     }

@@ -9,17 +9,17 @@ import org.bukkit.entity.Player;
 
 public final class PartyDisbandCommand {
 
-    @Command(names = {"party disband", "p disband", "t disband", "team disband", "f disband"}, permission = "")
+    @Command(names = { "party disband", "p disband", "t disband", "team disband", "f disband" }, permission = "")
     public static void partyDisband(Player sender) {
         Party party = RevilsPvP.getInstance().getPartyHandler().getParty(sender);
 
         if (party == null) {
-            sender.sendMessage(RevilsPvPLang.NOT_IN_PARTY);
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.not-in-party"));
             return;
         }
 
         if (!party.isLeader(sender.getUniqueId())) {
-            sender.sendMessage(RevilsPvPLang.NOT_LEADER_OF_PARTY);
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.not-leader"));
             return;
         }
 

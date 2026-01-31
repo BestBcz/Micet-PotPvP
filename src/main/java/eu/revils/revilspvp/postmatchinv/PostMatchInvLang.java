@@ -17,11 +17,21 @@ public final class PostMatchInvLang {
 
     static final String LINE = ChatColor.GRAY.toString() + ChatColor.STRIKETHROUGH
             + "-----------------------------------------";
-    static final String INVENTORY_HEADER = ChatColor.translateAlternateColorCodes('&', "&bInventories&3(Click)&7:");
+    static String INVENTORY_HEADER;
+    private static String WINNER;
+    private static String LOSER;
+    private static String PARTICIPANTS;
 
-    private static final String WINNER = ChatColor.GREEN + "Winner:" + ChatColor.GRAY;
-    private static final String LOSER = ChatColor.RED + "Loser:" + ChatColor.GRAY;
-    private static final String PARTICIPANTS = ChatColor.GREEN + "Participants:";
+    public static void reload() {
+        INVENTORY_HEADER = RevilsPvP.getInstance().getMessageConfig().get("post-match-inventory.header");
+        WINNER = RevilsPvP.getInstance().getMessageConfig().get("post-match-inventory.winner");
+        LOSER = RevilsPvP.getInstance().getMessageConfig().get("post-match-inventory.loser");
+        PARTICIPANTS = RevilsPvP.getInstance().getMessageConfig().get("post-match-inventory.participants");
+    }
+
+    static {
+        reload();
+    }
 
     private static final TextComponent COMMA_COMPONENT = new TextComponent(", ");
 
@@ -32,9 +42,9 @@ public final class PostMatchInvLang {
     static Object[] gen1v1PlayerInvs(UUID winner, UUID loser) {
         return new Object[] {
                 new TextComponent[] {
-                        new TextComponent(ChatColor.GREEN + "Winner: "),
+                        new TextComponent(WINNER),
                         clickToViewLine(winner),
-                        new TextComponent(ChatColor.GRAY + " - " + ChatColor.RED + "Loser: "),
+                        new TextComponent(ChatColor.GRAY + " - " + LOSER),
                         clickToViewLine(loser)
                 }
         };
@@ -53,9 +63,13 @@ public final class PostMatchInvLang {
     // when viewing a 2 team match as a participant
     static Object[] genTeamInvs(MatchTeam viewer, MatchTeam winner, MatchTeam loser) {
         return new Object[] {
-                WINNER + (viewer == winner ? " (Your team)" : " (Enemy team)"),
+                WINNER + (viewer == winner
+                        ? RevilsPvP.getInstance().getMessageConfig().get("post-match-inventory.winner-team")
+                        : RevilsPvP.getInstance().getMessageConfig().get("post-match-inventory.enemy-team")),
                 clickToViewLine(winner.getAllMembers()),
-                LOSER + (viewer == loser ? " (Your team)" : " (Enemy team)"),
+                LOSER + (viewer == loser
+                        ? RevilsPvP.getInstance().getMessageConfig().get("post-match-inventory.winner-team")
+                        : RevilsPvP.getInstance().getMessageConfig().get("post-match-inventory.enemy-team")),
                 clickToViewLine(loser.getAllMembers()),
         };
     }
@@ -79,7 +93,8 @@ public final class PostMatchInvLang {
         component.setText(memberName);
         component.setColor(ChatColor.YELLOW);
         component.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                new ComponentBuilder(ChatColor.GREEN + "Click to view inventory of " + ChatColor.AQUA + memberName)
+                new ComponentBuilder(RevilsPvP.getInstance().getMessageConfig()
+                        .get("post-match-inventory.click-to-view-hover").replace("<player>", memberName))
                         .create()));
         component.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/_ " + memberName));
 

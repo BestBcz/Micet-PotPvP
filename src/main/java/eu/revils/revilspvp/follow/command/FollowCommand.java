@@ -16,8 +16,8 @@ import org.bukkit.entity.Player;
 
 public final class FollowCommand {
 
-    @Command(names={"follow"}, permission="")
-    public static void follow(Player sender, @Param(name="target") Player target) {
+    @Command(names = { "follow" }, permission = "")
+    public static void follow(Player sender, @Param(name = "target") Player target) {
         if (!RevilsPvPValidation.canFollowSomeone(sender)) {
             return;
         }
@@ -27,20 +27,23 @@ public final class FollowCommand {
         MatchHandler matchHandler = RevilsPvP.getInstance().getMatchHandler();
 
         if (sender == target) {
-            sender.sendMessage(ChatColor.RED + "No, you can't follow yourself.");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("follow.self-error"));
             return;
         } else if (!settingHandler.getSetting(target, Setting.ALLOW_SPECTATORS)) {
             if (sender.isOp()) {
-                sender.sendMessage(ChatColor.RED + "Bypassing " + target.getName() + "'s no spectators preference...");
+                sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("follow.bypass-message")
+                        .replace("<player>", target.getName()));
             } else {
-                sender.sendMessage(ChatColor.RED + target.getName() + " doesn't allow spectators at the moment.");
+                sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("follow.no-spectators")
+                        .replace("<player>", target.getName()));
                 return;
             }
         }
 
         Game game = GameQueue.INSTANCE.getCurrentGame(target);
         if (game != null && game.getPlayers().contains(target)) {
-            sender.sendMessage(ChatColor.RED + target.getName() + " is playing an event!");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("follow.target-playing")
+                    .replace("<player>", target.getName()));
             return;
         }
 

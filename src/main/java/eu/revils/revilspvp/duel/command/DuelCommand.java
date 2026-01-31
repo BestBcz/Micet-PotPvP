@@ -28,7 +28,7 @@ public final class DuelCommand {
     @Command(names = { "duel", "1v1" }, permission = "")
     public static void duel(Player sender, @Param(name = "player") Player target) {
         if (sender == target) {
-            sender.sendMessage(ChatColor.RED + "You can't duel yourself!");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("duel.cannot-duel-self"));
             return;
         }
 
@@ -105,8 +105,7 @@ public final class DuelCommand {
 
         if (alreadySentInvite != null) {
             if (alreadySentInvite.getKitType() == kitType) {
-                sender.sendMessage(
-                        ChatColor.translateAlternateColorCodes('&', "&cThat player has already been invited."));
+                sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("duel.already-invited"));
                 return;
             } else {
                 // if an invite was already sent (with a different kit type)
@@ -115,11 +114,12 @@ public final class DuelCommand {
             }
         }
 
-        target.sendMessage(ChatColor.translateAlternateColorCodes('&', "&3" + sender.getName() + "&7 has sent a ''"
-                + kitType.getDisplayName() + "&7'' duel request, type &3/duel accept " + sender.getName() + "&7."));
+        target.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("duel.received-invite")
+                .replace("<sender>", sender.getName())
+                .replace("<kit>", kitType.getDisplayName()));
         target.spigot().sendMessage(createInviteNotification(sender.getName()));
 
-        sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&bYou have sent a match request!"));
+        sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("duel.sent-invite"));
         duelHandler.insertInvite(new PlayerDuelInvite(sender, target, kitType));
     }
 

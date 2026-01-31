@@ -15,7 +15,8 @@ public class KitDeleteCommand {
 		KitType.getAllTypes().remove(kitType);
 		RevilsPvP.getInstance().getQueueHandler().removeQueues(kitType);
 
-		player.sendMessage(ChatColor.GREEN + "You've deleted the kit-type by the ID \"" + kitType.getId() + "\".");
+		player.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("admin.kittype.delete.success")
+				.replace("<id>", kitType.getId()));
 	}
 
 }

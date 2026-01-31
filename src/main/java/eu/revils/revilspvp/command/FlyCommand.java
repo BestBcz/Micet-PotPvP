@@ -7,13 +7,13 @@ import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 
 public final class FlyCommand {
-    @Command(names = {"fly", "flymode", "flight"}, permission = "donator.fly")
+    @Command(names = { "fly", "flymode", "flight" }, permission = "donator.fly")
     public static void onCommandExecute(Player sender) {
         LobbyHandler lobbyHandler = RevilsPvP.getInstance().getLobbyHandler();
         if (!lobbyHandler.isInLobby(sender)) {
             return;
         }
-        sender.sendMessage(ChatColor.YELLOW + "You have " + ChatColor.GREEN + ChatColor.BOLD + "ENABLED" + ChatColor.YELLOW + " your fly mode");
+        sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("general.fly-mode-enabled"));
         sender.setAllowFlight(true);
         sender.setFlying(true);
     }

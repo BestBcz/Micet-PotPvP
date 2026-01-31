@@ -15,11 +15,11 @@ public final class LeaveCommand {
         MatchHandler matchHandler = RevilsPvP.getInstance().getMatchHandler();
 
         if (matchHandler.isPlayingMatch(sender)) {
-            sender.sendMessage(ChatColor.RED + "You cannot do this while playing in a match.");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("match.leave.playing-error"));
             return;
         }
 
-        sender.sendMessage(ChatColor.YELLOW + "Teleporting you to spawn...");
+        sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("match.leave.teleporting"));
 
         Match spectating = matchHandler.getMatchSpectating(sender);
 

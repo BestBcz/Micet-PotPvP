@@ -250,7 +250,16 @@ public final class Match {
                     playSoundAll(Sound.NOTE_PLING, 1F);
                 }
 
-                messageAll(ChatColor.translateAlternateColorCodes('&', "&b" + countdownTimeRemaining + "..."));
+                if (countdownTimeRemaining == 0) {
+                    playSoundAll(Sound.NOTE_PLING, 2F);
+                    startMatch();
+                    return; // so we don't send '0...' message
+                } else if (countdownTimeRemaining <= 3) {
+                    playSoundAll(Sound.NOTE_PLING, 1F);
+                }
+
+                messageAll(RevilsPvP.getInstance().getMessageConfig().get("match.countdown").replace("<time>",
+                        String.valueOf(countdownTimeRemaining)));
                 countdownTimeRemaining--;
             }
 
@@ -261,7 +270,7 @@ public final class Match {
         state = MatchState.IN_PROGRESS;
         startedAt = new Date();
 
-        messageAll(ChatColor.translateAlternateColorCodes('&', "&bMatch is starting!"));
+        messageAll(RevilsPvP.getInstance().getMessageConfig().get("match.starting"));
         Bukkit.getPluginManager().callEvent(new MatchStartEvent(this));
     }
 
@@ -294,7 +303,7 @@ public final class Match {
                 }
             }
 
-            messageAll(ChatColor.AQUA + "You are the winner!");
+            messageAll(RevilsPvP.getInstance().getMessageConfig().get("match.ended"));
             Bukkit.getPluginManager().callEvent(new MatchEndEvent(this));
         } catch (Exception ex) {
             ex.printStackTrace();
@@ -444,9 +453,10 @@ public final class Match {
             }
 
             player.teleport(tpTo);
-            player.sendMessage(ChatColor.AQUA + "Now spectating " + ChatColor.AQUA + getSimpleDescription(true)
-                    + ChatColor.AQUA + "...");
-            sendSpectatorMessage(player, ChatColor.AQUA + player.getName() + ChatColor.YELLOW + " is now spectating.");
+            player.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("match.spectator-now-spectating")
+                    .replace("<target>", getSimpleDescription(true)));
+            sendSpectatorMessage(player, RevilsPvP.getInstance().getMessageConfig().get("match.spectator-join")
+                    .replace("<player>", player.getName()));
         } else {
             // so players don't accidentally click the item to stop spectating
             player.getInventory().setHeldItemSlot(0);

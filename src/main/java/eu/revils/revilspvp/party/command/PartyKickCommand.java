@@ -11,18 +11,19 @@ import org.bukkit.entity.Player;
 
 public final class PartyKickCommand {
 
-    @Command(names = {"party kick", "p kick", "t kick", "team kick", "f kick"}, permission = "")
+    @Command(names = { "party kick", "p kick", "t kick", "team kick", "f kick" }, permission = "")
     public static void partyKick(Player sender, @Param(name = "player") Player target) {
         Party party = RevilsPvP.getInstance().getPartyHandler().getParty(sender);
 
         if (party == null) {
-            sender.sendMessage(RevilsPvPLang.NOT_IN_PARTY);
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.not-in-party"));
         } else if (!party.isLeader(sender.getUniqueId())) {
-            sender.sendMessage(RevilsPvPLang.NOT_LEADER_OF_PARTY);
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.not-leader"));
         } else if (sender == target) {
-            sender.sendMessage(ChatColor.RED + "You cannot kick yourself.");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.kick.self"));
         } else if (!party.isMember(target.getUniqueId())) {
-            sender.sendMessage(ChatColor.RED + target.getName() + " isn't in your party.");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.kick.not-member")
+                    .replace("<player>", target.getName()));
         } else {
             party.kick(target);
         }

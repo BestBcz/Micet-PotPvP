@@ -18,7 +18,8 @@ import org.bukkit.entity.Player;
 
 public final class PartyInfoCommand {
 
-    @Command(names = {"party info", "p info", "t info", "team info", "f info", "p i", "t i", "f i", "party i", "team i"}, permission = "")
+    @Command(names = { "party info", "p info", "t info", "team info", "f info", "p i", "t i", "f i", "party i",
+            "team i" }, permission = "")
     public static void partyInfo(Player sender, @Param(name = "player", defaultValue = "self") Player target) {
         Party party = RevilsPvP.getInstance().getPartyHandler().getParty(target);
 
@@ -38,27 +39,86 @@ public final class PartyInfoCommand {
 
         sender.sendMessage(ChatColor.GRAY + RevilsPvPLang.LONG_LINE);
 
+        String statusStr = "";
+        String headerFormat = RevilsPvP.getInstance().getMessageConfig().get("party.info.header")
+                .replace("<player>", target.getName())
+                .replace("<members>", String.valueOf(party.getMembers().size()))
+                .replace("<max>", String.valueOf(Party.MAX_SIZE));
+
         switch (party.getAccessRestriction()) {
             case PUBLIC:
-                sender.sendMessage(ChatColor.GREEN + "Your Party " + ChatColor.GOLD + "[" + ChatColor.RED + "Open" + ChatColor.GRAY + " - " + ChatColor.WHITE + party.getMembers().size() + ChatColor.GRAY + "/" + ChatColor.WHITE + "30" + ChatColor.GOLD + "]");
+                statusStr = RevilsPvP.getInstance().getMessageConfig().get("party.info.status-open");
+                sender.sendMessage(headerFormat.replace("<status>", statusStr));
                 break;
             case INVITE_ONLY:
-                sender.sendMessage(ChatColor.GREEN + "Your Party " + ChatColor.GOLD + "[" + ChatColor.RED + "Invite-Only" + ChatColor.GRAY + " - " + ChatColor.WHITE + party.getMembers().size() + ChatColor.GRAY + "/" + ChatColor.WHITE + "30" + ChatColor.GOLD + "]");
+                statusStr = RevilsPvP.getInstance().getMessageConfig().get("party.info.status-invite");
+                sender.sendMessage(headerFormat.replace("<status>", statusStr));
                 break;
             case PASSWORD:
+                statusStr = RevilsPvP.getInstance().getMessageConfig().get("party.info.status-password");
                 // leader can see password by hovering
                 if (party.isLeader(sender.getUniqueId())) {
                     HoverEvent.Action showText = HoverEvent.Action.SHOW_TEXT;
                     BaseComponent[] passwordComponent = { new TextComponent(party.getPassword()) };
 
-                    // Privacy: Password Protected [Hover for password]
-                    ComponentBuilder builder = new ComponentBuilder(ChatColor.GREEN + "Your Party " + ChatColor.GOLD + "[").color(ChatColor.YELLOW);
-                    builder.append("Password Protected ").color(ChatColor.RED);
-                    builder.append("[Hover to Show]" + ChatColor.GRAY + " - " + ChatColor.WHITE + party.getMembers().size() + ChatColor.GRAY + "/" + ChatColor.WHITE + "30" + ChatColor.GOLD + "]").color(ChatColor.GRAY);
-                    builder.event(new HoverEvent(showText, passwordComponent));
+                    // Reconstruct header with hoverable part?
+                    // The config has "<status>" placeholder.
+                    // If I want to match the exact style "Password Protected [Hover]" where hover
+                    // is a separate component...
+                    // The original code appended [Hover] separately.
+                    // I will construct a BaseComponent[] manually using the parts.
 
-                    sender.spigot().sendMessage(builder.create());
+                    // Actually, simpler: just send the message normally if not leader or if leader
+                    // just append the password/hover if I can.
+                    // But if I want to strictly follow the config string:
+                    // "Your Party [Password Protected...]"
+
+                    // Let's try to parse the header format carefully.
+                    // It's: &7<player>'s Party &6[<status>&7 - ...
+
+                    // If I treat <status> as "Password Protected [Hover]", I can build a
+                    // TextComponent for that.
+
+                    TextComponent statusComponent = new TextComponent(statusStr);
+                    statusComponent.setColor(ChatColor.RED);
+
+                    TextComponent hoverComponent = new TextComponent(
+                            " " + RevilsPvP.getInstance().getMessageConfig().get("party.info.password-hover"));
+                    hoverComponent.setHoverEvent(new HoverEvent(showText, passwordComponent));
+
+                    statusComponent.addExtra(hoverComponent);
+
+                    // Now replacing in the string... is hard with Components.
+                    // I'll just fall back to manual construction for this specific case to preserve
+                    // feature, but using config strings.
+
+                    String[] parts = headerFormat.split("<status>");
+                    if (parts.length > 0) {
+                        TextComponent root = new TextComponent("");
+
+                        // Parse first part (before status)
+                        for (BaseComponent component : TextComponent.fromLegacyText(parts[0])) {
+                            root.addExtra(component);
+                        }
+
+                        // Append status + hover
+                        root.addExtra(statusComponent);
+
+                        // Append rest
+                        if (parts.length > 1) {
+                            for (BaseComponent component : TextComponent.fromLegacyText(parts[1])) {
+                                root.addExtra(component);
+                            }
+                        }
+
+                        sender.spigot().sendMessage(root);
+                    } else {
+                        // Fallback
+                        sender.sendMessage(headerFormat.replace("<status>", statusStr));
+                    }
+
                 } else {
+                    sender.sendMessage(headerFormat.replace("<status>", statusStr));
                 }
 
                 break;
@@ -66,8 +126,11 @@ public final class PartyInfoCommand {
                 break;
         }
 
-        sender.sendMessage(ChatColor.GRAY + " ▪ " + ChatColor.YELLOW + "Leader" + ChatColor.GRAY + ": " + ChatColor.GOLD + leaderName);
-        sender.sendMessage(ChatColor.GRAY + " ▪ " + ChatColor.YELLOW + "Members " + ChatColor.GRAY + "(" + memberCount + ")" + ChatColor.GRAY + ": " + ChatColor.GOLD + members);
+        sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.info.leader-entry").replace("<leader>",
+                leaderName));
+        sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.info.members-entry")
+                .replace("<count>", String.valueOf(memberCount))
+                .replace("<members>", members));
         sender.sendMessage(ChatColor.GRAY + RevilsPvPLang.LONG_LINE);
     }
 

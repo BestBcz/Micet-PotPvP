@@ -8,6 +8,7 @@ import eu.revils.revilspvp.kittype.menu.select.SelectKitTypeMenu;
 import eu.revils.revilspvp.match.Match;
 import eu.revils.revilspvp.match.MatchTeam;
 import eu.revils.revilspvp.party.menu.oddmanout.OddManOutMenu;
+import eu.revils.revilspvp.kt.util.Callback;
 import eu.revils.revilspvp.validation.RevilsPvPValidation;
 
 import org.bukkit.Bukkit;
@@ -73,14 +74,12 @@ public final class PartyUtils {
         }
 
         Match match = RevilsPvP.getInstance().getMatchHandler().startMatch(
-            ImmutableList.of(
-                new MatchTeam(team1),
-                new MatchTeam(team2)
-            ),
-            kitType,
-            false,
-            false
-        );
+                ImmutableList.of(
+                        new MatchTeam(team1),
+                        new MatchTeam(team2)),
+                kitType,
+                false,
+                false);
 
         if (match == null) {
             initiator.sendMessage(ChatColor.RED + "Failed to start team split.");

@@ -18,7 +18,9 @@ public class PingCommand {
     public static void ping(Player sender, @Param(name = "target", defaultValue = "self") Player target) {
         int ping = PlayerUtils.getPing(target);
 
-        sender.sendMessage(target.getDisplayName() + ChatColor.YELLOW + "'s Ping" + ChatColor.GRAY + ": " + ChatColor.GREEN + ping + "ms");
+        sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("general.ping-format")
+                .replace("<player>", target.getDisplayName())
+                .replace("<ping>", String.valueOf(ping)));
 
         if (sender.getName().equalsIgnoreCase(target.getName())) {
             Match match = RevilsPvP.getInstance().getMatchHandler().getMatchPlaying(sender);
@@ -28,7 +30,9 @@ public class PingCommand {
                         Player otherPlayer = Bukkit.getPlayer(other);
                         if (otherPlayer != null && !otherPlayer.equals(sender)) {
                             int otherPing = PlayerUtils.getPing(otherPlayer);
-                            sender.sendMessage(otherPlayer.getDisplayName() + ChatColor.YELLOW + "'s Ping" + ChatColor.GRAY + ": " + ChatColor.GREEN + otherPing + "ms");
+                            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("general.ping-format")
+                                    .replace("<player>", otherPlayer.getDisplayName())
+                                    .replace("<ping>", String.valueOf(otherPing)));
                         }
                     }
                 }

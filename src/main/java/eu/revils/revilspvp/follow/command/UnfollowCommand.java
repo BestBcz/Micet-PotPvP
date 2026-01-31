@@ -11,13 +11,13 @@ import org.bukkit.entity.Player;
 
 public final class UnfollowCommand {
 
-    @Command(names={"unfollow"}, permission="")
+    @Command(names = { "unfollow" }, permission = "")
     public static void unfollow(Player sender) {
         FollowHandler followHandler = RevilsPvP.getInstance().getFollowHandler();
         MatchHandler matchHandler = RevilsPvP.getInstance().getMatchHandler();
 
         if (!followHandler.getFollowing(sender).isPresent()) {
-            sender.sendMessage(ChatColor.RED + "You're not following anybody.");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("follow.not-following"));
             return;
         }
 

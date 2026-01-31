@@ -22,10 +22,10 @@ import org.bukkit.entity.Player;
 
 public final class AcceptCommand {
 
-    @Command(names = {"accept"}, permission = "")
+    @Command(names = { "accept" }, permission = "")
     public static void accept(Player sender, @Param(name = "player") Player target) {
         if (sender == target) {
-            sender.sendMessage(ChatColor.RED + "You can't accept a duel from yourself!");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("duel.accept.self-error"));
             return;
         }
 
@@ -44,7 +44,8 @@ public final class AcceptCommand {
             } else {
                 // we grab the leader's name as the member targeted might not be the leader
                 String leaderName = RevilsPvP.getInstance().getUuidCache().name(targetParty.getLeader());
-                sender.sendMessage(ChatColor.RED + "Your party doesn't have a duel invite from " + leaderName + "'s party.");
+                sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("duel.accept.party-no-invite")
+                        .replace("<player>", leaderName));
             }
         } else if (senderParty == null && targetParty == null) {
             // player accepting from player (legal)
@@ -53,14 +54,17 @@ public final class AcceptCommand {
             if (invite != null) {
                 acceptPlayer(sender, target, invite);
             } else {
-                sender.sendMessage(ChatColor.RED + "You don't have a duel invite from " + target.getName() + ".");
+                sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("duel.accept.no-invite")
+                        .replace("<player>", target.getName()));
             }
         } else if (senderParty == null) {
             // player accepting from party (illegal)
-            sender.sendMessage(ChatColor.RED + "You don't have a duel invite from " + target.getName() + ".");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("duel.accept.no-invite")
+                    .replace("<player>", target.getName()));
         } else {
             // party accepting from player (illegal)
-            sender.sendMessage(ChatColor.RED + "Your party doesn't have a duel invite from " + target.getName() + "'s party.");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("duel.accept.party-no-invite")
+                    .replace("<player>", target.getName()));
         }
     }
 
@@ -69,7 +73,7 @@ public final class AcceptCommand {
         DuelHandler duelHandler = RevilsPvP.getInstance().getDuelHandler();
 
         if (!senderParty.isLeader(sender.getUniqueId())) {
-            sender.sendMessage(RevilsPvPLang.NOT_LEADER_OF_PARTY);
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.not-leader"));
             return;
         }
 
@@ -88,8 +92,8 @@ public final class AcceptCommand {
             // only remove invite if successful
             duelHandler.removeInvite(invite);
         } else {
-            senderParty.message(RevilsPvPLang.ERROR_WHILE_STARTING_MATCH);
-            targetParty.message(RevilsPvPLang.ERROR_WHILE_STARTING_MATCH);
+            senderParty.message(RevilsPvP.getInstance().getMessageConfig().get("duel.start-error"));
+            targetParty.message(RevilsPvP.getInstance().getMessageConfig().get("duel.start-error"));
         }
     }
 
@@ -112,8 +116,8 @@ public final class AcceptCommand {
             // only remove invite if successful
             duelHandler.removeInvite(invite);
         } else {
-            sender.sendMessage(RevilsPvPLang.ERROR_WHILE_STARTING_MATCH);
-            target.sendMessage(RevilsPvPLang.ERROR_WHILE_STARTING_MATCH);
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("duel.start-error"));
+            target.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("duel.start-error"));
         }
     }
 

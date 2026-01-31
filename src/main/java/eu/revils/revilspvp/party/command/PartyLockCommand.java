@@ -11,19 +11,19 @@ import org.bukkit.entity.Player;
 
 public final class PartyLockCommand {
 
-    @Command(names = {"party lock", "p lock", "t lock", "team lock", "f lock"}, permission = "")
+    @Command(names = { "party lock", "p lock", "t lock", "team lock", "f lock" }, permission = "")
     public static void partyLock(Player sender) {
         Party party = RevilsPvP.getInstance().getPartyHandler().getParty(sender);
 
         if (party == null) {
-            sender.sendMessage(RevilsPvPLang.NOT_IN_PARTY);
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.not-in-party"));
         } else if (!party.isLeader(sender.getUniqueId())) {
-            sender.sendMessage(RevilsPvPLang.NOT_LEADER_OF_PARTY);
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.not-leader"));
         } else if (party.getAccessRestriction() == PartyAccessRestriction.INVITE_ONLY) {
-            sender.sendMessage(ChatColor.RED + "Your party is already locked.");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.status.already-locked"));
         } else {
             party.setAccessRestriction(PartyAccessRestriction.INVITE_ONLY);
-            sender.sendMessage(ChatColor.YELLOW + "Your party is now " + ChatColor.RED + "locked" + ChatColor.YELLOW + ".");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.status.now-locked"));
         }
     }
 

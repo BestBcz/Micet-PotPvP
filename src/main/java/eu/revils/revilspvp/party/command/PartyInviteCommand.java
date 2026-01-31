@@ -19,49 +19,61 @@ import java.util.UUID;
 
 public final class PartyInviteCommand {
 
-    @Command(names = {"party invite", "p invite", "t invite", "team invite", "invite", "inv", "party inv", "p inv", "t inv", "team invite", "f invite", "f inv"})
+    @Command(names = { "party invite", "p invite", "t invite", "team invite", "invite", "inv", "party inv", "p inv",
+            "t inv", "team invite", "f invite", "f inv" })
     public static void partyInvite(Player sender, @Param(name = "player") Player target) {
         TournamentHandler tournamentHandler = RevilsPvP.getInstance().getTournamentHandler();
         PartyHandler partyHandler = RevilsPvP.getInstance().getPartyHandler();
         Party party = partyHandler.getParty(sender);
 
         if (sender == target) {
-            sender.sendMessage(ChatColor.RED + "You cannot invite yourself to your own party.");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.invite.self-error"));
             return;
         }
 
         if (sender.hasMetadata("ModMode")) {
-            sender.sendMessage(ChatColor.RED + "You cannot do this while in silent mode!");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.invite.silent-mode-error"));
             return;
         }
 
         if (party != null) {
             if (party.isMember(target.getUniqueId())) {
-                sender.sendMessage(ChatColor.RED + target.getName() + " is already in your party.");
+                sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.invite.already-member")
+                        .replace("<player>", target.getName()));
                 return;
             }
 
             if (party.getInvite(target.getUniqueId()) != null) {
-                sender.sendMessage(ChatColor.RED + target.getName() + " already has a pending party invite.");
+                sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.invite.already-pending")
+                        .replace("<player>", target.getName()));
                 return;
             }
 
-            /*if (party.getMembers().size() != tournamentHandler.getTournament().getRequiredPartySize() && tournamentHandler.isInTournament(party)) {
-                sender.sendMessage(ChatColor.RED + "Your party currently exceeds the required members amount for the tournament.");
-                return;
-            }*/
+            /*
+             * if (party.getMembers().size() !=
+             * tournamentHandler.getTournament().getRequiredPartySize() &&
+             * tournamentHandler.isInTournament(party)) {
+             * sender.sendMessage(ChatColor.RED +
+             * "Your party currently exceeds the required members amount for the tournament."
+             * );
+             * return;
+             * }
+             */
         }
 
         if (partyHandler.hasParty(target)) {
-            sender.sendMessage(ChatColor.RED + target.getName() + " is already in another party.");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.invite.target-already-in-party")
+                    .replace("<player>", target.getName()));
             return;
         }
 
         // only create party if validations succeed
         party = partyHandler.getOrCreateParty(sender);
 
-        if (party.getMembers().size() >= Party.MAX_SIZE && !sender.isOp()) { // I got the permission from "/party invite **" below
-            sender.sendMessage(ChatColor.RED + "Your party has reached the " + Party.MAX_SIZE + " player limit.");
+        if (party.getMembers().size() >= Party.MAX_SIZE && !sender.isOp()) { // I got the permission from "/party invite
+                                                                             // **" below
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.invite.limit-reached")
+                    .replace("<limit>", String.valueOf(Party.MAX_SIZE)));
             return;
         }
 
@@ -72,13 +84,14 @@ public final class PartyInviteCommand {
         }
     }
 
-    @Command(names = {"party invite **", "p invite **", "t invite **", "team invite **", "invite **", "inv **", "party inv **", "p inv **", "t inv **", "team invite **", "f invite **", "f inv **"}, permission = "op")
+    @Command(names = { "party invite **", "p invite **", "t invite **", "team invite **", "invite **", "inv **",
+            "party inv **", "p inv **", "t inv **", "team invite **", "f invite **", "f inv **" }, permission = "op")
     public static void partyInviteAll(Player sender) {
         PartyHandler partyHandler = RevilsPvP.getInstance().getPartyHandler();
         Party party = partyHandler.getOrCreateParty(sender);
 
         if (sender.hasMetadata("ModMode")) {
-            sender.sendMessage(ChatColor.RED + "You cannot do this while in silent mode!");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.invite.silent-mode-error"));
             return;
         }
 
@@ -96,14 +109,16 @@ public final class PartyInviteCommand {
         }
 
         if (sent == 0) {
-            sender.sendMessage(ChatColor.YELLOW + "No invites to send.");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.invite.no-invites-sent"));
         } else {
-            sender.sendMessage(ChatColor.YELLOW + "Sent " + sent + " invite" + (sent == 1 ? "" : "s") + ".");
+            sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.invite.sent-multiple")
+                    .replace("<count>", String.valueOf(sent)));
         }
     }
 
     private static void askLeaderToInvite(Party party, Player requester, Player target) {
-        requester.sendMessage(ChatColor.YELLOW + "You have requested to invite " + target.getDisplayName() + ChatColor.YELLOW + ".");
+        requester.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.invite.request-sent")
+                .replace("<player>", target.getDisplayName()));
 
         Player leader = Bukkit.getPlayer(party.getLeader());
 
@@ -112,16 +127,20 @@ public final class PartyInviteCommand {
             return;
         }
 
-        leader.sendMessage(requester.getDisplayName() + ChatColor.YELLOW + " wants you to invite " + target.getDisplayName() + ChatColor.YELLOW + ".");
+        leader.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("party.invite.request-received")
+                .replace("<player>", requester.getDisplayName())
+                .replace("<target>", target.getDisplayName()));
         leader.spigot().sendMessage(createInviteButton(target));
     }
 
     private static TextComponent createInviteButton(Player target) {
-        BaseComponent[] hoverTooltip = { new TextComponent(ChatColor.GREEN + "Click to invite") };
+        BaseComponent[] hoverTooltip = {
+                new TextComponent(RevilsPvP.getInstance().getMessageConfig().get("party.invite.click-tooltip")) };
         HoverEvent.Action showText = HoverEvent.Action.SHOW_TEXT;
         ClickEvent.Action runCommand = ClickEvent.Action.RUN_COMMAND;
 
-        TextComponent inviteButton = new TextComponent("Click here to send the invitation");
+        TextComponent inviteButton = new TextComponent(
+                RevilsPvP.getInstance().getMessageConfig().get("party.invite.click-to-invite"));
 
         inviteButton.setColor(ChatColor.AQUA);
         inviteButton.setHoverEvent(new HoverEvent(showText, hoverTooltip));

@@ -13,7 +13,8 @@ public class KitSetEditorCommand {
         kitType.setEditorItems(player.getInventory().getContents());
         kitType.saveAsync();
 
-        player.sendMessage(ChatColor.GREEN + "You've updated this kit-type's editor items.");
+        player.sendMessage(
+                eu.revils.revilspvp.RevilsPvP.getInstance().getMessageConfig().get("admin.kittype.set-editor.success"));
     }
 
 }
