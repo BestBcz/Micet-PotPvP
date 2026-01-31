@@ -19,7 +19,7 @@ import eu.revils.revilspvp.setting.Setting;
 import eu.revils.revilspvp.setting.SettingHandler;
 import net.frozenorb.qlib.nametag.FrozenNametagHandler;
 import net.hylist.command.KnockbackCommand;
-import net.hylist.knockback.KnockbackProfile;
+import net.hylist.profile.KnockbackProfile;
 import net.mineaus.lunar.api.LunarClientAPI;
 import org.bson.Document;
 import org.bukkit.Bukkit;
@@ -145,6 +145,19 @@ public final class Match {
         this.allowRematches = allowRematches;
 
         saveState();
+        applyConfig();
+    }
+
+    private void applyConfig() {
+        KnockbackProfile profile = SpigotConfig.knockbackManager.getProfileByName(kitType.getKnockbackProfile());
+        for (MatchTeam team : teams) {
+            for (UUID playerUuid : team.getAllMembers()) {
+                Player player = Bukkit.getPlayer(playerUuid);
+                if (player != null) {
+                    PatchedPlayerUtils.setKnockbackProfile(player, profile);
+                }
+            }
+        }
     }
 
     private void saveState() {

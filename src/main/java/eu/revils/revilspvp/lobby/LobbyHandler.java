@@ -45,6 +45,7 @@ public final class LobbyHandler {
      * Returns a player to the main lobby. This includes performing
      * the teleport, clearing their inventory, updating their nametag,
      * etc. etc.
+     * 
      * @param player the player who is to be returned
      */
     public void returnToLobby(Player player) {
@@ -63,6 +64,7 @@ public final class LobbyHandler {
         InventoryUtils.resetInventoryDelayed(player);
 
         player.setGameMode(GameMode.SURVIVAL);
+        player.setKbProfile(null);
 
         returnedToLobby.put(player.getUniqueId(), System.currentTimeMillis());
     }

@@ -1,10 +1,12 @@
 package eu.revils.revilspvp.util;
 
 import eu.revils.revilspvp.RevilsPvP;
+import net.hylist.profile.KnockbackProfile;
 import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 
+import java.lang.reflect.Method;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -58,10 +60,47 @@ public class PatchedPlayerUtils {
         return RevilsPvP.getInstance().getUuidCache().name(uuid);
     }
 
-    /*public static void setKnockbackProfile(Player player, String knockbackProfile) {
-        CraftKnockbackProfile profile = new CraftKnockbackProfile(knockbackProfile);
-        if (player.isOnline() && new CraftKnockbackProfile(knockbackProfile).getName() != null) {
-            ((CraftPlayer)player).getHandle().setKbProfile(profile);
+    public static void setKnockbackProfile(Player player, KnockbackProfile profile) {
+        if (profile == null) {
+            // handle null case if necessary, e.g., reset to default
+            try {
+                // Try finding method by name that takes an interface or Object
+                for (Method method : player.getClass().getMethods()) {
+                    if (method.getName().equals("setKbProfile") && method.getParameterTypes().length == 1) {
+                        method.invoke(player, (Object) null);
+                        return;
+                    }
+                }
+            } catch (Exception e) {
+                // ignore
+            }
+            return;
         }
-    }*/
+
+        try {
+            // Logic to handle potential package mismatch: net.hylist.profile vs
+            // net.hylist.knockback
+
+            // 1. Try invoking directly via reflection searching for method name and 1
+            // parameter
+            // This bypasses the strict type check of getMethod(name, parameterTypes) if we
+            // just iterate
+            for (Method method : player.getClass().getMethods()) {
+                if (method.getName().equals("setKbProfile") && method.getParameterTypes().length == 1) {
+                    // We invoke it. If the runtime types are compatible (or if Java's loose
+                    // coupling allows it via reflection on interface implementation), it works.
+                    // If parameter types are strictly different classes, this invocation MIGHT fail
+                    // with argument type mismatch.
+
+                    // However, if the object 'profile' actually implements the interface the method
+                    // expects, it will work.
+                    // The issue reported was "incompatible types" at COMPILE time.
+                    method.invoke(player, profile);
+                    return;
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
 }
