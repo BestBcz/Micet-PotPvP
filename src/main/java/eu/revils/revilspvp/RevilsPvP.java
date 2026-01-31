@@ -223,6 +223,7 @@ public final class RevilsPvP extends JavaPlugin {
         tournamentHandler = new TournamentHandler();
         misplaceManager = new MisplaceManager(this);
         getServer().getPluginManager().registerEvents(misplaceManager, this);
+        getServer().getPluginManager().registerEvents(new eu.revils.revilspvp.Micet.fix.GlitchFixer(this), this);
 
         getServer().getPluginManager().registerEvents(new BasicPreventionListener(), this);
         getServer().getPluginManager().registerEvents(new BowHealthListener(), this);
