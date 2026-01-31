@@ -78,23 +78,8 @@ public class PatchedPlayerUtils {
         }
 
         try {
-            // Logic to handle potential package mismatch: net.hylist.profile vs
-            // net.hylist.knockback
-
-            // 1. Try invoking directly via reflection searching for method name and 1
-            // parameter
-            // This bypasses the strict type check of getMethod(name, parameterTypes) if we
-            // just iterate
             for (Method method : player.getClass().getMethods()) {
                 if (method.getName().equals("setKbProfile") && method.getParameterTypes().length == 1) {
-                    // We invoke it. If the runtime types are compatible (or if Java's loose
-                    // coupling allows it via reflection on interface implementation), it works.
-                    // If parameter types are strictly different classes, this invocation MIGHT fail
-                    // with argument type mismatch.
-
-                    // However, if the object 'profile' actually implements the interface the method
-                    // expects, it will work.
-                    // The issue reported was "incompatible types" at COMPILE time.
                     method.invoke(player, profile);
                     return;
                 }
