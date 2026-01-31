@@ -64,7 +64,7 @@ public final class LobbyHandler {
         InventoryUtils.resetInventoryDelayed(player);
 
         player.setGameMode(GameMode.SURVIVAL);
-        player.setKbProfile(null);
+        PatchedPlayerUtils.setKnockbackProfile(player, null);
 
         returnedToLobby.put(player.getUniqueId(), System.currentTimeMillis());
     }

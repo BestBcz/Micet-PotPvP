@@ -67,9 +67,29 @@ public class PatchedPlayerUtils {
                 // Try finding method by name that takes an interface or Object
                 for (Method method : player.getClass().getMethods()) {
                     if (method.getName().equals("setKbProfile") && method.getParameterTypes().length == 1) {
-                        method.invoke(player, (Object) null);
-                        return;
+                        try {
+                            method.invoke(player, (Object) null);
+                            return;
+                        } catch (Exception e) {
+                            // Fallback to NMS/Handle check below if invoke fails (unlikely for null, but
+                            // safe)
+                        }
                     }
+                }
+
+                // If not found on Player, try NMS entity
+                try {
+                    Method getHandle = player.getClass().getMethod("getHandle");
+                    Object entity = getHandle.invoke(player);
+                    if (entity != null) {
+                        for (Method method : entity.getClass().getMethods()) {
+                            if (method.getName().equals("setKbProfile") && method.getParameterTypes().length == 1) {
+                                method.invoke(entity, (Object) null);
+                                return;
+                            }
+                        }
+                    }
+                } catch (Exception ignored) {
                 }
             } catch (Exception e) {
                 // ignore
@@ -77,11 +97,31 @@ public class PatchedPlayerUtils {
             return;
         }
 
+        boolean found = false;
         try {
+            // 1. Try on Bukkit Player
             for (Method method : player.getClass().getMethods()) {
                 if (method.getName().equals("setKbProfile") && method.getParameterTypes().length == 1) {
                     method.invoke(player, profile);
+                    found = true;
                     return;
+                }
+            }
+
+            // 2. Try on NMS Entity
+            if (!found) {
+                try {
+                    Method getHandle = player.getClass().getMethod("getHandle");
+                    Object entity = getHandle.invoke(player);
+                    if (entity != null) {
+                        for (Method method : entity.getClass().getMethods()) {
+                            if (method.getName().equals("setKbProfile") && method.getParameterTypes().length == 1) {
+                                method.invoke(entity, profile);
+                                return;
+                            }
+                        }
+                    }
+                } catch (Exception ignored) {
                 }
             }
         } catch (Exception e) {
