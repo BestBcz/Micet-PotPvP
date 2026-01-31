@@ -18,6 +18,10 @@ public class MatchComboListener implements Listener {
     public void onStart(MatchStartEvent event) {
         Match match = event.getMatch();
 
+        if (match.getKitType().getKnockbackProfile() != null && !match.getKitType().getKnockbackProfile().isEmpty()) {
+            return;
+        }
+
         KnockbackProfile knockbackProfile = match.getKitType().getId().contains("COMBO")
                 ? SpigotConfig.knockbackManager.getProfileByName("Combo")
                 : match.getKitType().getId().contains("SUMO") ? SpigotConfig.knockbackManager.getProfileByName("Sumo")
