@@ -15,8 +15,9 @@ import java.util.stream.Collectors;
 @UtilityClass
 public final class PostMatchInvLang {
 
-    static final String LINE = ChatColor.GRAY.toString() + ChatColor.STRIKETHROUGH + "-----------------------------------------";
-    static final String INVENTORY_HEADER = ChatColor.GOLD + "Post-Match Inventories " + ChatColor.GRAY + "(click name to View):";
+    static final String LINE = ChatColor.GRAY.toString() + ChatColor.STRIKETHROUGH
+            + "-----------------------------------------";
+    static final String INVENTORY_HEADER = ChatColor.translateAlternateColorCodes('&', "&bInventories&3(Click)&7:");
 
     private static final String WINNER = ChatColor.GREEN + "Winner:" + ChatColor.GRAY;
     private static final String LOSER = ChatColor.RED + "Loser:" + ChatColor.GRAY;
@@ -29,8 +30,8 @@ public final class PostMatchInvLang {
     }
 
     static Object[] gen1v1PlayerInvs(UUID winner, UUID loser) {
-        return new Object[]{
-                new TextComponent[]{
+        return new Object[] {
+                new TextComponent[] {
                         new TextComponent(ChatColor.GREEN + "Winner: "),
                         clickToViewLine(winner),
                         new TextComponent(ChatColor.GRAY + " - " + ChatColor.RED + "Loser: "),
@@ -41,7 +42,7 @@ public final class PostMatchInvLang {
 
     // when viewing a 2 team match as a spectator
     static Object[] genSpectatorInvs(MatchTeam winner, MatchTeam loser) {
-        return new Object[]{
+        return new Object[] {
                 WINNER,
                 clickToViewLine(winner.getAllMembers()),
                 LOSER,
@@ -51,7 +52,7 @@ public final class PostMatchInvLang {
 
     // when viewing a 2 team match as a participant
     static Object[] genTeamInvs(MatchTeam viewer, MatchTeam winner, MatchTeam loser) {
-        return new Object[]{
+        return new Object[] {
                 WINNER + (viewer == winner ? " (Your team)" : " (Enemy team)"),
                 clickToViewLine(winner.getAllMembers()),
                 LOSER + (viewer == loser ? " (Your team)" : " (Enemy team)"),
@@ -65,7 +66,7 @@ public final class PostMatchInvLang {
                 .flatMap(t -> t.getAllMembers().stream())
                 .collect(Collectors.toSet());
 
-        return new Object[]{
+        return new Object[] {
                 PARTICIPANTS,
                 clickToViewLine(members),
         };
@@ -77,7 +78,9 @@ public final class PostMatchInvLang {
 
         component.setText(memberName);
         component.setColor(ChatColor.YELLOW);
-        component.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder(ChatColor.GREEN + "Click to view inventory of " + ChatColor.AQUA + memberName).create()));
+        component.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                new ComponentBuilder(ChatColor.GREEN + "Click to view inventory of " + ChatColor.AQUA + memberName)
+                        .create()));
         component.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/_ " + memberName));
 
         return component;
@@ -94,6 +97,5 @@ public final class PostMatchInvLang {
         components.remove(components.size() - 1); // remove trailing comma
         return components.toArray(new TextComponent[components.size()]);
     }
-
 
 }

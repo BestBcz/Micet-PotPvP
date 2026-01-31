@@ -9,17 +9,17 @@ import org.bukkit.entity.Player;
 
 public final class PartyCreateCommand {
 
-    @Command(names = {"party create", "p create", "t create", "team create", "f create"}, permission = "")
+    @Command(names = { "party create", "p create", "t create", "team create", "f create" }, permission = "")
     public static void partyCreate(Player sender) {
         PartyHandler partyHandler = RevilsPvP.getInstance().getPartyHandler();
 
         if (partyHandler.hasParty(sender)) {
-            sender.sendMessage(ChatColor.BLUE + "[Party] " + ChatColor.RED + "You are already in a party.");
+            sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&bYou are already in a party!"));
             return;
         }
 
         partyHandler.getOrCreateParty(sender);
-        sender.sendMessage(ChatColor.BLUE + "[Party] " + ChatColor.GREEN + "You have created a new party.");
+        sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&bYou have created a new party!"));
     }
 
 }

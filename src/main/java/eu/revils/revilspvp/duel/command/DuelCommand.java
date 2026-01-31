@@ -25,7 +25,7 @@ import org.bukkit.entity.Player;
 
 public final class DuelCommand {
 
-    @Command(names = {"duel", "1v1"}, permission = "")
+    @Command(names = { "duel", "1v1" }, permission = "")
     public static void duel(Player sender, @Param(name = "player") Player target) {
         if (sender == target) {
             sender.sendMessage(ChatColor.RED + "You can't duel yourself!");
@@ -66,8 +66,10 @@ public final class DuelCommand {
                 return;
             }
 
-            if (target.hasPermission("revilspvp.famous") && System.currentTimeMillis() - lobbyHandler.getLastLobbyTime(target) < 3_000) {
-                sender.sendMessage(ChatColor.RED + target.getName() + " just returned to the lobby, please wait a moment.");
+            if (target.hasPermission("revilspvp.famous")
+                    && System.currentTimeMillis() - lobbyHandler.getLastLobbyTime(target) < 3_000) {
+                sender.sendMessage(
+                        ChatColor.RED + target.getName() + " just returned to the lobby, please wait a moment.");
                 return;
             }
 
@@ -103,7 +105,8 @@ public final class DuelCommand {
 
         if (alreadySentInvite != null) {
             if (alreadySentInvite.getKitType() == kitType) {
-                sender.sendMessage(ChatColor.RED + "You have already invited " + target.getName() + " to a " + kitType.getColoredDisplayName() + " duel.");
+                sender.sendMessage(
+                        ChatColor.translateAlternateColorCodes('&', "&cThat player has already been invited."));
                 return;
             } else {
                 // if an invite was already sent (with a different kit type)
@@ -112,10 +115,11 @@ public final class DuelCommand {
             }
         }
 
-        target.sendMessage(ChatColor.BLUE + "[Duel] " + ChatColor.AQUA + sender.getName() + ChatColor.YELLOW + " has sent you a " + kitType.getColoredDisplayName() + ChatColor.YELLOW + " duel.");
+        target.sendMessage(ChatColor.translateAlternateColorCodes('&', "&3" + sender.getName() + "&7 has sent a ''"
+                + kitType.getDisplayName() + "&7'' duel request, type &3/duel accept " + sender.getName() + "&7."));
         target.spigot().sendMessage(createInviteNotification(sender.getName()));
 
-        sender.sendMessage(ChatColor.BLUE + "[Duel] " + ChatColor.YELLOW + "Successfully sent a " + kitType.getColoredDisplayName() + ChatColor.YELLOW + " duel invite to " + ChatColor.AQUA + target.getName() + ChatColor.YELLOW + ".");
+        sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&bYou have sent a match request!"));
         duelHandler.insertInvite(new PlayerDuelInvite(sender, target, kitType));
     }
 
@@ -139,7 +143,8 @@ public final class DuelCommand {
 
         if (alreadySentInvite != null) {
             if (alreadySentInvite.getKitType() == kitType) {
-                sender.sendMessage(ChatColor.BLUE + "[Duel] " + ChatColor.YELLOW + "You have already invited " + ChatColor.AQUA + targetPartyLeader + "'s party" + ChatColor.YELLOW + " to a " + kitType.getColoredDisplayName() + ChatColor.YELLOW + " duel.");
+                sender.sendMessage(
+                        ChatColor.translateAlternateColorCodes('&', "&cThat party has already been invited."));
                 return;
             } else {
                 // if an invite was already sent (with a different kit type)
@@ -148,10 +153,11 @@ public final class DuelCommand {
             }
         }
 
-        targetParty.message(ChatColor.BLUE + "[Duel] " + ChatColor.AQUA + sender.getName() + "'s Party (" + senderParty.getMembers().size() + ")" + ChatColor.YELLOW + " has sent you a " + kitType.getColoredDisplayName() + ChatColor.YELLOW + " duel.");
+        targetParty.message(ChatColor.translateAlternateColorCodes('&', "&3" + sender.getName() + "&7 has sent a ''"
+                + kitType.getDisplayName() + "&7'' duel request, type &3/duel accept " + sender.getName() + "&7."));
         Bukkit.getPlayer(targetParty.getLeader()).spigot().sendMessage(createInviteNotification(sender.getName()));
 
-        sender.sendMessage(ChatColor.BLUE + "[Duel] " + ChatColor.YELLOW + "Successfully sent a " + kitType.getColoredDisplayName() + ChatColor.YELLOW + " duel invite to " + ChatColor.AQUA + targetPartyLeader + "'s party" + ChatColor.YELLOW + ".");
+        sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&bYou have sent a match request!"));
         duelHandler.insertInvite(new PartyDuelInvite(senderParty, targetParty, kitType));
     }
 
@@ -168,13 +174,19 @@ public final class DuelCommand {
         HoverEvent.Action showText = HoverEvent.Action.SHOW_TEXT;
 
         firstPart.setClickEvent(new ClickEvent(runCommand, "/accept " + sender));
-        firstPart.setHoverEvent(new HoverEvent(showText, new BaseComponent[] { new TextComponent(ChatColor.GREEN + "Click here to accept") }));
+        firstPart.setHoverEvent(
+                new HoverEvent(showText,
+                        new BaseComponent[] { new TextComponent(ChatColor.GREEN + "Click here to accept") }));
 
         commandPart.setClickEvent(new ClickEvent(runCommand, "/accept " + sender));
-        commandPart.setHoverEvent(new HoverEvent(showText, new BaseComponent[] { new TextComponent(ChatColor.GREEN + "Click here to accept") }));
+        commandPart.setHoverEvent(
+                new HoverEvent(showText,
+                        new BaseComponent[] { new TextComponent(ChatColor.GREEN + "Click here to accept") }));
 
         secondPart.setClickEvent(new ClickEvent(runCommand, "/accept " + sender));
-        secondPart.setHoverEvent(new HoverEvent(showText, new BaseComponent[] { new TextComponent(ChatColor.GREEN + "Click here to accept") }));
+        secondPart.setHoverEvent(
+                new HoverEvent(showText,
+                        new BaseComponent[] { new TextComponent(ChatColor.GREEN + "Click here to accept") }));
 
         return new TextComponent[] { firstPart, commandPart, secondPart };
     }

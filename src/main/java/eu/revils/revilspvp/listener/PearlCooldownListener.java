@@ -43,7 +43,8 @@ public final class PearlCooldownListener implements Listener {
 
         try {
             if (shooter != null) {
-                LunarClientAPI.INSTANCE().sendCooldown(shooter, "EnderPearl", Material.ENDER_PEARL, PEARL_COOLDOWN_MILLIS);
+                LunarClientAPI.INSTANCE().sendCooldown(shooter, "EnderPearl", Material.ENDER_PEARL,
+                        PEARL_COOLDOWN_MILLIS);
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -72,7 +73,8 @@ public final class PearlCooldownListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onPlayerInteract(PlayerInteractEvent event) {
-        if (!event.hasItem() || event.getItem().getType() != Material.ENDER_PEARL || !event.getAction().name().contains("RIGHT_")) {
+        if (!event.hasItem() || event.getItem().getType() != Material.ENDER_PEARL
+                || !event.getAction().name().contains("RIGHT_")) {
             return;
         }
 
@@ -89,7 +91,8 @@ public final class PearlCooldownListener implements Listener {
         secondsLeft = Math.round(10D * secondsLeft) / 10D;
 
         event.setCancelled(true);
-        player.sendMessage(ChatColor.RED + "You cannot use this for another " + ChatColor.BOLD + secondsLeft + ChatColor.RED + " seconds!");
+        player.sendMessage(ChatColor.RED + "You cannot use this for another " + ChatColor.BOLD + secondsLeft
+                + ChatColor.RED + " seconds!");
         player.updateInventory();
     }
 

@@ -161,7 +161,8 @@ public final class Match {
         for (MatchTeam team : this.getTeams()) {
             for (UUID playerUuid : team.getAllMembers()) {
 
-                if (!team.isAlive(playerUuid)) continue;
+                if (!team.isAlive(playerUuid))
+                    continue;
 
                 Player player = Bukkit.getPlayer(playerUuid);
 
@@ -198,17 +199,18 @@ public final class Match {
                 FrozenNametagHandler.reloadOthersFor(player);
 
                 /*
-                * For some reason, when a player is added to a team
-                * his checkmark (team identifier) is shown at the spawn
-                * location of the server, not where the player actually is.
-                *
-                * But for some gay reasons if I add the enemy team to my Lunar team
-                * it shows the checkmark correctly, and as expected, at the actual
-                * player's position... LunarAPI == State.HOMOSEXUAL
+                 * For some reason, when a player is added to a team
+                 * his checkmark (team identifier) is shown at the spawn
+                 * location of the server, not where the player actually is.
+                 *
+                 * But for some gay reasons if I add the enemy team to my Lunar team
+                 * it shows the checkmark correctly, and as expected, at the actual
+                 * player's position... LunarAPI == State.HOMOSEXUAL
                  */
                 if (LunarClientAPI.INSTANCE().isAuthenticated(player)) {
                     try {
-                        LunarClientAPI.INSTANCE().sendTeamMate(player, matchTeams.toArray(new Player[matchTeams.size()]));
+                        LunarClientAPI.INSTANCE().sendTeamMate(player,
+                                matchTeams.toArray(new Player[matchTeams.size()]));
                     } catch (Exception e) {
                         e.printStackTrace();
                     }
@@ -217,7 +219,9 @@ public final class Match {
                 updateVisiblity.add(player);
                 PatchedPlayerUtils.resetInventory(player, GameMode.SURVIVAL);
 
-                //PatchedPlayerUtils.setKnockbackProfile(player, kitType.getKnockbackProfile() == null ? SpigotConfig.globalKbProfile.getName() : kitType.getKnockbackProfile());
+                // PatchedPlayerUtils.setKnockbackProfile(player, kitType.getKnockbackProfile()
+                // == null ? SpigotConfig.globalKbProfile.getName() :
+                // kitType.getKnockbackProfile());
             }
         }
 
@@ -246,7 +250,7 @@ public final class Match {
                     playSoundAll(Sound.NOTE_PLING, 1F);
                 }
 
-                messageAll(ChatColor.YELLOW.toString() + "Duel starting in " + ChatColor.AQUA + countdownTimeRemaining + ChatColor.YELLOW + " second(s)..");
+                messageAll(ChatColor.translateAlternateColorCodes('&', "&b" + countdownTimeRemaining + "..."));
                 countdownTimeRemaining--;
             }
 
@@ -257,7 +261,7 @@ public final class Match {
         state = MatchState.IN_PROGRESS;
         startedAt = new Date();
 
-        messageAll(ChatColor.YELLOW + "The duel has started, good luck!");
+        messageAll(ChatColor.translateAlternateColorCodes('&', "&bMatch is starting!"));
         Bukkit.getPluginManager().callEvent(new MatchStartEvent(this));
     }
 
@@ -275,17 +279,22 @@ public final class Match {
             for (MatchTeam matchTeam : this.getTeams()) {
                 for (UUID playerUuid : matchTeam.getAllMembers()) {
                     allPlayers.add(playerUuid);
-                    if (!matchTeam.isAlive(playerUuid)) continue;
+                    if (!matchTeam.isAlive(playerUuid))
+                        continue;
                     Player player = Bukkit.getPlayer(playerUuid);
 
-                    postMatchPlayers.computeIfAbsent(playerUuid, v -> new PostMatchPlayer(player, kitType.getHealingMethod(), totalHits.getOrDefault(player.getUniqueId(), 0), longestCombo.getOrDefault(player.getUniqueId(), 0), missedPots.getOrDefault(player.getUniqueId(), 0)));
+                    postMatchPlayers.computeIfAbsent(playerUuid,
+                            v -> new PostMatchPlayer(player, kitType.getHealingMethod(),
+                                    totalHits.getOrDefault(player.getUniqueId(), 0),
+                                    longestCombo.getOrDefault(player.getUniqueId(), 0),
+                                    missedPots.getOrDefault(player.getUniqueId(), 0)));
                     if (LunarClientAPI.INSTANCE().isAuthenticated(player)) {
                         LunarClientAPI.INSTANCE().resetTeamMates(player);
                     }
                 }
             }
 
-            messageAll(ChatColor.RED + "The duel has ended.");
+            messageAll(ChatColor.AQUA + "You are the winner!");
             Bukkit.getPluginManager().callEvent(new MatchEndEvent(this));
         } catch (Exception ex) {
             ex.printStackTrace();
@@ -321,7 +330,8 @@ public final class Match {
         }
 
         this.winningPlayers = winner.getAllMembers();
-        this.losingPlayers = teams.stream().filter(team -> team != winner).flatMap(team -> team.getAllMembers().stream()).collect(Collectors.toSet());
+        this.losingPlayers = teams.stream().filter(team -> team != winner)
+                .flatMap(team -> team.getAllMembers().stream()).collect(Collectors.toSet());
 
         Bukkit.getPluginManager().callEvent(new MatchTerminateEvent(this));
 
@@ -330,8 +340,10 @@ public final class Match {
         // for things like Locations) and then edit it
         JsonObject document = RevilsPvP.getGson().toJsonTree(this).getAsJsonObject();
 
-        document.addProperty("winner", teams.indexOf(winner)); // replace the full team with their index in the full list
-        document.addProperty("arena", arena.getSchematic()); // replace the full arena with its schematic (website doesn't care which copy we used)
+        document.addProperty("winner", teams.indexOf(winner)); // replace the full team with their index in the full
+                                                               // list
+        document.addProperty("arena", arena.getSchematic()); // replace the full arena with its schematic (website
+                                                             // doesn't care which copy we used)
 
         Bukkit.getScheduler().runTaskAsynchronously(RevilsPvP.getInstance(), () -> {
             // The Document#parse call really sucks. It generates literally thousands of
@@ -432,7 +444,8 @@ public final class Match {
             }
 
             player.teleport(tpTo);
-            player.sendMessage(ChatColor.YELLOW + "Now spectating " + ChatColor.AQUA + getSimpleDescription(true) + ChatColor.YELLOW + "...");
+            player.sendMessage(ChatColor.AQUA + "Now spectating " + ChatColor.AQUA + getSimpleDescription(true)
+                    + ChatColor.AQUA + "...");
             sendSpectatorMessage(player, ChatColor.AQUA + player.getName() + ChatColor.YELLOW + " is now spectating.");
         } else {
             // so players don't accidentally click the item to stop spectating
@@ -443,7 +456,8 @@ public final class Match {
         FrozenNametagHandler.reloadOthersFor(player);
 
         VisibilityUtils.updateVisibility(player);
-        PatchedPlayerUtils.resetInventory(player, GameMode.CREATIVE, true); // because we're about to reset their inv on a timer
+        PatchedPlayerUtils.resetInventory(player, GameMode.CREATIVE, true); // because we're about to reset their inv on
+                                                                            // a timer
         InventoryUtils.resetInventoryDelayed(player);
         player.setAllowFlight(true);
         player.setFlying(true); // called after PlayerUtils reset, make sure they don't fall out of the sky
@@ -463,7 +477,8 @@ public final class Match {
         spectators.remove(player.getUniqueId());
         ItemListener.addButtonCooldown(player, 1_500);
 
-        sendSpectatorMessage(player, ChatColor.AQUA + player.getName() + ChatColor.YELLOW + " is no longer spectating.");
+        sendSpectatorMessage(player,
+                ChatColor.AQUA + player.getName() + ChatColor.YELLOW + " is no longer spectating.");
 
         if (returnToLobby) {
             RevilsPvP.getInstance().getLobbyHandler().returnToLobby(player);
@@ -506,7 +521,10 @@ public final class Match {
         team.markDead(player.getUniqueId());
         playingCache.remove(player.getUniqueId());
 
-        postMatchPlayers.put(player.getUniqueId(), new PostMatchPlayer(player, kitType.getHealingMethod(), totalHits.getOrDefault(player.getUniqueId(), 0), longestCombo.getOrDefault(player.getUniqueId(), 0), missedPots.getOrDefault(player.getUniqueId(), 0)));
+        postMatchPlayers.put(player.getUniqueId(),
+                new PostMatchPlayer(player, kitType.getHealingMethod(), totalHits.getOrDefault(player.getUniqueId(), 0),
+                        longestCombo.getOrDefault(player.getUniqueId(), 0),
+                        missedPots.getOrDefault(player.getUniqueId(), 0)));
         checkEnded();
     }
 
@@ -573,7 +591,7 @@ public final class Match {
      * Sends a basic chat message to all alive participants and spectators
      *
      * @param message
-     *            the message to send
+     *                the message to send
      */
     public void messageAll(String message) {
         messageAlive(message);
@@ -584,9 +602,9 @@ public final class Match {
      * Plays a sound for all alive participants and spectators
      *
      * @param sound
-     *            the Sound to play
+     *              the Sound to play
      * @param pitch
-     *            the pitch to play the provided sound at
+     *              the pitch to play the provided sound at
      */
     public void playSoundAll(Sound sound, float pitch) {
         playSoundAlive(sound, pitch);
@@ -597,7 +615,7 @@ public final class Match {
      * Sends a basic chat message to all spectators
      *
      * @param message
-     *            the message to send
+     *                the message to send
      */
     public void messageSpectators(String message) {
         for (UUID spectator : spectators) {
@@ -613,9 +631,9 @@ public final class Match {
      * Plays a sound for all spectators
      *
      * @param sound
-     *            the Sound to play
+     *              the Sound to play
      * @param pitch
-     *            the pitch to play the provided sound at
+     *              the pitch to play the provided sound at
      */
     public void playSoundSpectators(Sound sound, float pitch) {
         for (UUID spectator : spectators) {
@@ -632,7 +650,7 @@ public final class Match {
      *
      * @see MatchTeam#messageAlive(String)
      * @param message
-     *            the message to send
+     *                the message to send
      */
     public void messageAlive(String message) {
         for (MatchTeam team : teams) {
@@ -644,9 +662,9 @@ public final class Match {
      * Plays a sound for all alive participants
      *
      * @param sound
-     *            the Sound to play
+     *              the Sound to play
      * @param pitch
-     *            the pitch to play the provided sound at
+     *              the pitch to play the provided sound at
      */
     public void playSoundAlive(Sound sound, float pitch) {
         for (MatchTeam team : teams) {
@@ -667,7 +685,9 @@ public final class Match {
      * allows building.
      */
     public boolean canBeBroken(Block block) {
-        return (kitType.getId().equals("SPLEEF") && (block.getType() == Material.SNOW_BLOCK || block.getType() == Material.GRASS || block.getType() == Material.DIRT)) || placedBlocks.contains(block.getLocation().toVector().toBlockVector());
+        return (kitType.getId().equals("SPLEEF") && (block.getType() == Material.SNOW_BLOCK
+                || block.getType() == Material.GRASS || block.getType() == Material.DIRT))
+                || placedBlocks.contains(block.getLocation().toVector().toBlockVector());
     }
 
 }

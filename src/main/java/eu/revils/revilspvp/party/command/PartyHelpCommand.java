@@ -13,27 +13,23 @@ import java.util.List;
 public final class PartyHelpCommand {
 
     private static final List<String> HELP_MESSAGE = ImmutableList.of(
-        ChatColor.GRAY + RevilsPvPLang.LONG_LINE,
-        "§9Party Commands:",
-        " §7▪ §e/party invite §7- Invite a player to join your party",
-        " §7▪ §e/party leave §7- Leave your current party",
-        " §7▪ §e/party accept [player] §7- Accept party invitation",
-        " §7▪ §e/party info [player] §7- View the roster of the party",
-        "",
-        "§9Leader Commands:",
-        " §7▪ §e/party kick <player> §7- Kick a player from your party",
-        " §7▪ §e/party leader <player> §7- Transfer party leadership",
-        " §7▪ §e/party disband §7 - Disbands party",
-        " §7▪ §e/party lock §7 - Lock party from others joining",
-        " §7▪ §e/party open §7 - Open party to others joining",
-        " §7▪ §e/party password <password> §7 - Sets party password",
-        "",
-        "§9Other Help:",
-        " §eTo use §dparty chat§e, prefix your message with the §7'§d@§7' §esign.",
-        ChatColor.GRAY + RevilsPvPLang.LONG_LINE
-    );
+            ChatColor.translateAlternateColorCodes('&', "&3&m---&8&m------------------------------------------&3&m---"),
+            ChatColor.translateAlternateColorCodes('&', " &b/Party create &7- 创建一个组队"),
+            ChatColor.translateAlternateColorCodes('&', " &b/Party invite <player> &7- 邀请玩家进入队伍"),
+            ChatColor.translateAlternateColorCodes('&', " &b/Party join &7- 加入组队"),
+            ChatColor.translateAlternateColorCodes('&', " &b/Party kick <player> &7- 移除一名在你组队里的玩家"),
+            ChatColor.translateAlternateColorCodes('&', " &b/Party leave &7- 离开组队"),
+            ChatColor.translateAlternateColorCodes('&', " &b/Party disband &7- 解散组队"),
+            ChatColor.translateAlternateColorCodes('&', " &b/Party info &7- 查看你的队伍信息"),
+            ChatColor.translateAlternateColorCodes('&', " &b/Party chat &7- 组队聊天"),
+            ChatColor.translateAlternateColorCodes('&', " &b/Party promote &7- 转让组队"),
+            ChatColor.translateAlternateColorCodes('&', " &b/Party settings &7- 打开组队菜单"),
+            ChatColor.translateAlternateColorCodes('&', " &b/Party fight &7- 战斗"),
+            ChatColor.translateAlternateColorCodes('&',
+                    "&3&m---&8&m------------------------------------------&3&m---"));
 
-    @Command(names = {"party", "p", "t", "team", "f", "party help", "p help", "t help", "team help", "f help"}, permission = "")
+    @Command(names = { "party", "p", "t", "team", "f", "party help", "p help", "t help", "team help",
+            "f help" }, permission = "")
     public static void party(Player sender) {
         HELP_MESSAGE.forEach(sender::sendMessage);
     }
