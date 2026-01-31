@@ -1,4 +1,4 @@
-package eu.revils.revilspvp.Micet.EditKit;
+package eu.revils.revilspvp.Micet.command;
 
 import eu.revils.revilspvp.kit.menu.kits.KitsMenu;
 import eu.revils.revilspvp.kittype.menu.select.SelectKitTypeMenu;

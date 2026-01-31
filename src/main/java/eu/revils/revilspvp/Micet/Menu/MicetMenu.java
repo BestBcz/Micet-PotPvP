@@ -1,4 +1,4 @@
-package eu.revils.revilspvp.Micet.Menu;
+package eu.revils.revilspvp.Micet.menu;
 
 import eu.revils.revilspvp.kt.command.Command;
 import eu.revils.revilspvp.kt.menu.Button;
@@ -28,7 +28,6 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
     @Override
     public Map<Integer, Button> getButtons(Player player) {
         Map<Integer, Button> buttons = new HashMap<>();
-
 
         buttons.put(0, new MicetButton(Material.SKULL_ITEM, (byte) 3,
                 "&f您好: &b" + player.getName(),
