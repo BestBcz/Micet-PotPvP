@@ -2,11 +2,11 @@ prefix: ''
 
 # Post Match Inventory Messages
 post-match-inventory:
-  header: '&bInventories&3(Click)&7:'
-  winner: '&aWinner: &7'
-  loser: '&cLoser: &7'
-  participants: '&aParticipants:'
-  click-to-view-hover: '&aClick to view inventory of &b<player>'
+  header: '&b&lClick for inventories'
+  winner: '&bWinner: &7'
+  loser: '&bLoser: &7'
+  participants: '&7Participants:'
+  click-to-view-hover: '&7Click to view inventory of &b<player>'
   winner-team: ' (Your team)'
   enemy-team: ' (Enemy team)'
 
@@ -16,20 +16,20 @@ party:
   not-leader: '&cYou are not the leader of this party.'
   created: '&bYou have created a new party!'
   already-in-party: '&bYou are already in a party!'
-  invited-you: '&e<sender> invited you to join.'
-  accept-button: '&a[Accept]'
-  info-button: '&b[Info]'
-  accept-tooltip: '&aClick to join party'
+  invited-you: '&3<sender> &7invited you to join.'
+  accept-button: '&8[&7Accept&8]'
+  info-button: '&8[Info]'
+  accept-tooltip: '&8Click to join party'
   members-tooltip-header: '&9Members (<count>):'
   invited-player: '&eInvited <player> to the party.'
   already-in-party-target: '&cThat player is already in a party.'
-  joined: '&eYou have joined the party.'
-  joined-broadcast: '&e<player> has joined the party.'
-  left: '&eYou have left the party.'
-  left-broadcast: '&e<player> has left the party.'
-  disbanded: '&eThe party has been disbanded.'
-  kicked: '&eYou have been kicked from the party.'
-  kicked-broadcast: '&e<player> has been kicked from the party.'
+  joined: '&bYou have joined the party.'
+  joined-broadcast: '&b<player> has joined the party.'
+  left: '&cYou have left the party.'
+  left-broadcast: '&c<player> has left the party.'
+  disbanded: '&cThe party has been disbanded.'
+  kicked: '&cYou have been kicked from the party.'
+  kicked-broadcast: '&c<player> has been kicked from the party.'
   help:
     - '&3&m---&8&m------------------------------------------&3&m---'
     - ' &b/Party create &7- 创建一个组队'
@@ -53,9 +53,9 @@ party:
     already-pending: '&c<player> already has a pending party invite.'
     target-already-in-party: '&c<player> is already in another party.'
     limit-reached: '&cYour party has reached the <limit> player limit.'
-    no-invites-sent: '&eNo invites to send.'
+    no-invites-sent: '&cNo invites to send.'
     sent-multiple: '&eSent <count> invite(s).'
-    request-sent: '&eYou have requested to invite <player>.'
+    request-sent: '&bYou have requested to invite <player>.'
     request-received: '&e<player> wants you to invite <target>.'
     click-to-invite: '&aClick here to send the invitation'
     click-tooltip: '&aClick to invite'
@@ -69,13 +69,13 @@ party:
     invalid-password: '&cInvalid password.'
 
   info:
-    header: '&7<player>''s Party &6[<status>&7 - &f<members>&7/&f<max>&6]'
+    header: '&c<player>''s Party &f[<status>&7 - &f<members>&7/&f<max>&6]'
     status-open: '&cOpen'
     status-invite: '&cInvite-Only'
     status-password: '&cPassword Protected'
     password-hover: '&c[Hover to Show]'
-    leader-entry: ' &7▪ &eLeader&7: &6<leader>'
-    members-entry: ' &7▪ &eMembers &7(<count>): &6<members>'
+    leader-entry: ' &7▪ &beLeader&7: &f<leader>'
+    members-entry: ' &7▪ &bMembers &f(<count>): &f<members>'
   
   # Party Management
   kick:
@@ -89,9 +89,9 @@ party:
   
   status:
     already-locked: '&cYour party is already locked.'
-    now-locked: '&eYour party is now &clocked&e.'
+    now-locked: '&bYour party is now &clocked&e.'
     already-open: '&cYour party is already open.'
-    now-open: '&eYour party is now &aopen&e.'
+    now-open: '&bYour party is now &aopen&e.'
     password-set: '&eYour party''s password is now &b<password>&e.'
 
   chat:
@@ -106,8 +106,8 @@ party:
 match:
   starting: '&bMatch is starting!'
   countdown: '&b<time>...'
-  ended: '&cThe duel has ended.'
-  winner: '&aYou are the winner!'
+  ended: '&bThe duel has ended.'
+  winner: '&bYou are the winner!'
   spectator-join: '&b<player> &ehas joined as a spectator.'
   spectator-leave: '&b<player> &ehas left spectators.'
   spectator-now-spectating: '&bNow spectating &b<target>...'

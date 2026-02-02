@@ -17,7 +17,7 @@ import lombok.experimental.UtilityClass;
 @UtilityClass
 public final class PartyLang {
 
-    private static final TextComponent INVITE_PREFIX = new TextComponent("[Party] ");
+    private static final TextComponent INVITE_PREFIX = new TextComponent("");
 
     private static final TextComponent INVITED_YOU_TO_JOIN = new TextComponent(" invited you to join. ");
 
@@ -25,10 +25,10 @@ public final class PartyLang {
     private static final TextComponent INFO_BUTTON = new TextComponent("[Info]");
 
     public static void reload() {
-        INVITE_PREFIX.setColor(ChatColor.BLUE);
+        INVITE_PREFIX.setColor(ChatColor.GRAY);
         INVITE_PREFIX.setBold(false);
 
-        INVITED_YOU_TO_JOIN.setColor(ChatColor.YELLOW);
+        INVITED_YOU_TO_JOIN.setColor(ChatColor.GRAY);
         INVITED_YOU_TO_JOIN
                 .setText(RevilsPvP.getInstance().getMessageConfig().get("party.invited-you").replace("<sender>", "")); // sender
                                                                                                                        // checked
