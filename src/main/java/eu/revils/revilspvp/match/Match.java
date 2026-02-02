@@ -124,6 +124,15 @@ public final class Match {
     private Map<UUID, Integer> missedPots = Maps.newHashMap();
 
     @Getter
+    private Map<UUID, Double> thrownHp = Maps.newHashMap();
+    @Getter
+    private Map<UUID, Double> missedHp = Maps.newHashMap();
+    @Getter
+    private Map<UUID, Double> thrownDebuffs = Maps.newHashMap();
+    @Getter
+    private Map<UUID, Double> missedDebuffs = Maps.newHashMap();
+
+    @Getter
     private List<ReplayableAction> replayableActions = Lists.newArrayList();
 
     @Getter
@@ -306,10 +315,14 @@ public final class Match {
                     Player player = Bukkit.getPlayer(playerUuid);
 
                     postMatchPlayers.computeIfAbsent(playerUuid,
-                            v -> new PostMatchPlayer(player, kitType.getHealingMethod(),
+                            v -> new PostMatchPlayer(player, kitType, kitType.getHealingMethod(),
                                     totalHits.getOrDefault(player.getUniqueId(), 0),
                                     longestCombo.getOrDefault(player.getUniqueId(), 0),
-                                    missedPots.getOrDefault(player.getUniqueId(), 0)));
+                                    missedPots.getOrDefault(player.getUniqueId(), 0),
+                                    thrownHp.getOrDefault(player.getUniqueId(), 0.0D),
+                                    missedHp.getOrDefault(player.getUniqueId(), 0.0D),
+                                    thrownDebuffs.getOrDefault(player.getUniqueId(), 0.0D),
+                                    missedDebuffs.getOrDefault(player.getUniqueId(), 0.0D)));
                     if (LunarClientAPI.INSTANCE().isAuthenticated(player)) {
                         LunarClientAPI.INSTANCE().resetTeamMates(player);
                     }
@@ -545,9 +558,14 @@ public final class Match {
         playingCache.remove(player.getUniqueId());
 
         postMatchPlayers.put(player.getUniqueId(),
-                new PostMatchPlayer(player, kitType.getHealingMethod(), totalHits.getOrDefault(player.getUniqueId(), 0),
+                new PostMatchPlayer(player, kitType, kitType.getHealingMethod(),
+                        totalHits.getOrDefault(player.getUniqueId(), 0),
                         longestCombo.getOrDefault(player.getUniqueId(), 0),
-                        missedPots.getOrDefault(player.getUniqueId(), 0)));
+                        missedPots.getOrDefault(player.getUniqueId(), 0),
+                        thrownHp.getOrDefault(player.getUniqueId(), 0.0D),
+                        missedHp.getOrDefault(player.getUniqueId(), 0.0D),
+                        thrownDebuffs.getOrDefault(player.getUniqueId(), 0.0D),
+                        missedDebuffs.getOrDefault(player.getUniqueId(), 0.0D)));
         checkEnded();
     }
 
