@@ -162,13 +162,10 @@ public final class DuelCommand {
     }
 
     private static TextComponent[] createInviteNotification(String sender) {
-        TextComponent firstPart = new TextComponent("Click here or type ");
-        TextComponent commandPart = new TextComponent("/accept " + sender);
-        TextComponent secondPart = new TextComponent(" to accept the invite");
+        TextComponent firstPart = new TextComponent((ChatColor.translateAlternateColorCodes('&',"'&8(&7Click Here&8) &7or type ")));
+        TextComponent commandPart = new TextComponent((ChatColor.translateAlternateColorCodes('&',"&3/duel accept " + ChatColor.DARK_AQUA + sender)));
+        TextComponent secondPart = new TextComponent((ChatColor.translateAlternateColorCodes('&'," &7 to accept the invite")));
 
-        firstPart.setColor(net.md_5.bungee.api.ChatColor.DARK_PURPLE);
-        commandPart.setColor(net.md_5.bungee.api.ChatColor.AQUA);
-        secondPart.setColor(net.md_5.bungee.api.ChatColor.DARK_PURPLE);
 
         ClickEvent.Action runCommand = ClickEvent.Action.RUN_COMMAND;
         HoverEvent.Action showText = HoverEvent.Action.SHOW_TEXT;
