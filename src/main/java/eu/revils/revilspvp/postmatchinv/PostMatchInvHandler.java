@@ -8,27 +8,29 @@ import eu.revils.revilspvp.postmatchinv.listener.PostMatchInvGeneralListener;
 import eu.revils.revilspvp.match.Match;
 import eu.revils.revilspvp.match.MatchTeam;
 import eu.revils.revilspvp.util.PatchedPlayerUtils;
+import net.frozenorb.qlib.util.TimeUtils;
 import net.md_5.bungee.api.ChatColor;
 import net.md_5.bungee.api.chat.BaseComponent;
 import net.md_5.bungee.api.chat.ComponentBuilder;
 import net.md_5.bungee.api.chat.HoverEvent;
 import net.md_5.bungee.api.chat.TextComponent;
 
+
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+
 
 public final class PostMatchInvHandler {
 
     // uuid -> their "view" of their last match
     // this varies per player, so we must store them all individually
     private final Map<UUID, Map<UUID, PostMatchPlayer>> playerData = new ConcurrentHashMap<>();
+
 
     public PostMatchInvHandler() {
         Bukkit.getPluginManager().registerEvents(new PostMatchInvGeneralListener(), RevilsPvP.getInstance());
@@ -105,8 +107,9 @@ public final class PostMatchInvHandler {
                 return;
             }
 
+            player.sendMessage(ChatColor.AQUA + "Duration:" + ChatColor.WHITE + getDuration(match));
             player.sendMessage(PostMatchInvLang.LINE);
-            player.sendMessage(RevilsPvP.getInstance().getDominantColor() + "Post-Match Inventories " + ChatColor.GRAY + "(click name to View):");
+            player.sendMessage(PostMatchInvLang.INVENTORY_HEADER);
 
             for (Object line : lines) {
                 if (line instanceof TextComponent[]) {
@@ -126,6 +129,17 @@ public final class PostMatchInvHandler {
         });
     }
 
+    private String getDuration(Match match) {
+        Date startedAt = match.getStartedAt();
+        Date endedAt = match.getEndedAt();
+
+        if (startedAt == null)
+            return "00:00";
+
+        return TimeUtils.formatLongIntoMMSS(ChronoUnit.SECONDS.between(
+                startedAt.toInstant(),
+                endedAt == null ? Instant.now() : endedAt.toInstant()));
+    }
     private void createInvMessages(Match match, Map<UUID, Object[]> invMessages) {
         List<MatchTeam> teams = match.getTeams();
 

@@ -38,7 +38,7 @@ final class PostMatchSwapTargetButton extends Button {
 
     @Override
     public Material getMaterial(Player player) {
-        return Material.LEVER;
+        return Material.PAPER;
     }
 
     @Override

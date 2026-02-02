@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
 @UtilityClass
 public final class PostMatchInvLang {
 
-    static final String LINE = ChatColor.GRAY.toString() + ChatColor.STRIKETHROUGH
+    static final String LINE = ChatColor.DARK_GRAY.toString() + ChatColor.STRIKETHROUGH
             + "-----------------------------------------";
     static String INVENTORY_HEADER;
     private static String WINNER;
