@@ -55,7 +55,8 @@ public final class MatchGeneralListener implements Listener {
 
         // if we're ending the match we don't drop pots/bowls
         if (match.getState() == MatchState.ENDING) {
-            event.getDrops().removeIf(i -> i.getType() == Material.POTION || i.getType() == Material.GLASS_BOTTLE || i.getType() == Material.MUSHROOM_SOUP || i.getType() == Material.BOWL);
+            event.getDrops().removeIf(i -> i.getType() == Material.POTION || i.getType() == Material.GLASS_BOTTLE
+                    || i.getType() == Material.MUSHROOM_SOUP || i.getType() == Material.BOWL);
         }
     }
 
@@ -114,11 +115,9 @@ public final class MatchGeneralListener implements Listener {
         Location from = event.getFrom();
         Location to = event.getTo();
 
-        if (
-            from.getBlockX() == to.getBlockX() &&
-            from.getBlockY() == to.getBlockY() &&
-            from.getBlockZ() == to.getBlockZ()
-        ) {
+        if (from.getBlockX() == to.getBlockX() &&
+                from.getBlockY() == to.getBlockY() &&
+                from.getBlockZ() == to.getBlockZ()) {
             return;
         }
 
@@ -133,23 +132,31 @@ public final class MatchGeneralListener implements Listener {
         Cuboid bounds = arena.getBounds();
 
         // pretend the vertical bounds of the arena are 2 blocks lower than they
-        // are to avoid issues with players hitting their heads on the glass (Jon said to do this)
+        // are to avoid issues with players hitting their heads on the glass (Jon said
+        // to do this)
         // looks kind of funny but in a high frequency event this is by far the fastest
         if (!bounds.contains(to) || !bounds.contains(to.getBlockX(), to.getBlockY() + 2, to.getBlockZ())) {
             // spectators get a nice message, players just get cancelled
             if (match.isSpectator(player.getUniqueId())) {
                 player.teleport(arena.getSpectatorSpawn());
-            } else if (to.getBlockY() >= bounds.getUpperY() || to.getBlockY() <= bounds.getLowerY()) { // if left vertically
+            } else if (to.getBlockY() >= bounds.getUpperY() || to.getBlockY() <= bounds.getLowerY()) { // if left
+                                                                                                       // vertically
 
                 if ((match.getKitType().getId().equals("SUMO") || match.getKitType().getId().equals("SPLEEF"))) {
-                    if (to.getBlockY() <= bounds.getLowerY() && bounds.getLowerY() - to.getBlockY() <= 20) return; // let the player fall 10 blocks
+                    if (to.getBlockY() <= bounds.getLowerY() && bounds.getLowerY() - to.getBlockY() <= 20)
+                        return; // let the player fall 10 blocks
+                    player.getWorld().strikeLightningEffect(player.getLocation());
                     match.markDead(player);
                     match.addSpectator(player, null, true);
                 }
 
                 player.teleport(arena.getSpectatorSpawn());
             } else {
-                if (match.getKitType().getId().equals("SUMO") || match.getKitType().getId().equals("SPLEEF")) { // if they left horizontally
+                if (match.getKitType().getId().equals("SUMO") || match.getKitType().getId().equals("SPLEEF")) { // if
+                                                                                                                // they
+                                                                                                                // left
+                                                                                                                // horizontally
+                    player.getWorld().strikeLightningEffect(player.getLocation());
                     match.markDead(player);
                     match.addSpectator(player, null, true);
                     player.teleport(arena.getSpectatorSpawn());
@@ -157,8 +164,11 @@ public final class MatchGeneralListener implements Listener {
 
                 event.setCancelled(true);
             }
-        } else if (to.getBlockY() + 5 < arena.getSpectatorSpawn().getBlockY()) { // if the player is still in the arena bounds but fell down from the spawn point
+        } else if (to.getBlockY() + 5 < arena.getSpectatorSpawn().getBlockY()) { // if the player is still in the arena
+                                                                                 // bounds but fell down from the spawn
+                                                                                 // point
             if (match.getKitType().getId().equals("SUMO")) {
+                player.getWorld().strikeLightningEffect(player.getLocation());
                 match.markDead(player);
                 match.addSpectator(player, null, true);
                 player.teleport(arena.getSpectatorSpawn());
@@ -167,8 +177,10 @@ public final class MatchGeneralListener implements Listener {
     }
 
     /**
-     * Prevents (non-fall) damage between ANY two players not on opposing {@link MatchTeam}s.
-     * This includes cancelling damage from a player not in a match attacking a player in a match.
+     * Prevents (non-fall) damage between ANY two players not on opposing
+     * {@link MatchTeam}s.
+     * This includes cancelling damage from a player not in a match attacking a
+     * player in a match.
      */
     @EventHandler
     public void onEntityDamageByEntity(EntityDamageByEntityEvent event) {
@@ -202,7 +214,8 @@ public final class MatchGeneralListener implements Listener {
             MatchTeam victimTeam = match.getTeam(victim.getUniqueId());
             MatchTeam damagerTeam = match.getTeam(damager.getUniqueId());
 
-            if (isSpleef && event.getDamager() instanceof Snowball) return;
+            if (isSpleef && event.getDamager() instanceof Snowball)
+                return;
 
             if (isSumo && victimTeam != null && victimTeam != damagerTeam) {
                 // Ugly hack because people actually lose health & hunger in sumo somehow
@@ -214,7 +227,6 @@ public final class MatchGeneralListener implements Listener {
                 return;
             }
         }
-
 
         event.setCancelled(true);
     }
@@ -234,7 +246,8 @@ public final class MatchGeneralListener implements Listener {
         int heldSlot = player.getInventory().getHeldItemSlot();
 
         // don't let players drop swords, axes, and bows in the first slot
-        if (!PlayerUtils.hasOwnInventoryOpen(player) && heldSlot == 0 && (itemTypeName.contains("sword") || itemTypeName.contains("axe") || itemType == Material.BOW)) {
+        if (!PlayerUtils.hasOwnInventoryOpen(player) && heldSlot == 0
+                && (itemTypeName.contains("sword") || itemTypeName.contains("axe") || itemType == Material.BOW)) {
             player.sendMessage(ChatColor.RED + "You can't drop that while you're holding it in slot 1.");
             event.setCancelled(true);
         }
@@ -256,7 +269,8 @@ public final class MatchGeneralListener implements Listener {
         }
 
         Match match = matchHandler.getMatchPlaying(event.getPlayer());
-        if (match == null) return;
+        if (match == null)
+            return;
 
         if (match.getState() == MatchState.ENDING || match.getState() == MatchState.TERMINATED) {
             event.setCancelled(true);
@@ -266,10 +280,11 @@ public final class MatchGeneralListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onConsume(PlayerItemConsumeEvent event) {
         ItemStack stack = event.getItem();
-        if (stack == null || stack.getType() != Material.POTION) return;
+        if (stack == null || stack.getType() != Material.POTION)
+            return;
 
         Bukkit.getScheduler().runTaskLater(RevilsPvP.getInstance(), () -> {
-            //event.getPlayer().setItemInHand(null);
+            // event.getPlayer().setItemInHand(null);
         }, 1L);
     }
 }
