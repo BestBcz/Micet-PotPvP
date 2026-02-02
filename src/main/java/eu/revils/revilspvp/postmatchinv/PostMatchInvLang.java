@@ -117,7 +117,7 @@ public final class PostMatchInvLang {
         component.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/_ " + memberName));
 
         if (pots != null) {
-            TextComponent count = new TextComponent("[" + pots + "]");
+            TextComponent count = new TextComponent(pots);
             count.setColor(ChatColor.YELLOW);
 
             TextComponent wrapper = new TextComponent("");

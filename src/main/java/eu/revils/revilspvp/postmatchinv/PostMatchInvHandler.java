@@ -101,7 +101,7 @@ public final class PostMatchInvHandler {
                 return;
             }
 
-            player.sendMessage(ChatColor.AQUA + "Duration:" + ChatColor.WHITE + getDuration(match));
+            player.sendMessage(ChatColor.AQUA + "Duration : " + ChatColor.WHITE + getDuration(match));
             player.sendMessage(PostMatchInvLang.LINE);
             player.sendMessage(PostMatchInvLang.INVENTORY_HEADER);
 
