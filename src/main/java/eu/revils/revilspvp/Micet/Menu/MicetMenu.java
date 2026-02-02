@@ -114,28 +114,23 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
                         "&3&m⇒⇒&8&m-------------------&3&m⇐⇐",
                         "",
                         "&8» &fQQ群&7: &b1076097032",
-                        "&8» &fDiscord&7: &b",
+                        "&8» &f交流|意见|反馈&7: &b",
                         "",
                         "&3&m⇒⇒&8&m-------------------&3&m⇐⇐",
                         "&7Tips: 最好加入QQ群!"),
                 Collections.singletonList("[close]")));
 
         buttons.put(49, new MicetButton(Material.DIODE, (byte) 0,
-                "&bRank &f- &b称号",
-                Arrays.asList("&7点击打开"),
-                Collections.singletonList("rank"))); //
+                "&bTags &f- &b称号",
+                Arrays.asList("&7➤点击打开"),
+                Collections.singletonList("tag"))); //
 
         buttons.put(50, new MicetButton(Material.PAPER, (byte) 0,
-                "&bMicet &f- &b友情服务器",
+                "&bNameColor &f- &b名字颜色",
                 Arrays.asList(
-                        "&3&m⇒⇒&8&m-------------------&3&m⇐⇐",
-                        "",
-                        "&8➤ &3Ar&7i&fes &6Elite &7- &fPas.Pub",
-                        "&8➤ &cCiel &7- &fMc.CharaPVP.Cn",
-                        "",
-                        "&3&m⇒⇒&8&m-------------------&3&m⇐⇐",
-                        "&7Tips: 申请请找服务器管理员。"),
-                Collections.singletonList("[close]")));
+                        "&7➤点击打开",
+                        "&8此功能为付费功能!"),
+                Collections.singletonList("color")));
 
         buttons.put(53, new MicetButton(Material.BOOK, (byte) 0,
                 "&bMicet &f- &bStaff名单",
