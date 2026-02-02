@@ -15,7 +15,6 @@ import net.md_5.bungee.api.chat.ComponentBuilder;
 import net.md_5.bungee.api.chat.HoverEvent;
 import net.md_5.bungee.api.chat.TextComponent;
 
-
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -24,13 +23,11 @@ import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
-
 public final class PostMatchInvHandler {
 
     // uuid -> their "view" of their last match
     // this varies per player, so we must store them all individually
     private final Map<UUID, Map<UUID, PostMatchPlayer>> playerData = new ConcurrentHashMap<>();
-
 
     public PostMatchInvHandler() {
         Bukkit.getPluginManager().registerEvents(new PostMatchInvGeneralListener(), RevilsPvP.getInstance());
@@ -72,26 +69,23 @@ public final class PostMatchInvHandler {
             spectatorNames.sort(String::compareToIgnoreCase);
 
             String firstFourNames = Joiner.on(", ").join(
-                spectatorNames.subList(
-                    0,
-                    Math.min(spectatorNames.size(), 4)
-                )
-            );
+                    spectatorNames.subList(
+                            0,
+                            Math.min(spectatorNames.size(), 4)));
 
             if (spectatorNames.size() > 4) {
                 firstFourNames += " (+" + (spectatorNames.size() - 4) + " more)";
             }
 
             HoverEvent hover = new HoverEvent(
-                HoverEvent.Action.SHOW_TEXT,
-                spectatorNames.stream()
-                    .map(n -> new TextComponent(ChatColor.AQUA + n + '\n'))
-                    .toArray(BaseComponent[]::new)
-            );
+                    HoverEvent.Action.SHOW_TEXT,
+                    spectatorNames.stream()
+                            .map(n -> new TextComponent(ChatColor.AQUA + n + '\n'))
+                            .toArray(BaseComponent[]::new));
 
             spectatorLine = new ComponentBuilder("Spectators (" + spectatorNames.size() + "): ").color(ChatColor.AQUA)
-                .append(firstFourNames).color(ChatColor.GRAY).event(hover)
-                .create();
+                    .append(firstFourNames).color(ChatColor.GRAY).event(hover)
+                    .create();
         } else {
             // this is dumb but it lets us make the variable effectively final
             // (and avoid a working variable)
@@ -140,6 +134,7 @@ public final class PostMatchInvHandler {
                 startedAt.toInstant(),
                 endedAt == null ? Instant.now() : endedAt.toInstant()));
     }
+
     private void createInvMessages(Match match, Map<UUID, Object[]> invMessages) {
         List<MatchTeam> teams = match.getTeams();
 
@@ -157,15 +152,18 @@ public final class PostMatchInvHandler {
 
         if (winnerTeam.getAllMembers().size() == 1 && loserTeam.getAllMembers().size() == 1) {
             // 1v1 messages
-            Object[] generic = PostMatchInvLang.gen1v1PlayerInvs(winnerTeam.getFirstMember(), loserTeam.getFirstMember());
+            Object[] generic = PostMatchInvLang.gen1v1PlayerInvs(winnerTeam.getFirstMember(),
+                    loserTeam.getFirstMember(), match.getPostMatchPlayers());
 
             writeSpecInvMessages(match, invMessages, generic);
             writeTeamInvMessages(teams, invMessages, generic);
         } else {
             // normal 2 team messages
             writeSpecInvMessages(match, invMessages, PostMatchInvLang.genSpectatorInvs(winnerTeam, loserTeam));
-            writeTeamInvMessages(winnerTeam, invMessages, PostMatchInvLang.genTeamInvs(winnerTeam, winnerTeam, loserTeam));
-            writeTeamInvMessages(loserTeam, invMessages, PostMatchInvLang.genTeamInvs(loserTeam, winnerTeam, loserTeam));
+            writeTeamInvMessages(winnerTeam, invMessages,
+                    PostMatchInvLang.genTeamInvs(winnerTeam, winnerTeam, loserTeam));
+            writeTeamInvMessages(loserTeam, invMessages,
+                    PostMatchInvLang.genTeamInvs(loserTeam, winnerTeam, loserTeam));
         }
     }
 
@@ -178,11 +176,14 @@ public final class PostMatchInvHandler {
     private void writeTeamInvMessages(MatchTeam team, Map<UUID, Object[]> messageMap, Object[] messages) {
         for (UUID member : team.getAllMembers()) {
             // on this containsKey check:
-            // we only want to send messages to players who are alive or were on this team in the match
+            // we only want to send messages to players who are alive or were on this team
+            // in the match
             // we always add messages from the least specific (ex generic for spectators)
-            // to most specific (ex per team messages), so checking if they're already added is a good
+            // to most specific (ex per team messages), so checking if they're already added
+            // is a good
             // way to check if they're going to get a message.
-            // we can't just use getAllMembers because players could've left and started a new fight
+            // we can't just use getAllMembers because players could've left and started a
+            // new fight
             if (messageMap.containsKey(member) || team.isAlive(member)) {
                 messageMap.put(member, messages);
             }

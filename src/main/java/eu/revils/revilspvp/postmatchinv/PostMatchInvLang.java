@@ -39,15 +39,29 @@ public final class PostMatchInvLang {
         COMMA_COMPONENT.setColor(ChatColor.YELLOW);
     }
 
-    static Object[] gen1v1PlayerInvs(UUID winner, UUID loser) {
+    static Object[] gen1v1PlayerInvs(UUID winner, UUID loser, Map<UUID, PostMatchPlayer> playerData) {
+        PostMatchPlayer winnerData = playerData.get(winner);
+        PostMatchPlayer loserData = playerData.get(loser);
+
+        String winnerPots = winnerData != null ? String.valueOf(getHealsLeft(winnerData)) : "0";
+        String loserPots = loserData != null ? String.valueOf(getHealsLeft(loserData)) : "0";
+
         return new Object[] {
                 new TextComponent[] {
-                        new TextComponent(WINNER),
-                        clickToViewLine(winner),
-                        new TextComponent(ChatColor.GRAY + " - " + LOSER),
-                        clickToViewLine(loser)
+                        new TextComponent(ChatColor.AQUA + "Winner: "),
+                        clickToViewLine(winner, winnerPots),
+                },
+                new TextComponent[] {
+                        new TextComponent(ChatColor.AQUA + "Loser: "),
+                        clickToViewLine(loser, loserPots),
                 }
         };
+    }
+
+    private static int getHealsLeft(PostMatchPlayer player) {
+        if (player.getHealingMethodUsed() == null)
+            return 0;
+        return player.getHealingMethodUsed().count(player.getInventory());
     }
 
     // when viewing a 2 team match as a spectator
@@ -87,16 +101,32 @@ public final class PostMatchInvLang {
     }
 
     private static TextComponent clickToViewLine(UUID member) {
+        return clickToViewLine(member, null);
+    }
+
+    private static TextComponent clickToViewLine(UUID member, String pots) {
         String memberName = RevilsPvP.getInstance().getUuidCache().name(member);
         TextComponent component = new TextComponent();
 
         component.setText(memberName);
-        component.setColor(ChatColor.YELLOW);
+        component.setColor(ChatColor.WHITE);
         component.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
                 new ComponentBuilder(RevilsPvP.getInstance().getMessageConfig()
                         .get("post-match-inventory.click-to-view-hover").replace("<player>", memberName))
                         .create()));
         component.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/_ " + memberName));
+
+        if (pots != null) {
+            TextComponent count = new TextComponent("[" + pots + "]");
+            count.setColor(ChatColor.YELLOW);
+
+            TextComponent wrapper = new TextComponent("");
+            wrapper.addExtra(component);
+            wrapper.addExtra(new TextComponent(ChatColor.GRAY + "["));
+            wrapper.addExtra(count);
+            wrapper.addExtra(new TextComponent(ChatColor.GRAY + "]"));
+            return wrapper;
+        }
 
         return component;
     }
