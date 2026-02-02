@@ -112,19 +112,21 @@ match:
   spectator-leave: '&b<player> &ehas left spectators.'
   spectator-now-spectating: '&bNow spectating &b<target>...'
   no-longer-available: '&cThis match is no longer available for spectating.'
+  status:
+    not-playing: '&c<player> is not in a match.'
 
 # Duel Messages
 duel:
   sent-invite: '&bYou have sent a match request!'
-  received-invite: '&3<sender>&7 has sent a ''<kit>&7'' duel request, type &3/duel accept <sender>&7.'
+  received-invite: '&3<sender>&7 has sent a ''<kit>&7'' duel request.'
   already-invited: '&cThat player has already been invited.'
   already-invited-party: '&cThat party has already been invited.'
   cannot-duel-self: '&cYou cannot duel yourself!'
   must-be-party-leader: '&cYou must be the party leader to do this.'
   must-leave-party: '&cYou must leave your party to duel a player.'
-  click-to-accept: '&aClick here or type /accept <sender> to accept the invite'
-  click-here-button: '&aClick here'
-  click-tooltip: '&aClick here to accept'
+  click-to-accept: '&8(&7Click Here&8) &7or type &3/duel accept <sender>&7 to accept the invite'
+  click-here-button: '&8(&7Click Here&8)'
+  click-tooltip: '&7Click here to accept'
 
 # Stats Messages
 stats:
@@ -142,3 +144,81 @@ common:
   no-permission: '&cYou do not have permission to execute this command.'
   player-only: '&cOnly players can execute this command.'
 
+# Admin Messages
+admin:
+  edit-potion:
+    no-potion: '&cYou must be holding a potion.'
+    parse-error: '&cCould not parse effect <effect>.'
+    success: '&eUpdated potion with &d<effect> &e(amplifier: <amplifier>, duration: <seconds>s).'
+  
+  manage:
+    menu-title: 'Manage Server'
+    kit-button:
+      name: '&eManage Kits'
+    arena-button:
+      name: '&eManage Arenas'
+  
+  setspawn:
+    success: '&eSpawn location set.'
+
+  kittype:
+    create:
+      exists: '&cThat kit type already exists.'
+      success: '&eCreated kit type &a<id>&e.'
+    delete:
+      success: '&eDeleted kit type &c<id>&e.'
+    icon:
+      no-item: '&cYou must be holding an item.'
+      success: '&eUpdated kit type icon.'
+    set-editor:
+      success: '&eUpdated kit type editor items.'
+    set-sort:
+      success: '&eUpdated kit type sort order.'
+    save:
+      success: '&eSaved default inventory for &a<kit>&e.'
+    load:
+      success: '&eLoaded default inventory for &a<kit>&e.'
+    set-color:
+      success: '&eUpdated display color.'
+    set-name:
+      success: '&eUpdated display name.'
+  
+  arena:
+    create:
+      exists: '&cArena schematic <name> already exists.'
+      no-file: '&cSchematic file not found at <path>.'
+      success: '&eArena schematic created successfully.'
+    schematic:
+      not-found: '&cSchematic <name> not found.'
+      list-hint: '&eType /arena listArenas to see available schematics.'
+    repaste:
+      no-copies: '&cNo copies of <name> exist.'
+      starting: '&eRepasting arenas...'
+      removed-old: '&eRemoved old arenas.'
+      success: '&eRestored <count> copies of <name>.'
+    free:
+      success: '&eFreed all arenas.'
+    list:
+      header: '&eArenas for <name>:'
+      in-use: '&cIn Use'
+      open: '&aOpen'
+      format: '&7- &eCopy <copy> &7(<location>) &7- <status>'
+
+# General Messages
+general:
+  ping-format: '&e<player>''s ping: &d<ping>ms'
+
+# Follow Messages
+follow:
+  self-error: '&cYou cannot follow yourself.'
+  bypass-message: '&eBypassing spectator toggle for <player>...'
+  no-spectators: '&c<player> does not allow spectators.'
+  target-playing: '&c<player> is currently playing a game.'
+  not-following: '&cYou are not following anyone.'
+
+# ShowMeTheDoor Messages
+showmethedoor:
+  reasons:
+    - 'The door is that way.'
+    - 'You have been shown the door.'
+    - 'Bye!'
