@@ -1,7 +1,6 @@
 package eu.revils.revilspvp.postmatchinv.listener;
 
 import eu.revils.revilspvp.match.event.MatchCountdownStartEvent;
-import eu.revils.revilspvp.match.event.MatchTerminateEvent;
 import eu.revils.revilspvp.RevilsPvP;
 import eu.revils.revilspvp.match.MatchTeam;
 import eu.revils.revilspvp.postmatchinv.PostMatchInvHandler;
@@ -15,9 +14,15 @@ import java.util.UUID;
 public final class PostMatchInvGeneralListener implements Listener {
 
     @EventHandler
-    public void onMatchTerminate(MatchTerminateEvent event) {
+    public void onMatchEnd(eu.revils.revilspvp.match.event.MatchEndEvent event) {
         PostMatchInvHandler postMatchInvHandler = RevilsPvP.getInstance().getPostMatchInvHandler();
-        postMatchInvHandler.recordMatch(event.getMatch());
+
+        new org.bukkit.scheduler.BukkitRunnable() {
+            @Override
+            public void run() {
+                postMatchInvHandler.recordMatch(event.getMatch());
+            }
+        }.runTaskLater(RevilsPvP.getInstance(), 10L);
     }
 
     // remove 'old' post match data when their match starts
