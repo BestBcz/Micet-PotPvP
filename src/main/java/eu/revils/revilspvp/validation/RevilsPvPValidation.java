@@ -25,15 +25,21 @@ public final class RevilsPvPValidation {
 
     private static final String CANNOT_DO_THIS_WHILE_IN_PARTY = ChatColor.RED + "You can't do this while in a party!";
     private static final String CANNOT_DO_THIS_WHILE_QUEUED = ChatColor.RED + "You can't do this while queued!";
-    private static final String CANNOT_DO_THIS_WHILE_NOT_IN_LOBBY = ChatColor.RED + "You can't do this while you're not in the lobby!";
-    private static final String CANNOT_DO_THIS_WHILE_IN_MATCH = ChatColor.RED + "You can't do this while participating in or spectating a match!";
-    private static final String CANNOT_DO_THIS_WHILE_FOLLOWING = ChatColor.RED + "You cannot do this while following someone! Type /unfollow to exit.";
-    private static final String CANNOT_DO_THIS_IN_SILENT_MODE = ChatColor.RED + "You cannot do this while in silent mode!";
-    private static final String CANNOT_DO_THIS_WHILST_IN_TOURNAMENT = ChatColor.RED + "You cannot do this whilst in the tournament!";
+    private static final String CANNOT_DO_THIS_WHILE_NOT_IN_LOBBY = ChatColor.RED
+            + "You can't do this while you're not in the lobby!";
+    private static final String CANNOT_DO_THIS_WHILE_IN_MATCH = ChatColor.RED
+            + "You can't do this while participating in or spectating a match!";
+    private static final String CANNOT_DO_THIS_WHILE_FOLLOWING = ChatColor.RED
+            + "You cannot do this while following someone! Type /unfollow to exit.";
+    private static final String CANNOT_DO_THIS_IN_SILENT_MODE = ChatColor.RED
+            + "You cannot do this while in silent mode!";
+    private static final String CANNOT_DO_THIS_WHILST_IN_TOURNAMENT = ChatColor.RED
+            + "You cannot do this whilst in the tournament!";
 
     private static final String TARGET_PARTY_NOT_IN_LOBBY = ChatColor.RED + "That party is not in the lobby!";
     private static final String TARGET_PLAYER_NOT_IN_LOBBY = ChatColor.RED + "That player is not in the lobby!";
-    private static final String TARGET_PLAYER_FOLLOWING_SOMEONE = ChatColor.RED + "That player is currently following someone!";
+    private static final String TARGET_PLAYER_FOLLOWING_SOMEONE = ChatColor.RED
+            + "That player is currently following someone!";
     private static final String TARGET_PLAYER_HAS_DUELS_DISABLED = ChatColor.RED + "The player has duels disabled!";
     private static final String TARGET_IN_PARTY = ChatColor.RED + "That player is in a party!";
     private static final String TARGET_PARTY_HAS_DUELS_DISABLED = ChatColor.RED + "The party has duels disabled!";
@@ -207,10 +213,13 @@ public final class RevilsPvPValidation {
             return false;
         }
 
-        /*if (party.getMembers().size() >= Party.MAX_SIZE && !Bukkit.getPlayer(party.getLeader()).isOp()) {
-            player.sendMessage(TARGET_PARTY_REACHED_MAXIMUM_SIZE);
-            return false;
-        }*/
+        /*
+         * if (party.getMembers().size() >= Party.MAX_SIZE &&
+         * !Bukkit.getPlayer(party.getLeader()).isOp()) {
+         * player.sendMessage(TARGET_PARTY_REACHED_MAXIMUM_SIZE);
+         * return false;
+         * }
+         */
 
         return true;
     }
@@ -226,8 +235,11 @@ public final class RevilsPvPValidation {
 
     public static boolean canUseSpectateItemIgnoreMatchSpectating(Player player) {
         if (isInParty(player)) {
-            player.sendMessage(CANNOT_DO_THIS_WHILE_IN_PARTY);
-            return false;
+            Party party = RevilsPvP.getInstance().getPartyHandler().getParty(player);
+            if (party == null || !RevilsPvP.getInstance().getTournamentHandler().isInTournament(party)) {
+                player.sendMessage(CANNOT_DO_THIS_WHILE_IN_PARTY);
+                return false;
+            }
         }
 
         if (isInQueue(player)) {
