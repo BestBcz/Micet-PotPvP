@@ -15,6 +15,7 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockFormEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.inventory.ItemStack;
 
 public final class MatchBuildListener implements Listener {
 
@@ -37,6 +38,13 @@ public final class MatchBuildListener implements Listener {
         } else {
             if (!match.canBeBroken(event.getBlock())) {
                 event.setCancelled(true);
+            } else {
+                if (match.getKitType().getId().equals("SPLEEF") &&
+                        event.getBlock().getType() == Material.SNOW_BLOCK &&
+                        player.getItemInHand().getType().name().contains("SPADE")) {
+                    player.getInventory().addItem(new ItemStack(Material.SNOW_BALL, 1));
+                    player.updateInventory();
+                }
             }
         }
     }
@@ -71,7 +79,8 @@ public final class MatchBuildListener implements Listener {
         }
 
         // apparently this is a problem
-        if (event.getPlayer().getItemInHand().getType() == Material.FLINT_AND_STEEL && event.getBlockAgainst().getType() == Material.GLASS) {
+        if (event.getPlayer().getItemInHand().getType() == Material.FLINT_AND_STEEL
+                && event.getBlockAgainst().getType() == Material.GLASS) {
             event.setCancelled(true);
             return;
         }
@@ -161,7 +170,10 @@ public final class MatchBuildListener implements Listener {
         // the reason we do a buffer of 3 blocks here is because sometimes
         // schematics aren't perfectly copied and the glass isn't exactly on the
         // limit of the arena.
-        return (getDistanceBetween(block.getX(), cuboid.getLowerX()) <= 3 || getDistanceBetween(block.getX(), cuboid.getUpperX()) <= 3) || (getDistanceBetween(block.getZ(), cuboid.getLowerZ()) <= 3 || getDistanceBetween(block.getZ(), cuboid.getUpperZ()) <= 3);
+        return (getDistanceBetween(block.getX(), cuboid.getLowerX()) <= 3
+                || getDistanceBetween(block.getX(), cuboid.getUpperX()) <= 3)
+                || (getDistanceBetween(block.getZ(), cuboid.getLowerZ()) <= 3
+                        || getDistanceBetween(block.getZ(), cuboid.getUpperZ()) <= 3);
     }
 
     private int getDistanceBetween(int x, int z) {
