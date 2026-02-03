@@ -167,7 +167,7 @@ public final class KitSelectionListener implements Listener {
         for (Kit kit : kitHandler.getKits(player, kitType)) {
             if (kit.isSelectionItem(clickedItem)) {
                 kit.apply(player);
-                player.sendMessage(ChatColor.YELLOW + "You equipped your \"" + kit.getName() + "\" " + kitType.getDisplayName() + " kit.");
+                player.sendMessage(ChatColor.WHITE + "You equipped your \"" + ChatColor.AQUA + kit.getName() + "\" " +ChatColor.AQUA + kitType.getDisplayName() + ChatColor.WHITE + " kit.");
                 return;
             }
         }
@@ -176,7 +176,7 @@ public final class KitSelectionListener implements Listener {
 
         if (defaultKit.isSelectionItem(clickedItem)) {
             defaultKit.apply(player);
-            player.sendMessage(ChatColor.YELLOW + "You equipped the default kit for " + kitType.getDisplayName() + ".");
+            player.sendMessage(ChatColor.WHITE + "You equipped the default kit for " + ChatColor.AQUA + kitType.getDisplayName() + ChatColor.WHITE + ".");
         }
 
     }
