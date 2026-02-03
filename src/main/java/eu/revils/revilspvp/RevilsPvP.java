@@ -34,6 +34,7 @@ import eu.revils.revilspvp.kt.uuid.UUIDCache;
 import eu.revils.revilspvp.kt.visibility.VisibilityEngine;
 import eu.revils.revilspvp.morpheus.EventListeners;
 import eu.revils.revilspvp.Micet.listener.MatchRequeueListener;
+import eu.revils.revilspvp.pvpclasses.PvPClassHandler;
 import eu.revils.revilspvp.pvpclasses.PvPClasses;
 import eu.revils.revilspvp.tournament.TournamentHandler;
 import eu.revils.revilspvp.util.event.HalfHourEvent;

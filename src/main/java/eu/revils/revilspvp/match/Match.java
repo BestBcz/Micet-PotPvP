@@ -323,9 +323,14 @@ public final class Match {
                                     missedHp.getOrDefault(player.getUniqueId(), 0.0D),
                                     thrownDebuffs.getOrDefault(player.getUniqueId(), 0.0D),
                                     missedDebuffs.getOrDefault(player.getUniqueId(), 0.0D)));
+
+                    if (LunarClientAPI.INSTANCE().isAuthenticated(player)) {
                         LunarClientAPI.INSTANCE().resetTeamMates(player);
                     }
-                    
+
+                    eu.revils.revilspvp.Micet.listener.MatchRequeueListener.pushData(player.getUniqueId(), kitType,
+                            isRanked());
+
                     try {
                         // Give Rematch and Requeue items
                         if (kitType.isBuildingAllowed()) {
@@ -335,18 +340,20 @@ public final class Match {
                             // Slot 0 (1st slot): Requeue Item
                             // Slot 2 (3rd slot): Rematch Item
                             // If they are holding the Rematch Item slot, swap them.
-    
+
                             int heldSlot = player.getInventory().getHeldItemSlot();
                             int requeueSlot = heldSlot;
                             int rematchSlot = 2;
-    
+
                             if (requeueSlot == rematchSlot) {
                                 requeueSlot = 2; // move requeue to 3rd slot
                                 rematchSlot = 3; // move rematch to 4th slot
                             }
-    
-                            player.getInventory().setItem(requeueSlot, eu.revils.revilspvp.queue.QueueItems.REQUEUE_ITEM);
-                            player.getInventory().setItem(rematchSlot, eu.revils.revilspvp.rematch.RematchItems.REQUEST_REMATCH_ITEM);
+
+                            player.getInventory().setItem(requeueSlot,
+                                    eu.revils.revilspvp.queue.QueueItems.REQUEUE_ITEM);
+                            player.getInventory().setItem(rematchSlot,
+                                    eu.revils.revilspvp.rematch.RematchItems.REQUEST_REMATCH_ITEM);
                             player.updateInventory();
                         } else {
                             // For Ranked or others where Rematch isn't allowed, just give Requeue in hand
@@ -361,20 +368,18 @@ public final class Match {
 
             messageAll(RevilsPvP.getInstance().getMessageConfig().get("match.ended"));
             Bukkit.getPluginManager().callEvent(new MatchEndEvent(this));
-        }catch(
+        } catch (
 
-    Exception ex)
-    {
-        ex.printStackTrace();
-    }
+        Exception ex) {
+            ex.printStackTrace();
+        }
 
-    int delayTicks = MATCH_END_DELAY_SECONDS * 20;if(JavaPlugin.getProvidingPlugin(this.getClass()).isEnabled())
-    {
-        Bukkit.getScheduler().runTaskLater(RevilsPvP.getInstance(), this::terminateMatch, delayTicks);
-    }else
-    {
-        this.terminateMatch();
-    }
+        int delayTicks = MATCH_END_DELAY_SECONDS * 20;
+        if (JavaPlugin.getProvidingPlugin(this.getClass()).isEnabled()) {
+            Bukkit.getScheduler().runTaskLater(RevilsPvP.getInstance(), this::terminateMatch, delayTicks);
+        } else {
+            this.terminateMatch();
+        }
     }
 
     private void terminateMatch() {

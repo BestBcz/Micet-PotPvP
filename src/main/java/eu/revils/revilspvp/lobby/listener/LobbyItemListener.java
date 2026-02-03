@@ -98,11 +98,11 @@ public final class LobbyItemListener extends ItemListener {
         addHandler(LobbyItems.UNFOLLOW_ITEM, UnfollowCommand::unfollow);
 
         addHandler(LobbyItems.MICET_MENU, player -> {
-            new eu.revils.revilspvp.Micet.menu.MicetMenu().openMenu(player);
+            new eu.revils.revilspvp.Micet.MicetMenu().openMenu(player);
         });
 
         addHandler(LobbyItems.MICET_SETTINGS, player -> {
-            new eu.revils.revilspvp.Micet.menu.SettingsMenu().openMenu(player);
+            new eu.revils.revilspvp.Micet.SettingsMenu().openMenu(player);
         });
     }
 
