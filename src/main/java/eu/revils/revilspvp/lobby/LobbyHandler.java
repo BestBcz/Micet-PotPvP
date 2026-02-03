@@ -63,6 +63,10 @@ public final class LobbyHandler {
         PatchedPlayerUtils.resetInventory(player, GameMode.SURVIVAL, true);
         InventoryUtils.resetInventoryDelayed(player);
 
+        if (eu.revils.revilspvp.Micet.listener.MatchRequeueListener.hasRequeueData(player.getUniqueId())) {
+            player.getInventory().setItem(3, eu.revils.revilspvp.queue.QueueItems.REQUEUE_ITEM);
+        }
+
         player.setGameMode(GameMode.SURVIVAL);
         PatchedPlayerUtils.setKnockbackProfile(player, null);
 

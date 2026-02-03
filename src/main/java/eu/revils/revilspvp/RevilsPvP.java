@@ -19,7 +19,7 @@ import eu.revils.revilspvp.kit.KitHandler;
 import eu.revils.revilspvp.lobby.LobbyHandler;
 import eu.revils.revilspvp.morpheus.EventTask;
 import eu.revils.revilspvp.party.PartyHandler;
-import eu.revils.revilspvp.Micet.misplace.MisplaceManager;
+import eu.revils.revilspvp.Micet.handler.MisplaceHandler;
 import eu.revils.revilspvp.kt.menu.ButtonListeners;
 import eu.revils.revilspvp.kt.protocol.InventoryAdapter;
 import eu.revils.revilspvp.kt.protocol.LagCheck;
@@ -33,7 +33,8 @@ import eu.revils.revilspvp.kt.util.serialization.*;
 import eu.revils.revilspvp.kt.uuid.UUIDCache;
 import eu.revils.revilspvp.kt.visibility.VisibilityEngine;
 import eu.revils.revilspvp.morpheus.EventListeners;
-import eu.revils.revilspvp.pvpclasses.PvPClassHandler;
+import eu.revils.revilspvp.Micet.listener.MatchRequeueListener;
+import eu.revils.revilspvp.pvpclasses.PvPClasses;
 import eu.revils.revilspvp.tournament.TournamentHandler;
 import eu.revils.revilspvp.util.event.HalfHourEvent;
 import eu.revils.revilspvp.util.event.HourEvent;
@@ -140,7 +141,7 @@ public final class RevilsPvP extends JavaPlugin {
     @Getter
     private TournamentHandler tournamentHandler;
     @Getter
-    private MisplaceManager misplaceManager;
+    private MisplaceHandler misplaceHandler;
     @Getter
     public Redis redis;
     @Getter
@@ -212,6 +213,8 @@ public final class RevilsPvP extends JavaPlugin {
         kitHandler = new KitHandler();
         lobbyHandler = new LobbyHandler();
         arenaHandler = new ArenaHandler();
+        getServer().getPluginManager().registerEvents(new MatchRequeueListener(), this);
+
         matchHandler = new MatchHandler();
         partyHandler = new PartyHandler();
         queueHandler = new QueueHandler();
@@ -221,9 +224,10 @@ public final class RevilsPvP extends JavaPlugin {
         eloHandler = new EloHandler();
         pvpClassHandler = new PvPClassHandler();
         tournamentHandler = new TournamentHandler();
-        misplaceManager = new MisplaceManager(this);
-        getServer().getPluginManager().registerEvents(misplaceManager, this);
-        getServer().getPluginManager().registerEvents(new eu.revils.revilspvp.Micet.fix.GlitchFixer(this), this);
+        misplaceHandler = new MisplaceHandler(this);
+        getServer().getPluginManager().registerEvents(misplaceHandler, this);
+        getServer().getPluginManager().registerEvents(new eu.revils.revilspvp.Micet.listener.GlitchFixerListener(this),
+                this);
 
         getServer().getPluginManager().registerEvents(new BasicPreventionListener(), this);
         getServer().getPluginManager().registerEvents(new BowHealthListener(), this);
