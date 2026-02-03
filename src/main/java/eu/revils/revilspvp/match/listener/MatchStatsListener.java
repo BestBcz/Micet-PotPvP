@@ -16,21 +16,10 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.PotionSplashEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.projectiles.ProjectileSource;
+import org.bukkit.event.entity.ProjectileLaunchEvent;
+import org.bukkit.projectiles.ProjectileSource;
 
 public class MatchStatsListener implements Listener {
-
-    private static final java.util.Set<Short> HEALTH_POTS = new java.util.HashSet<>(java.util.Arrays.asList(
-            (short) 16385, // splash health I
-            (short) 16421 // splash health II
-    ));
-    private static final java.util.Set<Short> DEBUFF_POTS = new java.util.HashSet<>(java.util.Arrays.asList(
-            (short) 16388, // splash harm I
-            (short) 16426, // splash harm II
-            (short) 16424, // weakness
-            (short) 16428, // slowness
-            (short) 16458, // poison
-            (short) 16420 // wither / custom
-    ));
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDamage(EntityDamageByEntityEvent event) {
@@ -44,12 +33,12 @@ public class MatchStatsListener implements Listener {
         if (damagerMatch == null)
             return;
 
-        Map<UUID, UUID> lastHitMap = damagerMatch.getLastHit();
-        Map<UUID, Integer> combos = damagerMatch.getCombos();
-        Map<UUID, Integer> totalHits = damagerMatch.getTotalHits();
-        Map<UUID, Integer> longestCombo = damagerMatch.getLongestCombo();
+        java.util.Map<java.util.UUID, java.util.UUID> lastHitMap = damagerMatch.getLastHit();
+        java.util.Map<java.util.UUID, Integer> combos = damagerMatch.getCombos();
+        java.util.Map<java.util.UUID, Integer> totalHits = damagerMatch.getTotalHits();
+        java.util.Map<java.util.UUID, Integer> longestCombo = damagerMatch.getLongestCombo();
 
-        UUID lastHit = lastHitMap.put(damager.getUniqueId(), damaged.getUniqueId());
+        java.util.UUID lastHit = lastHitMap.put(damager.getUniqueId(), damaged.getUniqueId());
         if (lastHit != null) {
             if (lastHit.equals(damaged.getUniqueId())) {
                 combos.put(damager.getUniqueId(), combos.getOrDefault(damager.getUniqueId(), 0) + 1);
@@ -85,16 +74,16 @@ public class MatchStatsListener implements Listener {
 
         if (match == null)
             return;
+
         match.getMissedPots().put(player.getUniqueId(),
                 match.getMissedPots().getOrDefault(player.getUniqueId(), 0) + 1);
 
         UUID uuid = player.getUniqueId();
-        short durability = thrownPotion.getItem().getDurability();
 
-        if (HEALTH_POTS.contains(durability)) {
+        if (isHealthPotion(thrownPotion)) {
             match.getThrownHp().put(uuid, match.getThrownHp().getOrDefault(uuid, 0.0D) + 1.0D);
             match.getMissedHp().put(uuid, match.getMissedHp().getOrDefault(uuid, 0.0D) + 1.0D);
-        } else if (DEBUFF_POTS.contains(durability)) {
+        } else if (isDebuffPotion(thrownPotion)) {
             match.getThrownDebuffs().put(uuid, match.getThrownDebuffs().getOrDefault(uuid, 0.0D) + 1.0D);
             match.getMissedDebuffs().put(uuid, match.getMissedDebuffs().getOrDefault(uuid, 0.0D) + 1.0D);
         }
@@ -103,11 +92,8 @@ public class MatchStatsListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onSplash(PotionSplashEvent event) {
         ThrownPotion thrownPotion = event.getEntity();
-
-        if (thrownPotion.getItem().getDurability() != 16421)
-            return; // now we know it's a health pot!
-
         ProjectileSource projectileSource = thrownPotion.getShooter();
+
         if (!(projectileSource instanceof Player))
             return;
 
@@ -118,35 +104,24 @@ public class MatchStatsListener implements Listener {
             return;
 
         UUID shooterUid = player.getUniqueId();
-        short durability = thrownPotion.getItem().getDurability();
 
-        // Old logic for basic missed pots count
-        if (durability == 16421) {
-            for (LivingEntity affectedEntity : event.getAffectedEntities()) {
-                if (!affectedEntity.getUniqueId().equals(player.getUniqueId()))
-                    continue;
 
-                if (event.getIntensity(affectedEntity) == 1.0D) {
-                    match.getMissedPots().put(player.getUniqueId(),
-                            Math.max(match.getMissedPots().getOrDefault(player.getUniqueId(), 1) - 1, 0));
-                }
-            }
-        }
-
-        // New granular logic
-        if (HEALTH_POTS.contains(durability)) {
-            if (event.getIntensity(player) > 0.6D) { // cancel miss
+        if (isHealthPotion(thrownPotion)) {
+            if (event.getIntensity(player) > 0.6D) {
                 match.getMissedPots().put(
                         shooterUid,
                         Math.max(match.getMissedPots().getOrDefault(shooterUid, 1) - 1, 0));
             }
-            match.getMissedHp().put( // calculation splash accuracy
+
+            // HP Accuracy Logic
+            match.getMissedHp().put(
                     shooterUid,
                     Math.max(match.getMissedHp().getOrDefault(shooterUid, 1.0D) - event.getIntensity(player), 0.0D));
-        } else if (DEBUFF_POTS.contains(durability)) {
+
+        } else if (isDebuffPotion(thrownPotion)) {
             for (LivingEntity affectedEntity : event.getAffectedEntities()) {
                 if (affectedEntity instanceof Player) {
-                    // Check if affected entity is ENEMY (not on same team)
+                    // Check if affected entity is ENEMY
                     if (match.getTeam(affectedEntity.getUniqueId()) != match.getTeam(shooterUid)) {
                         match.getMissedDebuffs().put(
                                 shooterUid,
@@ -156,6 +131,30 @@ public class MatchStatsListener implements Listener {
                 }
             }
         }
+    }
+
+    private boolean isHealthPotion(ThrownPotion potion) {
+        for (org.bukkit.potion.PotionEffect effect : potion.getEffects()) {
+            if (effect.getType().equals(org.bukkit.potion.PotionEffectType.HEAL) ||
+                    effect.getType().equals(org.bukkit.potion.PotionEffectType.REGENERATION)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isDebuffPotion(ThrownPotion potion) {
+        for (org.bukkit.potion.PotionEffect effect : potion.getEffects()) {
+            org.bukkit.potion.PotionEffectType type = effect.getType();
+            if (type.equals(org.bukkit.potion.PotionEffectType.POISON) ||
+                    type.equals(org.bukkit.potion.PotionEffectType.SLOW) ||
+                    type.equals(org.bukkit.potion.PotionEffectType.WEAKNESS) ||
+                    type.equals(org.bukkit.potion.PotionEffectType.HARM) ||
+                    type.equals(org.bukkit.potion.PotionEffectType.WITHER)) {
+                return true;
+            }
+        }
+        return false;
     }
     /*
      * @EventHandler(priority = EventPriority.MONITOR)
