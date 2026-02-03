@@ -11,6 +11,7 @@ import eu.revils.revilspvp.rematch.RematchItems;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 
 public final class RematchItemListener extends ItemListener {
 
@@ -20,14 +21,60 @@ public final class RematchItemListener extends ItemListener {
 
             if (rematchData != null) {
                 Player target = Bukkit.getPlayer(rematchData.getTarget());
+
+                // Check if target is online
+                if (target == null || !target.isOnline()) {
+                    player.sendMessage(ChatColor.RED + "Target player is no longer online.");
+                    return;
+                }
+
                 DuelCommand.duel(player, target, rematchData.getKitType());
 
-                InventoryUtils.resetInventoryDelayed(player);
-                InventoryUtils.resetInventoryDelayed(target);
+                // Create a helper to swap the item
+                // We assume the item is in their hand or in the standard slot
+                // But for safety, we scan or just set the clicked item?
+                // The item they clicked is 'item' (passed to handler but masked by lambda arg
+                // 'player').
+                // Actually ItemListener passes 'player'.
+
+                // Update Sender (Player A) -> SENT_REMATCH
+                int senderSlot = player.getInventory().getHeldItemSlot();
+                // Alternatively verify they are holding it, but handler triggers on interact
+                // with item.
+                // Assuming they are holding it:
+                if (player.getItemInHand().isSimilar(RematchItems.REQUEST_REMATCH_ITEM)) {
+                    player.setItemInHand(RematchItems.SENT_REMATCH_ITEM);
+                } else {
+                    // Check specific slots just in case
+                    for (int i = 0; i < 9; i++) {
+                        ItemStack s = player.getInventory().getItem(i);
+                        if (s != null && s.isSimilar(RematchItems.REQUEST_REMATCH_ITEM)) {
+                            player.getInventory().setItem(i, RematchItems.SENT_REMATCH_ITEM);
+                        }
+                    }
+                }
+                player.updateInventory();
+
+                // Update Target (Player B) -> ACCEPT_REMATCH
+                // Target should also have REQUEST_REMATCH_ITEM
+                boolean converted = false;
+                for (int i = 0; i < 9; i++) {
+                    ItemStack s = target.getInventory().getItem(i);
+                    if (s != null && s.isSimilar(RematchItems.REQUEST_REMATCH_ITEM)) {
+                        target.getInventory().setItem(i, RematchItems.ACCEPT_REMATCH_ITEM);
+                        converted = true;
+                    }
+                }
+                if (converted) {
+                    target.updateInventory();
+                    target.sendMessage(ChatColor.GREEN + player.getName()
+                            + " requested a rematch! Right-click the item to accept.");
+                }
             }
         });
 
-        addHandler(RematchItems.SENT_REMATCH_ITEM, p -> p.sendMessage(ChatColor.RED + "You have already sent a rematch request."));
+        addHandler(RematchItems.SENT_REMATCH_ITEM,
+                p -> p.sendMessage(ChatColor.RED + "You have already sent a rematch request."));
 
         addHandler(RematchItems.ACCEPT_REMATCH_ITEM, player -> {
             RematchData rematchData = rematchHandler.getRematchData(player);
