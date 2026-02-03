@@ -43,19 +43,33 @@ public final class PostMatchInvLang {
         PostMatchPlayer winnerData = playerData.get(winner);
         PostMatchPlayer loserData = playerData.get(loser);
 
-        String winnerPots = winnerData != null ? String.valueOf(getHealsLeft(winnerData)) : "0";
-        String loserPots = loserData != null ? String.valueOf(getHealsLeft(loserData)) : "0";
+        boolean bothZeroPots = getHealsLeft(winnerData) == 0 && getHealsLeft(loserData) == 0;
+
+        String winnerInfo = getPlayerInfo(winnerData, bothZeroPots);
+        String loserInfo = getPlayerInfo(loserData, bothZeroPots);
 
         return new Object[] {
                 new TextComponent[] {
                         new TextComponent(ChatColor.AQUA + "Winner: "),
-                        clickToViewLine(winner, winnerPots),
+                        clickToViewLine(winner, winnerInfo),
                 },
                 new TextComponent[] {
                         new TextComponent(ChatColor.AQUA + "Loser: "),
-                        clickToViewLine(loser, loserPots),
+                        clickToViewLine(loser, loserInfo),
                 }
         };
+    }
+
+    private static String getPlayerInfo(PostMatchPlayer player, boolean showHealth) {
+        if (player == null)
+            return "0";
+
+        if (showHealth) {
+            double health = player.getHealth() / 2.0D;
+            return (health % 1 == 0 ? String.valueOf((int) health) : String.valueOf(health)) + "❤";
+        } else {
+            return String.valueOf(getHealsLeft(player));
+        }
     }
 
     private static int getHealsLeft(PostMatchPlayer player) {
