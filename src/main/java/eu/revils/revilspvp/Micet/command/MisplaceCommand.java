@@ -1,5 +1,6 @@
-package eu.revils.revilspvp.Micet.misplace;
+package eu.revils.revilspvp.Micet.command;
 
+import eu.revils.revilspvp.Micet.handler.MisplaceHandler;
 import eu.revils.revilspvp.RevilsPvP;
 import eu.revils.revilspvp.kt.command.Command;
 import eu.revils.revilspvp.kt.command.data.parameter.Param;
@@ -10,7 +11,7 @@ public class MisplaceCommand {
 
     @Command(names = { "misplace" }, permission = "arenareset.admin")
     public static void misplace(Player sender, @Param(name = "target/on/off", defaultValue = "help") String arg) {
-        MisplaceManager manager = RevilsPvP.getInstance().getMisplaceManager();
+        MisplaceHandler handler = RevilsPvP.getInstance().getMisplaceHandler();
 
         if (arg.equalsIgnoreCase("help")) {
             sender.sendMessage(ChatColor.YELLOW + "=== Misplace 控制台 ===");
@@ -18,18 +19,18 @@ public class MisplaceCommand {
             sender.sendMessage(ChatColor.GOLD + "/misplace off " + ChatColor.WHITE + "- 全局关闭");
             sender.sendMessage(ChatColor.GOLD + "/misplace <玩家名> " + ChatColor.WHITE + "- 查看玩家当前Misplace值");
             sender.sendMessage(
-                    ChatColor.GRAY + "当前全局状态: " + (manager.isEnabled ? ChatColor.GREEN + "开启" : ChatColor.RED + "关闭"));
+                    ChatColor.GRAY + "当前全局状态: " + (handler.isEnabled ? ChatColor.GREEN + "开启" : ChatColor.RED + "关闭"));
             return;
         }
 
         if (arg.equalsIgnoreCase("off")) {
-            manager.isEnabled = false;
+            handler.isEnabled = false;
             sender.sendMessage(ChatColor.YELLOW + "[Misplace] 功能已全局关闭。");
             return;
         }
 
         if (arg.equalsIgnoreCase("on")) {
-            manager.isEnabled = true;
+            handler.isEnabled = true;
             sender.sendMessage(ChatColor.GREEN + "[Misplace] 已全局开启！");
             sender.sendMessage(ChatColor.GRAY + "说明: 延迟数值根据玩家所在的 Kit 自动调整。");
             return;
@@ -38,7 +39,7 @@ public class MisplaceCommand {
         // 尝试作为玩家名进行查询
         Player target = RevilsPvP.getInstance().getServer().getPlayer(arg);
         if (target != null) {
-            double delay = manager.getPlayerDelay(target);
+            double delay = handler.getPlayerDelay(target);
 
             sender.sendMessage(ChatColor.GREEN + "查询结果: " + ChatColor.WHITE + target.getName());
             if (delay > 0) {

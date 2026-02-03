@@ -1,4 +1,4 @@
-package eu.revils.revilspvp.Micet.menu;
+package eu.revils.revilspvp.Micet;
 
 import eu.revils.revilspvp.kt.menu.Button;
 import eu.revils.revilspvp.kt.menu.Menu;

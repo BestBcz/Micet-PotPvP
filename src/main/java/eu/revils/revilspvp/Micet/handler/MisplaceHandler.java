@@ -1,4 +1,4 @@
-package eu.revils.revilspvp.Micet.misplace;
+package eu.revils.revilspvp.Micet.handler;
 
 import com.comphenix.protocol.PacketType;
 import com.comphenix.protocol.ProtocolLibrary;
@@ -32,7 +32,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
-public class MisplaceManager implements Listener {
+public class MisplaceHandler implements Listener {
 
     private final JavaPlugin plugin;
     public boolean isEnabled = true;
@@ -56,7 +56,7 @@ public class MisplaceManager implements Listener {
             PacketType.Play.Server.ENTITY_TELEPORT,
             PacketType.Play.Server.ENTITY_LOOK);
 
-    public MisplaceManager(JavaPlugin plugin) {
+    public MisplaceHandler(JavaPlugin plugin) {
         this.plugin = plugin;
         setupKitSettings();
 

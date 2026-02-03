@@ -1,6 +1,5 @@
-package eu.revils.revilspvp.Micet.fix;
+package eu.revils.revilspvp.Micet.listener;
 
-import eu.revils.revilspvp.RevilsPvP;
 import eu.revils.revilspvp.match.Match;
 import eu.revils.revilspvp.match.MatchState;
 import eu.revils.revilspvp.match.event.MatchStartEvent;
@@ -17,9 +16,8 @@ import org.bukkit.scheduler.BukkitRunnable;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
-public class GlitchFixer implements Listener {
+public class GlitchFixerListener implements Listener {
 
     private final JavaPlugin plugin;
 
@@ -27,7 +25,7 @@ public class GlitchFixer implements Listener {
     private static final double FIX_DISTANCE = 20.0;
     private static final double FIX_DISTANCE_SQ = FIX_DISTANCE * FIX_DISTANCE;
 
-    public GlitchFixer(JavaPlugin plugin) {
+    public GlitchFixerListener(JavaPlugin plugin) {
         this.plugin = plugin;
     }
 
@@ -36,10 +34,8 @@ public class GlitchFixer implements Listener {
         Match match = event.getMatch();
         Set<UUID> playerUUIDs = match.getAllPlayers();
 
-
         if (playerUUIDs.size() < 2)
             return;
-
 
         new BukkitRunnable() {
             int timeout = 120; // 2分钟超时
@@ -68,7 +64,6 @@ public class GlitchFixer implements Listener {
                 }
 
                 boolean anyClose = false;
-
 
                 checkLoop: for (Player p1 : participants) {
                     for (Player p2 : participants) {
