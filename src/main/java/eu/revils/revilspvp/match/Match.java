@@ -175,6 +175,31 @@ public final class Match {
     }
 
     void startCountdown() {
+        // Validation: Verify all players are online before starting
+        for (MatchTeam team : this.getTeams()) {
+            for (UUID playerUuid : team.getAllMembers()) {
+                if (!team.isAlive(playerUuid))
+                    continue;
+
+                if (Bukkit.getPlayer(playerUuid) == null) {
+                    RevilsPvP.getInstance().getLogger()
+                            .warning("Match start aborted: Player " + playerUuid + " offline/null.");
+                    RevilsPvP.getInstance().getMatchHandler().removeMatch(this);
+
+                    // Notify any online players
+                    for (MatchTeam t : this.getTeams()) {
+                        for (UUID uuid : t.getAllMembers()) {
+                            Player p = Bukkit.getPlayer(uuid);
+                            if (p != null) {
+                                p.sendMessage(ChatColor.RED + "Match canceled: A player/bot failed to connect.");
+                            }
+                        }
+                    }
+                    return;
+                }
+            }
+        }
+
         state = MatchState.COUNTDOWN;
 
         Map<UUID, Match> playingCache = RevilsPvP.getInstance().getMatchHandler().getPlayingMatchCache();

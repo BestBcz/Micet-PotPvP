@@ -258,6 +258,11 @@ public final class RevilsPvP extends JavaPlugin {
                 getServer().getPluginManager().registerEvents(listener, this);
             }
         }
+
+        this.getServer().getMessenger().registerOutgoingPluginChannel(this, "MineralBot");
+        
+        // Register Bot Duel Listener
+        getServer().getPluginManager().registerEvents(new eu.revils.revilspvp.Micet.botduel.BotDuelListener(), this);
     }
 
     @Override
@@ -366,5 +371,12 @@ public final class RevilsPvP extends JavaPlugin {
 
     public static RevilsPvP getInstance() {
         return instance;
+    }
+
+    public String getRemoteServerName() {
+        if (getConfig().contains("ServerName")) {
+            return getConfig().getString("ServerName");
+        }
+        return "micet"; // Default to 'micet' as per velocity.toml
     }
 }
