@@ -5,7 +5,9 @@ import eu.revils.revilspvp.follow.FollowHandler;
 import eu.revils.revilspvp.lobby.LobbyHandler;
 import eu.revils.revilspvp.party.Party;
 import eu.revils.revilspvp.party.PartyHandler;
+import eu.revils.revilspvp.match.Match;
 import eu.revils.revilspvp.match.MatchHandler;
+import eu.revils.revilspvp.match.MatchState;
 import eu.revils.revilspvp.queue.QueueHandler;
 import eu.revils.revilspvp.setting.Setting;
 import eu.revils.revilspvp.setting.SettingHandler;
@@ -62,12 +64,14 @@ public final class RevilsPvPValidation {
             return false;
         }
 
-        if (!isInLobby(sender)) {
+        // Allow sending duel from lobby OR from an ending match
+        if (!isInLobby(sender) && !isInEndingMatch(sender)) {
             sender.sendMessage(CANNOT_DO_THIS_WHILE_NOT_IN_LOBBY);
             return false;
         }
 
-        if (!isInLobby(target)) {
+        // Allow target to be in lobby OR in an ending match
+        if (!isInLobby(target) && !isInEndingMatch(target)) {
             sender.sendMessage(TARGET_PLAYER_NOT_IN_LOBBY);
             return false;
         }
@@ -97,12 +101,14 @@ public final class RevilsPvPValidation {
             return false;
         }
 
-        if (!isInLobby(sender)) {
+        // Allow accepting duel from lobby OR from an ending match
+        if (!isInLobby(sender) && !isInEndingMatch(sender)) {
             sender.sendMessage(CANNOT_DO_THIS_WHILE_NOT_IN_LOBBY);
             return false;
         }
 
-        if (!isInLobby(duelSentBy)) {
+        // Allow duelSentBy to be in lobby OR in an ending match
+        if (!isInLobby(duelSentBy) && !isInEndingMatch(duelSentBy)) {
             sender.sendMessage(TARGET_PLAYER_NOT_IN_LOBBY);
             return false;
         }
@@ -300,7 +306,8 @@ public final class RevilsPvPValidation {
             return false;
         }
 
-        if (!isInLobby(player)) {
+        // Allow joining queue from lobby OR from an ending match
+        if (!isInLobby(player) && !isInEndingMatch(player)) {
             player.sendMessage(CANNOT_DO_THIS_WHILE_NOT_IN_LOBBY);
             return false;
         }
@@ -411,6 +418,16 @@ public final class RevilsPvPValidation {
 
     private boolean isInSilentMode(Player player) {
         return player.hasMetadata("ModMode");
+    }
+
+    /**
+     * Checks if the player is in a match that is in ENDING state.
+     * This allows rematch functionality during the match end phase.
+     */
+    private static boolean isInEndingMatch(Player player) {
+        MatchHandler matchHandler = RevilsPvP.getInstance().getMatchHandler();
+        Match match = matchHandler.getMatchPlayingOrSpectating(player);
+        return match != null && match.getState() == MatchState.ENDING;
     }
 
 }

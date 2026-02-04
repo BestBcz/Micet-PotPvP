@@ -63,9 +63,9 @@ public final class LobbyHandler {
         PatchedPlayerUtils.resetInventory(player, GameMode.SURVIVAL, true);
         InventoryUtils.resetInventoryDelayed(player);
 
-        if (eu.revils.revilspvp.Micet.listener.MatchRequeueListener.hasRequeueData(player.getUniqueId())) {
-            player.getInventory().setItem(3, eu.revils.revilspvp.queue.QueueItems.REQUEUE_ITEM);
-        }
+        // Removed manual Requeue item setting as it conflicts with LobbyUtils (which puts it in slot 2)
+        // and overrides Rematch items (which are in slot 3). 
+        // InventoryUtils.resetInventoryDelayed(player) will handle rendering Lobby items correctly.
 
         player.setGameMode(GameMode.SURVIVAL);
         PatchedPlayerUtils.setKnockbackProfile(player, null);
