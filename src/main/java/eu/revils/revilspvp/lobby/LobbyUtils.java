@@ -126,7 +126,7 @@ public final class LobbyUtils {
                         inventory.setItem(3, RematchItems.ACCEPT_REMATCH_ITEM);
                     } else {
                         // if no one has sent an invite
-                        inventory.setItem(3, RematchItems.REQUEST_REMATCH_ITEM);
+                        inventory.setItem(3, RematchItems.REQUEST_REMATCH_ITEM); //TODO:ACCEPT ITEM DISAPPEAR
                     }
                 }
             }
