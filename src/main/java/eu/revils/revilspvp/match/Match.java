@@ -310,8 +310,8 @@ public final class Match {
             for (MatchTeam matchTeam : this.getTeams()) {
                 for (UUID playerUuid : matchTeam.getAllMembers()) {
                     allPlayers.add(playerUuid);
-                    if (!matchTeam.isAlive(playerUuid))
-                        continue;
+                    // if (!matchTeam.isAlive(playerUuid))
+                    // continue;
                     Player player = Bukkit.getPlayer(playerUuid);
 
                     postMatchPlayers.computeIfAbsent(playerUuid,
@@ -350,8 +350,19 @@ public final class Match {
                                 rematchSlot = 3; // move rematch to 4th slot
                             }
 
-                            player.getInventory().setItem(requeueSlot,
-                                    eu.revils.revilspvp.queue.QueueItems.REQUEUE_ITEM);
+                            if (eu.revils.revilspvp.Micet.listener.MatchRequeueListener
+                                    .hasRequeueData(player.getUniqueId())) {
+                                player.getInventory().setItem(requeueSlot,
+                                        eu.revils.revilspvp.queue.QueueItems.REQUEUE_ITEM);
+                            } else {
+                                // Assuming LobbyItems.MANAGE_ITEM is intended for a lobby context,
+                                // and not directly applicable here.
+                                // If a default item is needed when no requeue data, it should be specified.
+                                // For now, keeping the original behavior if no specific alternative is
+                                // provided.
+                                player.getInventory().setItem(requeueSlot,
+                                        eu.revils.revilspvp.queue.QueueItems.REQUEUE_ITEM);
+                            }
                             player.getInventory().setItem(rematchSlot,
                                     eu.revils.revilspvp.rematch.RematchItems.REQUEST_REMATCH_ITEM);
                             player.updateInventory();

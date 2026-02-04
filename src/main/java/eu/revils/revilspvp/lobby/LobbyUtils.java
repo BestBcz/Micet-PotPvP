@@ -30,8 +30,10 @@ public final class LobbyUtils {
     public static void resetInventory(Player player) {
         // prevents players with the kit editor from having their
         // inventory updated (kit items go into their inventory)
-        // also, admins in GM don't get invs updated (to prevent annoying those editing kits)
-        if (Menu.getCurrentlyOpenedMenus().get(player.getName()) instanceof EditKitMenu || player.getGameMode() == GameMode.CREATIVE) {
+        // also, admins in GM don't get invs updated (to prevent annoying those editing
+        // kits)
+        if (Menu.getCurrentlyOpenedMenus().get(player.getName()) instanceof EditKitMenu
+                || player.getGameMode() == GameMode.CREATIVE) {
             return;
         }
 
@@ -70,8 +72,7 @@ public final class LobbyUtils {
                 } else {
                     inventory.setItem(2, QueueItems.LEAVE_PARTY_RANKED_QUEUE_ITEM);
                 }
-            }
-            else if (partySize >= 2 && !queueHandler.isQueued(party)) {
+            } else if (partySize >= 2 && !queueHandler.isQueued(party)) {
                 inventory.setItem(1, PartyItems.START_TEAM_SPLIT_ITEM);
                 inventory.setItem(2, PartyItems.START_FFA_ITEM);
                 inventory.setItem(3, PartyItems.ASSIGN_CLASSES);
@@ -119,13 +120,13 @@ public final class LobbyUtils {
                 if (target != null) {
                     if (duelHandler.findInvite(player, target) != null) {
                         // if we've sent an invite to them
-                        inventory.setItem(2, RematchItems.SENT_REMATCH_ITEM);
+                        inventory.setItem(3, RematchItems.SENT_REMATCH_ITEM);
                     } else if (duelHandler.findInvite(target, player) != null) {
                         // if they've sent us an invite
-                        inventory.setItem(2, RematchItems.ACCEPT_REMATCH_ITEM);
+                        inventory.setItem(3, RematchItems.ACCEPT_REMATCH_ITEM);
                     } else {
                         // if no one has sent an invite
-                        inventory.setItem(2, RematchItems.REQUEST_REMATCH_ITEM);
+                        inventory.setItem(3, RematchItems.REQUEST_REMATCH_ITEM);
                     }
                 }
             }
@@ -137,19 +138,23 @@ public final class LobbyUtils {
             } else {
                 inventory.setItem(0, QueueItems.JOIN_SOLO_UNRANKED_QUEUE_ITEM);
                 inventory.setItem(1, QueueItems.JOIN_SOLO_RANKED_QUEUE_ITEM);
-                inventory.setItem(4, LobbyItems.MANAGE_ITEM);
-                //inventory.setItem(6, LobbyItems.PLAYER_STATISTICS);
-                //inventory.setItem(9, LobbyItems.PLAYER_SETTINGS);
-                //inventory.setItem(8, KitItems.OPEN_EDITOR_ITEM);
+                if (eu.revils.revilspvp.Micet.listener.MatchRequeueListener.hasRequeueData(player.getUniqueId())) {
+                    inventory.setItem(2, QueueItems.REQUEUE_ITEM);
+                } else {
+                    inventory.setItem(4, LobbyItems.MANAGE_ITEM);
+                }
+                // inventory.setItem(6, LobbyItems.PLAYER_STATISTICS);
+                // inventory.setItem(9, LobbyItems.PLAYER_SETTINGS);
+                // inventory.setItem(8, KitItems.OPEN_EDITOR_ITEM);
                 inventory.setItem(7, LobbyItems.MICET_MENU);
                 inventory.setItem(8, LobbyItems.MICET_SETTINGS);
 
                 ItemStack eventItem = EventItems.getEventItem();
 
-                    if (eventItem != null) {
-                        inventory.setItem(6, eventItem);
-                    }
+                if (eventItem != null) {
+                    inventory.setItem(6, eventItem);
                 }
             }
         }
     }
+}
