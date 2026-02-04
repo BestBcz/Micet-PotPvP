@@ -8,40 +8,91 @@ import eu.revils.revilspvp.match.MatchState;
 import eu.revils.revilspvp.match.MatchTeam;
 import eu.revils.revilspvp.queue.QueueHandler;
 import eu.revils.revilspvp.queue.QueueItems;
+import eu.revils.revilspvp.util.InventoryUtils;
 import eu.revils.revilspvp.util.ItemListener;
+import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import eu.revils.revilspvp.kittype.KitType;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 
+import java.time.Instant;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class MatchRequeueListener extends ItemListener {
 
+    private static final int REQUEUE_TIMEOUT_SECONDS = 30;
     private static final Map<UUID, RequeueData> requeueDataMap = new ConcurrentHashMap<>();
+    private static boolean cleanupTaskStarted = false;
 
     public MatchRequeueListener() {
         addHandler(QueueItems.REQUEUE_ITEM, this::handleRequeue);
+        
+        // Start the cleanup task only once
+        startCleanupTask();
+    }
+    
+    private static synchronized void startCleanupTask() {
+        if (cleanupTaskStarted) {
+            return;
+        }
+        cleanupTaskStarted = true;
+        
+        // Remove expired requeue entries
+        Bukkit.getScheduler().runTaskTimer(RevilsPvP.getInstance(), () -> {
+            Iterator<Map.Entry<UUID, RequeueData>> iterator = requeueDataMap.entrySet().iterator();
+
+            while (iterator.hasNext()) {
+                Map.Entry<UUID, RequeueData> entry = iterator.next();
+                RequeueData requeueData = entry.getValue();
+
+                if (requeueData.isExpired()) {
+                    Player player = Bukkit.getPlayer(entry.getKey());
+
+                    if (player != null && player.isOnline()) {
+                        // Reset inventory to remove the expired requeue item
+                        InventoryUtils.resetInventoryDelayed(player);
+                    }
+
+                    iterator.remove();
+                }
+            }
+        }, 20L, 20L);
     }
 
     public static boolean hasRequeueData(UUID uuid) {
-        return requeueDataMap.containsKey(uuid);
+        RequeueData data = requeueDataMap.get(uuid);
+        return data != null && !data.isExpired();
     }
 
     public static void pushData(UUID uuid, KitType kitType, boolean ranked) {
-        requeueDataMap.put(uuid, new RequeueData(kitType, ranked));
+        requeueDataMap.put(uuid, new RequeueData(kitType, ranked, REQUEUE_TIMEOUT_SECONDS));
+    }
+    
+    public static void removeData(UUID uuid) {
+        requeueDataMap.remove(uuid);
     }
 
     @Getter
-    @RequiredArgsConstructor
     public static class RequeueData {
         private final KitType kitType;
         private final boolean ranked;
+        private final Instant expiresAt;
+        
+        public RequeueData(KitType kitType, boolean ranked, int durationSeconds) {
+            this.kitType = kitType;
+            this.ranked = ranked;
+            this.expiresAt = Instant.now().plusSeconds(durationSeconds);
+        }
+        
+        public boolean isExpired() {
+            return Instant.now().isAfter(expiresAt);
+        }
     }
 
     private void handleRequeue(Player player) {
@@ -61,8 +112,8 @@ public class MatchRequeueListener extends ItemListener {
         }
 
         // Logic for requeueing
-        MatchTeam team = match.getTeam(player.getUniqueId());
-        if (team == null) { // Spectator
+        MatchTeam team = match.getPreviousTeam(player.getUniqueId());
+        if (team == null) { // Pure spectator (not a player who died)
             if (attemptRequeueFromLobby(player))
                 return;
             return;
