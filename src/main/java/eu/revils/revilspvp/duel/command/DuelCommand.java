@@ -86,9 +86,9 @@ public final class DuelCommand {
         }
     }
 
-    public static void duel(Player sender, Player target, KitType kitType) {
+    public static boolean duel(Player sender, Player target, KitType kitType) {
         if (!RevilsPvPValidation.canSendDuel(sender, target)) {
-            return;
+            return false;
         }
 
         DuelHandler duelHandler = RevilsPvP.getInstance().getDuelHandler();
@@ -98,7 +98,7 @@ public final class DuelCommand {
         // accept it to make their life a bit easier.
         if (autoAcceptInvite != null && autoAcceptInvite.getKitType() == kitType) {
             AcceptCommand.accept(sender, target);
-            return;
+            return true;
         }
 
         DuelInvite alreadySentInvite = duelHandler.findInvite(sender, target);
@@ -106,7 +106,7 @@ public final class DuelCommand {
         if (alreadySentInvite != null) {
             if (alreadySentInvite.getKitType() == kitType) {
                 sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("duel.already-invited"));
-                return;
+                return false;
             } else {
                 // if an invite was already sent (with a different kit type)
                 // just delete it (so /accept will accept the 'latest' invite)
@@ -121,6 +121,7 @@ public final class DuelCommand {
 
         sender.sendMessage(RevilsPvP.getInstance().getMessageConfig().get("duel.sent-invite"));
         duelHandler.insertInvite(new PlayerDuelInvite(sender, target, kitType));
+        return true;
     }
 
     public static void duel(Player sender, Party senderParty, Party targetParty, KitType kitType) {

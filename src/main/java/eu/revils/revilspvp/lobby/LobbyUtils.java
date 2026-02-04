@@ -138,6 +138,7 @@ public final class LobbyUtils {
             } else {
                 inventory.setItem(0, QueueItems.JOIN_SOLO_UNRANKED_QUEUE_ITEM);
                 inventory.setItem(1, QueueItems.JOIN_SOLO_RANKED_QUEUE_ITEM);
+                inventory.setItem(4, LobbyItems.MANAGE_ITEM);
                 if (eu.revils.revilspvp.Micet.listener.MatchRequeueListener.hasRequeueData(player.getUniqueId())) {
                     inventory.setItem(2, QueueItems.REQUEUE_ITEM);
                 } else {

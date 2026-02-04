@@ -28,28 +28,25 @@ public final class RematchItemListener extends ItemListener {
                     return;
                 }
 
-                DuelCommand.duel(player, target, rematchData.getKitType());
-
-                // Create a helper to swap the item
-                // We assume the item is in their hand or in the standard slot
-                // But for safety, we scan or just set the clicked item?
-                // The item they clicked is 'item' (passed to handler but masked by lambda arg
-                // 'player').
-                // Actually ItemListener passes 'player'.
+                // Try to send the duel request - only update items if successful
+                boolean success = DuelCommand.duel(player, target, rematchData.getKitType());
+                
+                if (!success) {
+                    // Duel request failed validation, don't update items
+                    return;
+                }
 
                 // Update Sender (Player A) -> SENT_REMATCH
-                int senderSlot = player.getInventory().getHeldItemSlot();
-                // Alternatively verify they are holding it, but handler triggers on interact
-                // with item.
                 // Assuming they are holding it:
                 if (player.getItemInHand().isSimilar(RematchItems.REQUEST_REMATCH_ITEM)) {
-                    player.setItemInHand(RematchItems.SENT_REMATCH_ITEM);
+                    player.setItemInHand(RematchItems.SENT_REMATCH_ITEM.clone());
                 } else {
                     // Check specific slots just in case
                     for (int i = 0; i < 9; i++) {
                         ItemStack s = player.getInventory().getItem(i);
                         if (s != null && s.isSimilar(RematchItems.REQUEST_REMATCH_ITEM)) {
-                            player.getInventory().setItem(i, RematchItems.SENT_REMATCH_ITEM);
+                            player.getInventory().setItem(i, RematchItems.SENT_REMATCH_ITEM.clone());
+                            break;
                         }
                     }
                 }
@@ -61,8 +58,9 @@ public final class RematchItemListener extends ItemListener {
                 for (int i = 0; i < 9; i++) {
                     ItemStack s = target.getInventory().getItem(i);
                     if (s != null && s.isSimilar(RematchItems.REQUEST_REMATCH_ITEM)) {
-                        target.getInventory().setItem(i, RematchItems.ACCEPT_REMATCH_ITEM);
+                        target.getInventory().setItem(i, RematchItems.ACCEPT_REMATCH_ITEM.clone());
                         converted = true;
+                        break;
                     }
                 }
                 if (converted) {
