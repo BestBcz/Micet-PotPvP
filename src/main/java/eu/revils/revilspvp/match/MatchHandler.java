@@ -75,8 +75,18 @@ public final class MatchHandler {
                     anyOps = true;
                 }
 
-                if (isPlayingOrSpectatingMatch(memberPlayer)) {
-                    throw new IllegalArgumentException(RevilsPvP.getInstance().getUuidCache().name(member) + " is already in a match!");
+                // Check if player is in a match
+                Match existingMatch = getMatchPlayingOrSpectating(memberPlayer);
+                if (existingMatch != null) {
+                    // Allow starting new match if the existing match is ending
+                    if (existingMatch.getState() == MatchState.ENDING || existingMatch.getState() == MatchState.TERMINATED) {
+                        // Remove player from the old match caches
+                        playingMatchCache.remove(member);
+                        spectatingMatchCache.remove(member);
+                        existingMatch.getSpectators().remove(member);
+                    } else {
+                        throw new IllegalArgumentException(RevilsPvP.getInstance().getUuidCache().name(member) + " is already in a match!");
+                    }
                 }
             }
         }

@@ -338,6 +338,11 @@ public final class Match {
                     // if (!matchTeam.isAlive(playerUuid))
                     // continue;
                     Player player = Bukkit.getPlayer(playerUuid);
+                    
+                    // Skip offline players
+                    if (player == null || !player.isOnline()) {
+                        continue;
+                    }
 
                     postMatchPlayers.computeIfAbsent(playerUuid,
                             v -> new PostMatchPlayer(player, kitType, kitType.getHealingMethod(),
@@ -357,45 +362,56 @@ public final class Match {
                             isRanked());
 
                     try {
-                        // Give Rematch and Requeue items
-                        if (kitType.isBuildingAllowed()) {
-                            // don't do this for build kits as we don't want to mess up their inventory
-                            // or hotbar if they're building
-                        } else if (allowRematches) { // allowRematches is false for Ranked
-                            // Slot 0 (1st slot): Requeue Item
-                            // Slot 2 (3rd slot): Rematch Item
-                            // If they are holding the Rematch Item slot, swap them.
+                        // Delay giving items by a few ticks to allow for respawn logic / inventory resets to complete
+                        // especially for dead players.
+                        new org.bukkit.scheduler.BukkitRunnable() {
+                            @Override
+                            public void run() {
+                                if (!player.isOnline()) return;
 
-                            int heldSlot = player.getInventory().getHeldItemSlot();
-                            int requeueSlot = heldSlot;
-                            int rematchSlot = 2;
-
-                            if (requeueSlot == rematchSlot) {
-                                requeueSlot = 2; // move requeue to 3rd slot
-                                rematchSlot = 3; // move rematch to 4th slot
+                                try {
+                                    // Give Rematch and Requeue items
+                                    // Clear inventory first for all modes to ensure clean state
+                                    // (especially important for dead players whose inventory might still have items)
+                                    player.getInventory().clear();
+                                    player.getInventory().setArmorContents(null);
+            
+                                    if (allowRematches) { // allowRematches is false for Ranked
+                                        // Slot 0 (1st slot): Requeue Item
+                                        // Slot 2 (3rd slot): Rematch Item
+                                        // If they are holding the Rematch Item slot, swap them.
+            
+                                        int heldSlot = player.getInventory().getHeldItemSlot();
+                                        int requeueSlot = heldSlot;
+                                        int rematchSlot = 2;
+            
+                                        if (requeueSlot == rematchSlot) {
+                                            requeueSlot = 2; // move requeue to 3rd slot
+                                            rematchSlot = 3; // move rematch to 4th slot
+                                        }
+            
+                                        if (eu.revils.revilspvp.Micet.listener.MatchRequeueListener
+                                                .hasRequeueData(player.getUniqueId())) {
+                                            player.getInventory().setItem(requeueSlot,
+                                                    eu.revils.revilspvp.queue.QueueItems.REQUEUE_ITEM.clone());
+                                        } else {
+                                            player.getInventory().setItem(requeueSlot,
+                                                    eu.revils.revilspvp.queue.QueueItems.REQUEUE_ITEM.clone());
+                                        }
+                                        player.getInventory().setItem(rematchSlot,
+                                                eu.revils.revilspvp.rematch.RematchItems.REQUEST_REMATCH_ITEM.clone());
+                                        player.updateInventory();
+                                    } else {
+                                        // For Ranked or others where Rematch isn't allowed, just give Requeue in hand
+                                        player.getInventory().setItemInHand(eu.revils.revilspvp.queue.QueueItems.REQUEUE_ITEM.clone());
+                                        player.updateInventory();
+                                    }
+                                } catch (Exception e) {
+                                    e.printStackTrace();
+                                }
                             }
+                        }.runTaskLater(RevilsPvP.getInstance(), 5L);
 
-                            if (eu.revils.revilspvp.Micet.listener.MatchRequeueListener
-                                    .hasRequeueData(player.getUniqueId())) {
-                                player.getInventory().setItem(requeueSlot,
-                                        eu.revils.revilspvp.queue.QueueItems.REQUEUE_ITEM);
-                            } else {
-                                // Assuming LobbyItems.MANAGE_ITEM is intended for a lobby context,
-                                // and not directly applicable here.
-                                // If a default item is needed when no requeue data, it should be specified.
-                                // For now, keeping the original behavior if no specific alternative is
-                                // provided.
-                                player.getInventory().setItem(requeueSlot,
-                                        eu.revils.revilspvp.queue.QueueItems.REQUEUE_ITEM);
-                            }
-                            player.getInventory().setItem(rematchSlot,
-                                    eu.revils.revilspvp.rematch.RematchItems.REQUEST_REMATCH_ITEM);
-                            player.updateInventory();
-                        } else {
-                            // For Ranked or others where Rematch isn't allowed, just give Requeue in hand
-                            player.getInventory().setItemInHand(eu.revils.revilspvp.queue.QueueItems.REQUEUE_ITEM);
-                            player.updateInventory();
-                        }
                     } catch (Exception e) {
                         e.printStackTrace();
                     }
@@ -481,24 +497,40 @@ public final class Match {
         getTeams().forEach(team -> {
             team.getAllMembers().forEach(player -> {
                 if (team.isAlive(player)) {
-                    playingCache.remove(player);
-                    spectateCache.remove(player);
-                    lobbyHandler.returnToLobby(Bukkit.getPlayer(player));
+                    // Only remove from cache if the match they are in is THIS match
+                    playingCache.remove(player, this);
+                    spectateCache.remove(player, this);
+                    
+                    Player onlinePlayer = Bukkit.getPlayer(player);
+                    // Only return to lobby if the player is not already in a new match
+                    if (onlinePlayer != null && !matchHandler.isPlayingOrSpectatingMatch(onlinePlayer)) {
+                        lobbyHandler.returnToLobby(onlinePlayer);
+                    }
                 }
             });
         });
 
         spectators.forEach(player -> {
-            if (Bukkit.getPlayer(player) != null) {
-                playingCache.remove(player);
-                spectateCache.remove(player);
-                lobbyHandler.returnToLobby(Bukkit.getPlayer(player));
+            Player onlinePlayer = Bukkit.getPlayer(player);
+            if (onlinePlayer != null) {
+                // Only remove from cache if the match they are in is THIS match
+                playingCache.remove(player, this);
+                spectateCache.remove(player, this);
+                
+                // Only return to lobby if the player is not already in a new match
+                if (!matchHandler.isPlayingOrSpectatingMatch(onlinePlayer)) {
+                    lobbyHandler.returnToLobby(onlinePlayer);
+                }
+            } else {
+                 // Clean up offline players too
+                 playingCache.remove(player, this);
+                 spectateCache.remove(player, this);
             }
         });
     }
 
     public Set<UUID> getSpectators() {
-        return ImmutableSet.copyOf(spectators);
+        return spectators;
     }
 
     public Map<UUID, PostMatchPlayer> getPostMatchPlayers() {
@@ -567,12 +599,23 @@ public final class Match {
         FrozenNametagHandler.reloadOthersFor(player);
 
         VisibilityUtils.updateVisibility(player);
-        PatchedPlayerUtils.resetInventory(player, GameMode.CREATIVE, true); // because we're about to reset their inv on
-                                                                            // a timer
-        InventoryUtils.resetInventoryDelayed(player);
+        
+        // Always reset player state (health, gamemode, etc) to ensure they 'respawn' properly
+        PatchedPlayerUtils.resetInventory(player, GameMode.CREATIVE, true);
+        
+        // Only skip the delayed inventory reset (which clears inventory) if ending
+        // This preserves the rematch/requeue items given in endMatch
+        if (state != MatchState.ENDING) {
+            InventoryUtils.resetInventoryDelayed(player);
+        }
+        
         player.setAllowFlight(true);
         player.setFlying(true); // called after PlayerUtils reset, make sure they don't fall out of the sky
-        ItemListener.addButtonCooldown(player, 1_500);
+        
+        // Only add cooldown if not in ENDING state - allows immediate use of rematch/requeue items
+        if (state != MatchState.ENDING) {
+            ItemListener.addButtonCooldown(player, 1_500);
+        }
 
         Bukkit.getPluginManager().callEvent(new MatchSpectatorJoinEvent(player, this));
     }
