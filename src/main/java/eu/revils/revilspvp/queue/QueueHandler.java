@@ -25,9 +25,9 @@ public final class QueueHandler {
 
     public static final int RANKED_WINDOW_GROWTH_PER_SECOND = 5;
 
-    private static final String JOIN_SOLO_MESSAGE = ChatColor.YELLOW + "You were added to " + ChatColor.AQUA + "%s %s" + ChatColor.YELLOW + " queue.";
+    private static final String JOIN_SOLO_MESSAGE = ChatColor.WHITE + "You were added to " + ChatColor.AQUA + "%s %s" + ChatColor.WHITE + " queue.";
     private static final String LEAVE_SOLO_MESSAGE = ChatColor.RED + "You were removed from the queue.";
-    private static final String JOIN_PARTY_MESSAGE = ChatColor.YELLOW + "Your party was added to " + ChatColor.AQUA + "%s %s" + ChatColor.YELLOW + " queue.";
+    private static final String JOIN_PARTY_MESSAGE = ChatColor.WHITE + "Your party was added to " + ChatColor.AQUA + "%s %s" + ChatColor.WHITE + " queue.";
     private static final String LEAVE_PARTY_MESSAGE = ChatColor.RED + "Your party was removed from queue.";
 
     // we never call .put outside of the constructor so no concurrency is needed
@@ -104,7 +104,7 @@ public final class QueueHandler {
         queue.addToQueue(entry);
         soloQueueCache.put(player.getUniqueId(), entry);
 
-        player.sendMessage(String.format(JOIN_SOLO_MESSAGE, ranked ? "Ranked" : "Unranked", kitType.getColoredDisplayName()));
+        player.sendMessage(String.format(JOIN_SOLO_MESSAGE, ranked ? "Ranked" : "Unranked", ChatColor.AQUA + kitType.getDisplayName()));
         InventoryUtils.resetInventoryDelayed(player);
         return true;
     }
@@ -122,7 +122,7 @@ public final class QueueHandler {
         soloQueueCache.remove(player.getUniqueId());
 
         if (!silent) {
-            player.sendMessage(String.format(LEAVE_SOLO_MESSAGE, queue.isRanked() ? "Ranked" : "Unranked", queue.getKitType().getColoredDisplayName()));
+            player.sendMessage(String.format(LEAVE_SOLO_MESSAGE, queue.isRanked() ? "Ranked" : "Unranked", ChatColor.AQUA + queue.getKitType().getDisplayName()));
         }
 
         InventoryUtils.resetInventoryDelayed(player);
@@ -140,7 +140,7 @@ public final class QueueHandler {
         queue.addToQueue(entry);
         partyQueueCache.put(party, entry);
 
-        party.message(String.format(JOIN_PARTY_MESSAGE, ranked ? "Ranked" : "Unranked", kitType.getColoredDisplayName()));
+        party.message(String.format(JOIN_PARTY_MESSAGE, ranked ? "Ranked" : "Unranked", ChatColor.AQUA + kitType.getDisplayName()));
         party.resetInventoriesDelayed();
         return true;
     }
@@ -158,7 +158,7 @@ public final class QueueHandler {
         partyQueueCache.remove(party);
 
         if (!silent) {
-            party.message(String.format(LEAVE_PARTY_MESSAGE, queue.isRanked() ? "Ranked" : "Unranked", queue.getKitType().getColoredDisplayName()));
+            party.message(String.format(LEAVE_PARTY_MESSAGE, queue.isRanked() ? "Ranked" : "Unranked", ChatColor.AQUA + queue.getKitType().getDisplayName()));
         }
 
         party.resetInventoriesDelayed();

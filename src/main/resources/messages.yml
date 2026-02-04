@@ -74,7 +74,7 @@ party:
     status-invite: '&cInvite-Only'
     status-password: '&cPassword Protected'
     password-hover: '&c[Hover to Show]'
-    leader-entry: ' &7▪ &beLeader&7: &f<leader>'
+    leader-entry: ' &7▪ &bLeader&7: &f<leader>'
     members-entry: ' &7▪ &bMembers &f(<count>): &f<members>'
   
   # Party Management

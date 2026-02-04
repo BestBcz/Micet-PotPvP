@@ -117,7 +117,7 @@ public final class MatchQueue {
                 teamBElo = " (" + eloHandler.getElo(teamB.getAliveMembers(), kitType) + " ELO)";
             }
 
-            String foundStart = ChatColor.YELLOW + "Match found against: " + ChatColor.AQUA;
+            String foundStart = ChatColor.WHITE + "Match found against: " + ChatColor.AQUA;
 
             teamA.messageAlive(foundStart + Joiner.on(", ").join(PatchedPlayerUtils.mapToNames(teamB.getAllMembers())) + teamBElo);
             teamB.messageAlive(foundStart + Joiner.on(", ").join(PatchedPlayerUtils.mapToNames(teamA.getAllMembers())) + teamAElo);
