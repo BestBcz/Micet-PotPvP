@@ -260,9 +260,12 @@ public final class RevilsPvP extends JavaPlugin {
         }
 
         this.getServer().getMessenger().registerOutgoingPluginChannel(this, "MineralBot");
-        
+
         // Register Bot Duel Listener
         getServer().getPluginManager().registerEvents(new eu.revils.revilspvp.Micet.botduel.BotDuelListener(), this);
+
+        // Start Bot Guide Task (sends data to proxy for blind bots)
+        new eu.revils.revilspvp.Micet.botduel.BotGuideTask().runTaskTimer(this, 1L, 1L);
     }
 
     @Override
