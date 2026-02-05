@@ -118,15 +118,22 @@ public final class LobbyUtils {
                 Player target = Bukkit.getPlayer(rematchData.getTarget());
 
                 if (target != null) {
-                    if (duelHandler.findInvite(player, target) != null) {
-                        // if we've sent an invite to them
+                    // 优先检查 RematchData 的状态标记（这些不会因为时序问题丢失）
+                    if (rematchData.isSentRequest()) {
+                        // 我方已发送重赛请求
+                        inventory.setItem(3, RematchItems.SENT_REMATCH_ITEM);
+                    } else if (rematchData.isReceivedRequest()) {
+                        // 我方已收到对方的重赛请求
+                        inventory.setItem(3, RematchItems.ACCEPT_REMATCH_ITEM);
+                    } else if (duelHandler.findInvite(player, target) != null) {
+                        // 回退检查：如果我们发出了邀请给他们
                         inventory.setItem(3, RematchItems.SENT_REMATCH_ITEM);
                     } else if (duelHandler.findInvite(target, player) != null) {
-                        // if they've sent us an invite
+                        // 回退检查：如果他们发出了邀请给我们
                         inventory.setItem(3, RematchItems.ACCEPT_REMATCH_ITEM);
                     } else {
-                        // if no one has sent an invite
-                        inventory.setItem(3, RematchItems.REQUEST_REMATCH_ITEM); //TODO:ACCEPT ITEM DISAPPEAR
+                        // 没有邀请
+                        inventory.setItem(3, RematchItems.REQUEST_REMATCH_ITEM);
                     }
                 }
             }

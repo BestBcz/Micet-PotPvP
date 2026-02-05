@@ -30,10 +30,17 @@ public final class RematchItemListener extends ItemListener {
 
                 // Try to send the duel request - only update items if successful
                 boolean success = DuelCommand.duel(player, target, rematchData.getKitType());
-                
+
                 if (!success) {
                     // Duel request failed validation, don't update items
                     return;
+                }
+
+                // 设置 RematchData 状态标记，确保物品栏刷新时状态不会丢失
+                rematchData.setSentRequest(true);
+                RematchData targetRematchData = rematchHandler.getRematchData(target);
+                if (targetRematchData != null) {
+                    targetRematchData.setReceivedRequest(true);
                 }
 
                 // Update Sender (Player A) -> SENT_REMATCH
