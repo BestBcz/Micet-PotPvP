@@ -31,6 +31,13 @@ public class BotGuideTask extends BukkitRunnable {
                 continue;
             }
 
+            // Ensure bot is still part of a playing match
+            if (match.getState() != eu.revils.revilspvp.match.MatchState.IN_PROGRESS) {
+                // If match ended, we shouldn't send updates. Handler usually cleans up, but
+                // just in case.
+                continue;
+            }
+
             Player bot = Bukkit.getPlayer(botUuid);
             Player target = Bukkit.getPlayer(targetUuid);
 
@@ -39,10 +46,7 @@ public class BotGuideTask extends BukkitRunnable {
                 continue;
             }
 
-            // Only send if match is in progress (you might want to send during countdown
-            // too, but aiming is most important during fight)
-            // if (match.getState() != MatchState.PLAYING) continue; // Optional check
-
+            // Only send if match is in progress
             sendGuideData(bot, target);
         }
     }
@@ -52,8 +56,10 @@ public class BotGuideTask extends BukkitRunnable {
         out.writeUTF("BotGuide");
 
         // Identifiers
-        out.writeUTF(bot.getUniqueId().toString());
-        out.writeUTF(target.getUniqueId().toString());
+        out.writeLong(bot.getUniqueId().getMostSignificantBits());
+        out.writeLong(bot.getUniqueId().getLeastSignificantBits());
+        out.writeLong(target.getUniqueId().getMostSignificantBits());
+        out.writeLong(target.getUniqueId().getLeastSignificantBits());
 
         // Bot Data
         Location botLoc = bot.getLocation();
