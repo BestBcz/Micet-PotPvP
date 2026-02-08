@@ -173,9 +173,9 @@ public class BotDuelHandler {
         }
 
         if (profile == null)
-            return;
+           return;
 
-        ByteArrayDataOutput out = ByteStreams.newDataOutput();
+    ByteArrayDataOutput out = ByteStreams.newDataOutput();
         out.writeUTF("BotKnockback");
         out.writeUTF(profile.getName());
         out.writeDouble(profile.getFriction());
