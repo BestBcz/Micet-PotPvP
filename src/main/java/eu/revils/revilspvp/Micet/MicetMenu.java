@@ -37,24 +37,13 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
                         "&3&m⇒⇒&8&m-------------&3&m⇐⇐"),
                 null));
 
-        buttons.put(20, new MicetButton(Material.APPLE, (byte) 0,
-                "&bUHC MEETUP",
+        buttons.put(20, new MicetButton(Material.GRASS, (byte) 0,
+                "&bEvent &f- &b举办赛事",
                 Arrays.asList(
                         "&3&m⇒⇒&8&m-------------&3&m⇐⇐",
-                        " &f未完成.",
+                        " &f制作中.",
                         "&3&m⇒⇒&8&m-------------&3&m⇐⇐"),
                 Collections.singletonList("[close]")));
-
-        buttons.put(21, new MicetButton(Material.GOLDEN_APPLE, (byte) 1,
-                "&bUHC &f- &b极限生存",
-                Arrays.asList(
-                        "&3&m⇒⇒&8&m-------------&3&m⇐⇐",
-                        " &f这是一种真正的极限玩法",
-                        " &f不推荐新手玩家游玩!",
-                        "",
-                        "&7➢ &f游戏人数&7: &b0", // Placeholder
-                        "&3&m⇒⇒&8&m-------------&3&m⇐⇐"),
-                Collections.singletonList("[connect] UHC")));
 
         buttons.put(22, new MicetButton(Material.LAVA_BUCKET, (byte) 0,
                 "&bArenaPVP &f- &b竞技场",
@@ -65,48 +54,17 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
                         "",
                         "&7➢ &f在线&7: &b0",
                         "&3&m⇒⇒&8&m------------------&3&m⇐⇐"),
-                Collections.singletonList("[connect] ArenaPVP")));
+                Collections.singletonList("[connect] micet")));
 
-        buttons.put(23, new MicetButton(Material.DIAMOND_SWORD, (byte) 0,
-                "&bFFA &f- &b混战",
+        buttons.put(24, new MicetButton(Material.GOLD_SWORD, (byte) 0,
+                "&bBotDuel &f- &b人机对决",
                 Arrays.asList(
                         "&3&m⇒⇒&8&m-------------&3&m⇐⇐",
-                        " &f未完成.",
-                        "&3&m⇒⇒&8&m-------------&3&m⇐⇐"),
-                Collections.singletonList("[close]")));
-
-        buttons.put(24, new MicetButton(Material.BED, (byte) 0,
-                "&bBedwars &f- &b起床战争",
-                Arrays.asList(
-                        "&3&m⇒⇒&8&m-------------&3&m⇐⇐",
-                        " &f类似于德国起床战争",
-                        " &f不是氪金起床!",
+                        " &fBeta测试版",
+                        " &f基于内置mc客户端，提供最真实的对战",
                         "",
-                        "&7➢ &f在线&7: &b0",
                         "&3&m⇒⇒&8&m-------------&3&m⇐⇐"),
-                Collections.singletonList("[connect] Bedwars")));
-
-        buttons.put(29, new MicetButton(Material.POTION, (byte) 16421,
-                "&bHCF &f- &b派系战争",
-                Arrays.asList(
-                        "&3&m⇒⇒&8&m-------------&3&m⇐⇐",
-                        " &f通过创建自己的派系",
-                        " &f与别的派系对决!",
-                        "",
-                        "&7➢ &c即将内测",
-                        "&3&m⇒⇒&8&m-------------&3&m⇐⇐"),
-                Collections.singletonList("[close]")));
-
-        buttons.put(30, new MicetButton(Material.BLAZE_POWDER, (byte) 0,
-                "&bTeamDeathMatch &f- &b团队死斗",
-                Arrays.asList(
-                        "&3&m⇒⇒&8&m-------------&3&m⇐⇐",
-                        " &f玩家分成两个队伍",
-                        " &f然后进行团队死斗!",
-                        "",
-                        "&7➢ &c即将内测",
-                        "&3&m⇒⇒&8&m-------------&3&m⇐⇐"),
-                Collections.singletonList("[close]")));
+                Collections.singletonList("botduel")));
 
         buttons.put(48, new MicetButton(Material.NETHER_STAR, (byte) 0,
                 "&bMicet &f- &b玩家交流&联系方式",
@@ -137,6 +95,8 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
                 Arrays.asList(
                         "&3&m⇒⇒&8&m-------------------&3&m⇐⇐",
                         "",
+                        "&3» &bMicet &7- &bREv2",
+                        "    &8• &fBestBcz",
                         "&3» &bOwner &7- &b服主",
                         "    &8• &fCeydo",
                         "    &8• &fBiliBili_Xiaoka",
