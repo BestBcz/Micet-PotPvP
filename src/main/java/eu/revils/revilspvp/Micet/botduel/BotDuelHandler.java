@@ -7,17 +7,11 @@ import eu.revils.revilspvp.match.Match;
 import eu.revils.revilspvp.match.MatchHandler;
 import eu.revils.revilspvp.match.MatchTeam;
 import lombok.Getter;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-
-import net.hylist.profile.KnockbackProfile;
-import org.spigotmc.SpigotConfig;
-import com.google.common.io.ByteArrayDataOutput;
-import com.google.common.io.ByteStreams;
 
 /**
  * Handles pending bot duel requests and tracks active bot duels.
@@ -118,7 +112,6 @@ public class BotDuelHandler {
             if (match != null) {
                 activeBotMatches.put(bot.getUniqueId(), match);
                 botTargets.put(bot.getUniqueId(), player.getUniqueId());
-                sendKnockbackProfile(bot, kitType.getKnockbackProfile());
                 return true;
             } else {
                 player.sendMessage("§cFailed to start bot duel. No arenas available.");
@@ -157,35 +150,5 @@ public class BotDuelHandler {
      */
     public Iterable<UUID> getActiveBots() {
         return activeBotMatches.keySet();
-    }
-
-    /**
-     * Sends the knockback profile to the bot via plugin message.
-     */
-    private void sendKnockbackProfile(Player bot, String profileName) {
-        KnockbackProfile profile = null;
-        if (profileName != null && !profileName.isEmpty()) {
-            profile = SpigotConfig.knockbackManager.getProfileByName(profileName);
-        }
-
-        if (profile == null) {
-            profile = SpigotConfig.knockbackManager.getGlobalProfile();
-        }
-
-        if (profile == null)
-           return;
-
-    ByteArrayDataOutput out = ByteStreams.newDataOutput();
-        out.writeUTF("BotKnockback");
-        out.writeUTF(profile.getName());
-        out.writeDouble(profile.getFriction());
-        out.writeDouble(profile.getHorizontal());
-        out.writeDouble(profile.getVertical());
-        out.writeDouble(profile.getVerticalLimit());
-        out.writeDouble(profile.getExtraHorizontal());
-        out.writeDouble(profile.getExtraVertical());
-        out.writeDouble(profile.getRecoilMultiplier());
-
-        bot.sendPluginMessage(RevilsPvP.getInstance(), "MineralBot", out.toByteArray());
     }
 }
