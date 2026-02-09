@@ -46,10 +46,9 @@ public final class ArenaSchematic {
     @Getter @Setter private boolean supportsRanked = false;
 
     /**
-     * If this schematic can be only be used for archer matches
-     * Some schematics are built for specifically archer fights
+     * If this schematic can be only be used for CaveUHC matches.
      */
-    @Getter @Setter private boolean archerOnly = false;
+    @Getter @Setter private boolean caveUHCOnly = false;
 
     /**
      * If this schematic can be only be used for archer matches

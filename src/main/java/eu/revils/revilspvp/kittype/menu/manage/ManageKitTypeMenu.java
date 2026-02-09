@@ -56,7 +56,8 @@ public class ManageKitTypeMenu extends Menu {
         buttons.put(getSlot(0, 5), new BooleanTraitButton<>(type, "Hardcore Healing", KitType::setHardcoreHealing, KitType::isHardcoreHealing, KitType::saveAsync));
         buttons.put(getSlot(0, 6), new BooleanTraitButton<>(type, "Pearl Damage", KitType::setPearlDamage, KitType::isPearlDamage, KitType::saveAsync));
         buttons.put(getSlot(0, 7), new BooleanTraitButton<>(type, "Supports Ranked", KitType::setSupportsRanked, KitType::isSupportsRanked, KitType::saveAsync));
-        buttons.put(getSlot(0, 8), new Button() {
+        buttons.put(getSlot(0, 8), new BooleanTraitButton<>(type, "No Hunger", KitType::setNoHunger, KitType::isNoHunger, KitType::saveAsync));
+        buttons.put(getSlot(1, 8), new Button() {
 
             @Override
             public String getName(Player player) {

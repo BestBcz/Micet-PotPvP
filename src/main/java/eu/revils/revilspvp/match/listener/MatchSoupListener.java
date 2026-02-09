@@ -49,7 +49,7 @@ public final class MatchSoupListener implements Listener {
         MatchHandler matchHandler = RevilsPvP.getInstance().getMatchHandler();
         Match match = matchHandler.getMatchPlaying((Player) event.getEntity());
 
-        if (match != null && match.getKitType().getHealingMethod() == HealingMethod.SOUP) {
+        if (match != null && (match.getKitType().getHealingMethod() == HealingMethod.SOUP || match.getKitType().isNoHunger())) {
             event.setFoodLevel(20);
         }
     }

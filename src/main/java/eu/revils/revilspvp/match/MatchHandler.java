@@ -104,13 +104,13 @@ public final class MatchHandler {
                 .mapToInt(t -> t.getAllMembers().size())
                 .sum();
 
-        // the archer only logic here was often a source of confusion while
+        // the CaveUHC-only logic here was often a source of confusion while
         // this code was being written. below is a table of the desired
         // results / if a match can run in a given arena
         //
-        //              Arena is archer only    Arena is not archer only
-        //  Is Archer           Yes                         Yes
-        // Not Archer           No                          Yes
+        //              Arena is CaveUHC only    Arena is not CaveUHC only
+        //  Is CaveUHC           Yes                           Yes
+        // Not CaveUHC           No                            Yes
         //
         // the left side of the or statement covers the top row, and the
         // right side covers the right side
@@ -121,7 +121,7 @@ public final class MatchHandler {
                         matchSize <= schematic.getMaxPlayerCount() &&
                         matchSize >= schematic.getMinPlayerCount() &&
                         (!ranked || schematic.isSupportsRanked()) &&
-                        (kitType.getId().equals("ARCHER") || !schematic.isArcherOnly())
+                        (kitType.getId().equals("CAVEUHC") || !schematic.isCaveUHCOnly())
         );
 
         if (kitType.equals(KitType.teamFight)) {
@@ -150,14 +150,14 @@ public final class MatchHandler {
     public static boolean canUseSchematic(KitType kitType, ArenaSchematic schematic) {
         String kitId = kitType.getId();
 
-        if (kitId.equals("ARCHER")) return schematic.isArcherOnly();
+        if (kitId.equals("CAVEUHC")) return schematic.isCaveUHCOnly();
         if (kitId.equals("BUILDUHC")) return schematic.isBuildUHCOnly();
         if (kitId.equals("SPLEEF")) return schematic.isSpleefOnly();
         if (kitId.equals("SUMO")) return schematic.isSumoOnly();
         if (kitId.equals("HCF")) return schematic.isHCFOnly();
         if (kitType.equals(KitType.teamFight)) return schematic.isTeamFightsOnly();
 
-        if (schematic.isArcherOnly()) return kitId.equals("ARCHER");
+        if (schematic.isCaveUHCOnly()) return kitId.equals("CAVEUHC");
         if (schematic.isBuildUHCOnly()) return kitId.equals("BUILDUHC");
         if (schematic.isSpleefOnly()) return kitId.equals("SPLEEF");
         if (schematic.isSumoOnly()) return kitId.equals("SUMO");

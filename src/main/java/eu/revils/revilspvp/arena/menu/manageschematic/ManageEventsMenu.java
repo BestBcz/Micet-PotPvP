@@ -62,7 +62,7 @@ public final class ManageEventsMenu extends Menu {
                 @Override
                 public void clicked(Player player, int slot, ClickType clickType, InventoryView view) {
                     if (schematic.getEvent() != event) {
-                        schematic.setArcherOnly(false);
+                        schematic.setCaveUHCOnly(false);
                         schematic.setBuildUHCOnly(false);
                         schematic.setHCFOnly(false);
                         schematic.setSpleefOnly(false);

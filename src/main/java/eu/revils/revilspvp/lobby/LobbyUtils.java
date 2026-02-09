@@ -117,29 +117,21 @@ public final class LobbyUtils {
             if (rematchData != null) {
                 Player target = Bukkit.getPlayer(rematchData.getTarget());
 
-                if (target != null) {
-                    // 优先检查 RematchData 的状态标记（这些不会因为时序问题丢失）
-                    if (rematchData.isSentRequest()) {
-                        // 我方已发送重赛请求
-                        inventory.setItem(3, RematchItems.SENT_REMATCH_ITEM);
-                    } else if (rematchData.isReceivedRequest()) {
-                        // 我方已收到对方的重赛请求
-                        inventory.setItem(3, RematchItems.ACCEPT_REMATCH_ITEM);
-                    } else if (duelHandler.findInvite(player, target) != null) {
-                        // 回退检查：如果我们发出了邀请给他们
-                        inventory.setItem(3, RematchItems.SENT_REMATCH_ITEM);
-                    } else if (duelHandler.findInvite(target, player) != null) {
-                        // 回退检查：如果他们发出了邀请给我们
-                        inventory.setItem(3, RematchItems.ACCEPT_REMATCH_ITEM);
-                    } else {
-                        // 没有邀请
-                        inventory.setItem(3, RematchItems.REQUEST_REMATCH_ITEM);
-                    }
+                if (rematchData.isSentRequest()) {
+                    inventory.setItem(3, RematchItems.SENT_REMATCH_ITEM);
+                } else if (rematchData.isReceivedRequest()) {
+                    inventory.setItem(3, RematchItems.ACCEPT_REMATCH_ITEM);
+                } else if (target != null && duelHandler.findInvite(player, target) != null) {
+                    inventory.setItem(3, RematchItems.SENT_REMATCH_ITEM);
+                } else if (target != null && duelHandler.findInvite(target, player) != null) {
+                    inventory.setItem(3, RematchItems.ACCEPT_REMATCH_ITEM);
+                } else {
+                    inventory.setItem(3, RematchItems.REQUEST_REMATCH_ITEM);
                 }
             }
 
             if (queueHandler.isQueuedRanked(player.getUniqueId())) {
-                inventory.setItem(4, QueueItems.LEAVE_SOLO_UNRANKED_QUEUE_ITEM);
+                inventory.setItem(4, QueueItems.LEAVE_SOLO_RANKED_QUEUE_ITEM);
             } else if (queueHandler.isQueuedUnranked(player.getUniqueId())) {
                 inventory.setItem(4, QueueItems.LEAVE_SOLO_UNRANKED_QUEUE_ITEM);
             } else {
