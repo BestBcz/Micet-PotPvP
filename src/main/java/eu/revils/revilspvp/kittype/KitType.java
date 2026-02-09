@@ -156,6 +156,11 @@ public final class KitType {
     @Getter @Setter private boolean supportsRanked = false;
 
     /**
+     * Determines if this kit type can be used in bot duels.
+     */
+    @Getter @Setter private boolean botDuelEnabled = false;
+
+    /**
      * Determines the knockback profile the kit will use for matches.
      */
     @Getter @Setter private String knockbackProfile;

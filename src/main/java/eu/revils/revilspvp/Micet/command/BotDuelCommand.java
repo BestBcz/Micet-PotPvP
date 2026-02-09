@@ -4,6 +4,7 @@ import com.google.common.io.ByteArrayDataOutput;
 import com.google.common.io.ByteStreams;
 import eu.revils.revilspvp.RevilsPvP;
 import eu.revils.revilspvp.Micet.botduel.BotDuelHandler;
+import eu.revils.revilspvp.kittype.KitType;
 import eu.revils.revilspvp.kittype.menu.select.SelectKitTypeMenu;
 import eu.revils.revilspvp.kt.command.Command;
 import org.bukkit.ChatColor;
@@ -57,7 +58,7 @@ public final class BotDuelCommand {
                 e.printStackTrace();
             }
 
-        }, "Select a kit for Bot Duel...").openMenu(sender);
+        }, "Select a kit for Bot Duel...", KitType::isBotDuelEnabled).openMenu(sender);
     }
 }
 
