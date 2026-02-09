@@ -12,6 +12,7 @@ import org.bukkit.Material;
 import org.bukkit.craftbukkit.libs.com.google.gson.annotations.SerializedName;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.material.MaterialData;
+import org.bukkit.potion.PotionEffect;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -96,6 +97,11 @@ public final class KitType {
      * as a default (in contrast to defaultArmor)
      */
     @Setter private ItemStack[] defaultInventory = new ItemStack[0];
+
+    /**
+     * Potion effects applied to players when this kit type is loaded.
+     */
+    @Getter @Setter private List<PotionEffect> defaultPotionEffects = new ArrayList<>();
 
     /**
      * Determines if players are allowed to spawn in items while editing their kits.

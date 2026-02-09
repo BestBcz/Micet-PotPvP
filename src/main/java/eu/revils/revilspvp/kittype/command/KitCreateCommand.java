@@ -9,6 +9,8 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.material.MaterialData;
 
+import java.util.ArrayList;
+
 public class KitCreateCommand {
 
 	@Command(names = { "kittype create" }, permission = "op", description = "Creates a new kit-type")
@@ -25,6 +27,7 @@ public class KitCreateCommand {
 		kitType.setSort(50);
 		kitType.setDefaultArmor(player.getInventory().getArmorContents());
 		kitType.setDefaultInventory(player.getInventory().getContents());
+		kitType.setDefaultPotionEffects(new ArrayList<>(player.getActivePotionEffects()));
 		kitType.saveAsync();
 
 		KitType.getAllTypes().add(kitType);
