@@ -16,9 +16,9 @@ public final class RematchItems {
     public static final ItemStack ACCEPT_REMATCH_ITEM = new ItemStack(Material.EMERALD);
 
     static {
-        ItemUtils.setDisplayName(REQUEST_REMATCH_ITEM, DARK_GREEN + "Request Rematch" + GRAY + " (Right-Click)");
-        ItemUtils.setDisplayName(SENT_REMATCH_ITEM, DARK_GREEN + "Sent Rematch" + GRAY + " (Right-Click)");
-        ItemUtils.setDisplayName(ACCEPT_REMATCH_ITEM, DARK_GREEN + "Accept Rematch" + GRAY + " (Right-Click)");
+        ItemUtils.setDisplayName(REQUEST_REMATCH_ITEM, DARK_GREEN + "Request Rematch" + GRAY + " • " + DARK_GREEN + "请求重赛");
+        ItemUtils.setDisplayName(SENT_REMATCH_ITEM, DARK_GREEN + "Sent Rematch" + GRAY + " • " + DARK_GREEN + "已发送");
+        ItemUtils.setDisplayName(ACCEPT_REMATCH_ITEM, DARK_GREEN + "Accept Rematch" + GRAY + " • " + DARK_GREEN + "接受重赛");
     }
 
 }
