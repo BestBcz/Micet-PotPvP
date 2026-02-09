@@ -8,6 +8,7 @@ import eu.revils.revilspvp.match.MatchState;
 import eu.revils.revilspvp.match.MatchTeam;
 import eu.revils.revilspvp.queue.QueueHandler;
 import eu.revils.revilspvp.queue.QueueItems;
+import eu.revils.revilspvp.rematch.RematchItems;
 import eu.revils.revilspvp.util.InventoryUtils;
 import eu.revils.revilspvp.util.ItemListener;
 import org.bukkit.Bukkit;
@@ -153,6 +154,10 @@ public class MatchRequeueListener extends ItemListener {
                 queueHandler.joinQueue(player, data.getKitType(), false);
             }
 
+            // Before teleporting back to lobby from an ending match, convert the
+            // post-match requeue item into leave-queue state immediately.
+            removePostMatchItemsAndShowLeaveQueue(player);
+
             // Optionally remove data after use?
             // requeueDataMap.remove(player.getUniqueId()); // Keep it for now so they can
             // spam it if they want?
@@ -160,5 +165,29 @@ public class MatchRequeueListener extends ItemListener {
             return true;
         }
         return false;
+    }
+
+    private void removePostMatchItemsAndShowLeaveQueue(Player player) {
+        ItemStack inHand = player.getItemInHand();
+        if (inHand != null && inHand.isSimilar(QueueItems.REQUEUE_ITEM)) {
+            player.setItemInHand(QueueItems.LEAVE_SOLO_UNRANKED_QUEUE_ITEM.clone());
+        }
+
+        for (int i = 0; i < 9; i++) {
+            ItemStack stack = player.getInventory().getItem(i);
+            if (stack == null) {
+                continue;
+            }
+
+            if (stack.isSimilar(QueueItems.REQUEUE_ITEM) ||
+                    stack.isSimilar(RematchItems.REQUEST_REMATCH_ITEM) ||
+                    stack.isSimilar(RematchItems.SENT_REMATCH_ITEM) ||
+                    stack.isSimilar(RematchItems.ACCEPT_REMATCH_ITEM)) {
+                player.getInventory().setItem(i, null);
+            }
+        }
+
+        player.getInventory().setItem(4, QueueItems.LEAVE_SOLO_UNRANKED_QUEUE_ITEM.clone());
+        player.updateInventory();
     }
 }
