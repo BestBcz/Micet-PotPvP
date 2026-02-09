@@ -49,7 +49,7 @@ public final class BotDuelCommand {
                 out.writeUTF(kitType.getId()); // Kit ID string
 
                 sender.sendPluginMessage(RevilsPvP.getInstance(), "MineralBot", out.toByteArray());
-                sender.sendMessage(ChatColor.GREEN + "Requesting bot duel... (" + kitType.getDisplayName() + ")");
+                sender.sendMessage(ChatColor.AQUA + "Requesting bot duel... (" + kitType.getDisplayName() + ")");
                 sender.sendMessage(ChatColor.GRAY + "A bot opponent will join shortly...");
             } catch (Exception e) {
                 sender.sendMessage(ChatColor.RED + "Failed to send bot duel request.");
