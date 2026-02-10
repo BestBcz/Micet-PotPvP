@@ -22,7 +22,10 @@ public class MatchFreezeListener implements Listener {
 
         Match match = RevilsPvP.getInstance().getMatchHandler().getMatchPlaying(player);
 
-        if (match == null || !match.getKitType().getId().equals("SUMO") || match.getState() != MatchState.COUNTDOWN) return;
+        if (match == null || match.getState() != MatchState.COUNTDOWN) return;
+
+        String kitId = match.getKitType().getId();
+        if (!kitId.equals("SUMO") && !kitId.equals("CAVEUHC")) return;
 
         event.getPlayer().teleport(from);
     }
