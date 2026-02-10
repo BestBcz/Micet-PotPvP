@@ -137,6 +137,11 @@ public final class KitType {
     @Getter @Setter private boolean pearlDamage = true;
 
     /**
+     * Determines if players should consume hunger while in matches using this KitType.
+     */
+    @Getter @Setter private boolean noHunger = false;
+
+    /**
      * Determines the order used when displaying lists of KitTypes to players.
      * (Lowest to highest)
      */
