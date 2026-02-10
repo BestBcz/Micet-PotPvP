@@ -13,6 +13,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.potion.PotionEffect;
 
+import java.util.List;
+
 import lombok.Getter;
 import lombok.Setter;
 
@@ -45,12 +47,21 @@ public final class Kit {
     public void apply(Player player) {
         PatchedPlayerUtils.resetInventory(player);
 
+        if (type == null) {
+            return;
+        }
+
         // we don't let players actually customize their armor, we just apply default
         player.getInventory().setArmorContents(ItemUtils.cloneItems(type.getDefaultArmor()));
         player.getInventory().setContents(ItemUtils.cloneItems(inventoryContents));
 
-        for (PotionEffect potionEffect : type.getDefaultPotionEffects()) {
-            player.addPotionEffect(potionEffect, true);
+        List<PotionEffect> defaultPotionEffects = type.getDefaultPotionEffects();
+        if (defaultPotionEffects != null) {
+            for (PotionEffect potionEffect : defaultPotionEffects) {
+                if (potionEffect != null) {
+                    player.addPotionEffect(potionEffect, true);
+                }
+            }
         }
 
         Bukkit.getScheduler().runTaskLater(RevilsPvP.getInstance(), player::updateInventory, 1L);
