@@ -22,7 +22,7 @@ public class EventTask extends BukkitRunnable {
             if (handler.isInLobby(player)) {
                 List<Game> games = GameQueue.INSTANCE.getCurrentGames();
                 Game game = GameQueue.INSTANCE.getCurrentGame(player);
-                ItemStack eventItem = EventItems.getEventItem();
+                eventItem = EventItems.getEventItem();
 
                 if (games.isEmpty()) {
                     removeEventItem(player, eventItem);
