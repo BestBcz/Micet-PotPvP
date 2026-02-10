@@ -12,6 +12,7 @@ import org.bukkit.Material;
 import org.bukkit.craftbukkit.libs.com.google.gson.annotations.SerializedName;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.material.MaterialData;
+import org.bukkit.potion.PotionEffect;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -98,6 +99,11 @@ public final class KitType {
     @Setter private ItemStack[] defaultInventory = new ItemStack[0];
 
     /**
+     * Potion effects applied to players when this kit type is loaded.
+     */
+    @Getter @Setter private List<PotionEffect> defaultPotionEffects = new ArrayList<>();
+
+    /**
      * Determines if players are allowed to spawn in items while editing their kits.
      * For some kit types (ex archer and axe) players can only rearange items in kits,
      * whereas some kit types (ex HCTeams and soup) allow spawning in items as well.
@@ -148,6 +154,11 @@ public final class KitType {
     @Getter @Setter private int sort = 0;
 
     @Getter @Setter private boolean supportsRanked = false;
+
+    /**
+     * Determines if this kit type can be used in bot duels.
+     */
+    @Getter @Setter private boolean botDuelEnabled = false;
 
     /**
      * Determines the knockback profile the kit will use for matches.

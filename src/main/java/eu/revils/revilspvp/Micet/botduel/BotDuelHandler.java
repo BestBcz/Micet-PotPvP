@@ -69,7 +69,7 @@ public class BotDuelHandler {
      * Check if a username belongs to a bot.
      */
     public boolean isBot(String username) {
-        return username != null && username.startsWith("Bot_");
+        return username != null && (username.startsWith("Bot_") || username.startsWith("BOT_"));
     }
 
     /**
