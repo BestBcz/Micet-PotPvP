@@ -3,6 +3,7 @@ package eu.revils.revilspvp.kittype;
 import com.mongodb.client.MongoCollection;
 
 import eu.revils.revilspvp.RevilsPvP;
+import eu.revils.revilspvp.util.ItemUtils;
 import eu.revils.revilspvp.util.MongoUtils;
 
 import org.bson.Document;
@@ -82,21 +83,21 @@ public final class KitType {
      * Items which will be available for players to grab in the kit
      * editor, when making kits for this kit type.
      */
-    @Getter @Setter private ItemStack[] editorItems = new ItemStack[0];
+    private ItemStack[] editorItems = new ItemStack[0];
 
     /**
      * The armor that will be applied to players for this kit type.
      * Currently players are not allowed to edit their armor, they are
      * always given this armor.
      */
-    @Setter private ItemStack[] defaultArmor = new ItemStack[0];
+    private ItemStack[] defaultArmor = new ItemStack[0];
 
     /**
      * The default inventory that will be applied to players for this kit type.
      * Players are always allowed to rearange this inventory, so this only serves
      * as a default (in contrast to defaultArmor)
      */
-    @Setter private ItemStack[] defaultInventory = new ItemStack[0];
+    private ItemStack[] defaultInventory = new ItemStack[0];
 
     /**
      * Potion effects applied to players when this kit type is loaded.
@@ -212,12 +213,28 @@ public final class KitType {
         return icon;
     }
 
+    public ItemStack[] getEditorItems() {
+        return ItemUtils.cloneItems(editorItems);
+    }
+
+    public void setEditorItems(ItemStack[] editorItems) {
+        this.editorItems = ItemUtils.cloneItems(editorItems);
+    }
+
+    public void setDefaultArmor(ItemStack[] defaultArmor) {
+        this.defaultArmor = ItemUtils.cloneItems(defaultArmor);
+    }
+
+    public void setDefaultInventory(ItemStack[] defaultInventory) {
+        this.defaultInventory = ItemUtils.cloneItems(defaultInventory);
+    }
+
     public ItemStack[] getDefaultArmor() {
-        return defaultArmor;
+        return ItemUtils.cloneItems(defaultArmor);
     }
 
     public ItemStack[] getDefaultInventory() {
-        return defaultInventory;
+        return ItemUtils.cloneItems(defaultInventory);
     }
 
 }
