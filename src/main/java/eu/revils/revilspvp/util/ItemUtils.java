@@ -70,4 +70,24 @@ public final class ItemUtils {
         return amountMatching;
     }
 
+    /**
+     * Creates a deep-copy of an item array, cloning each non-null ItemStack.
+     *
+     * @param items source item array
+     * @return cloned array, or empty array if source is null
+     */
+    public static ItemStack[] cloneItems(ItemStack[] items) {
+        if (items == null) {
+            return new ItemStack[0];
+        }
+
+        ItemStack[] clone = new ItemStack[items.length];
+
+        for (int i = 0; i < items.length; i++) {
+            clone[i] = items[i] == null ? null : items[i].clone();
+        }
+
+        return clone;
+    }
+
 }

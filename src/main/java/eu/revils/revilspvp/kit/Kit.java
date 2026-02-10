@@ -37,7 +37,7 @@ public final class Kit {
         kit.setName(name);
         kit.setType(kitType);
         kit.setSlot(slot);
-        kit.setInventoryContents(kitType.getDefaultInventory());
+        kit.setInventoryContents(ItemUtils.cloneItems(kitType.getDefaultInventory()));
 
         return kit;
     }
@@ -46,8 +46,8 @@ public final class Kit {
         PatchedPlayerUtils.resetInventory(player);
 
         // we don't let players actually customize their armor, we just apply default
-        player.getInventory().setArmorContents(type.getDefaultArmor());
-        player.getInventory().setContents(inventoryContents);
+        player.getInventory().setArmorContents(ItemUtils.cloneItems(type.getDefaultArmor()));
+        player.getInventory().setContents(ItemUtils.cloneItems(inventoryContents));
 
         for (PotionEffect potionEffect : type.getDefaultPotionEffects()) {
             player.addPotionEffect(potionEffect, true);

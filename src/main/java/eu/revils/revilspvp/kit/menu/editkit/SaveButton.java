@@ -53,7 +53,7 @@ final class SaveButton extends Button {
 
     @Override
     public void clicked(Player player, int slot, ClickType clickType, InventoryView view) {
-        kit.setInventoryContents(player.getInventory().getContents());
+        kit.setInventoryContents(ItemUtils.cloneItems(player.getInventory().getContents()));
         RevilsPvP.getInstance().getKitHandler().saveKitsAsync(player);
 
         player.setItemOnCursor(new ItemStack(Material.AIR));
