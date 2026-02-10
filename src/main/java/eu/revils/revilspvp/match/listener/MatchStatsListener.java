@@ -62,8 +62,9 @@ public class MatchStatsListener implements Listener {
 
             if (victimTeam != null && victimTeam != damagerTeam
                     && totalHits.getOrDefault(damager.getUniqueId(), 0) >= 100) {
-                damagerMatch.markDead(damaged);
-                damagerMatch.addSpectator(damaged, null, true);
+                // Keep boxing end behavior consistent with normal death flow
+                // (death animation, event chain, and spectator conversion).
+                damaged.setHealth(0.0D);
             }
         }
 
