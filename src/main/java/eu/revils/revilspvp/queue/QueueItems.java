@@ -30,10 +30,10 @@ public final class QueueItems {
 
     static {
         ItemUtils.setDisplayName(JOIN_SOLO_UNRANKED_QUEUE_ITEM, AQUA + "Queue Unranked" + GRAY + " • " + AQUA + "匹配模式");
-        ItemUtils.setDisplayName(LEAVE_SOLO_UNRANKED_QUEUE_ITEM, RED + "Leave Queue" + GRAY + " • " + AQUA + "离开匹配");
+        ItemUtils.setDisplayName(LEAVE_SOLO_UNRANKED_QUEUE_ITEM, RED + "Leave Queue" + GRAY + " • " + RED + "离开匹配");
 
         ItemUtils.setDisplayName(JOIN_SOLO_RANKED_QUEUE_ITEM, AQUA + "Queue Ranked" + GRAY + " • " + AQUA + "排位模式");
-        ItemUtils.setDisplayName(LEAVE_SOLO_RANKED_QUEUE_ITEM, RED + "Leave Ranked Queue" + GRAY + " • " + AQUA + "离开匹配");
+        ItemUtils.setDisplayName(LEAVE_SOLO_RANKED_QUEUE_ITEM, RED + "Leave Ranked Queue" + GRAY + " • " + RED + "离开匹配");
 
        // ItemUtils.setDisplayName(JOIN_PARTY_UNRANKED_QUEUE_ITEM,
        //         GREEN + "Unranked 2v2 Matches" + GRAY + " (Right-Click)");
