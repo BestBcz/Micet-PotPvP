@@ -29,21 +29,36 @@ public class BotDuelListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onBotJoin(PlayerJoinEvent event) {
         Player bot = event.getPlayer();
-        
+
         // Check if this is a bot
         if (!handler.isBot(bot.getName())) {
             return;
         }
 
-        // Bot names are "Bot_KITTYPE", extract the kit type
-        String kitTypeId = bot.getName().substring(4); // Remove "Bot_" prefix
+        // Bot names are "Bot_KITTYPE" (old) or "BOT_KITTYPESSS" (new)
+        String name = bot.getName();
+        String kitTypeId;
+
+        if (name.startsWith("BOT_")) {
+            // New format: BOT_{Kitname}{3位随机字母数字}
+            // Length of prefix is 4, length of suffix is 3
+            if (name.length() > 7) {
+                kitTypeId = name.substring(4, name.length() - 3);
+            } else {
+                kitTypeId = name.substring(4); // Fallback
+            }
+        } else {
+            // Old format: Bot_{Kitname}
+            kitTypeId = name.substring(4);
+        }
 
         // Schedule the match start for next tick to ensure bot is fully loaded
         Bukkit.getScheduler().runTaskLater(RevilsPvP.getInstance(), () -> {
             // Find a player who has a pending duel with this kit type
             for (Player player : Bukkit.getOnlinePlayers()) {
-                if (player.equals(bot)) continue;
-                
+                if (player.equals(bot))
+                    continue;
+
                 String pendingKit = handler.consumePendingDuel(player.getUniqueId());
                 if (pendingKit != null && pendingKit.equalsIgnoreCase(kitTypeId)) {
                     // Found a matching pending duel request
