@@ -64,7 +64,7 @@ import org.spigotmc.SpigotConfig;
 
 public final class Match {
 
-    private static final int MATCH_END_DELAY_SECONDS = 5;
+    private static final int MATCH_END_DELAY_TICKS = 130;
 
     @Getter
     private final String _id = UUID.randomUUID().toString().substring(0, 7);
@@ -410,7 +410,7 @@ public final class Match {
                                     e.printStackTrace();
                                 }
                             }
-                        }.runTaskLater(RevilsPvP.getInstance(), 5L);
+                        }.runTaskLater(RevilsPvP.getInstance(), 10L);
 
                     } catch (Exception e) {
                         e.printStackTrace();
@@ -426,9 +426,8 @@ public final class Match {
             ex.printStackTrace();
         }
 
-        int delayTicks = MATCH_END_DELAY_SECONDS * 20;
         if (JavaPlugin.getProvidingPlugin(this.getClass()).isEnabled()) {
-            Bukkit.getScheduler().runTaskLater(RevilsPvP.getInstance(), this::terminateMatch, delayTicks);
+            Bukkit.getScheduler().runTaskLater(RevilsPvP.getInstance(), this::terminateMatch, MATCH_END_DELAY_TICKS);
         } else {
             this.terminateMatch();
         }
