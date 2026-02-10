@@ -26,8 +26,7 @@ public final class LobbyItems {
     public static final ItemStack PLAYER_STATISTICS = new ItemStack(Material.SKULL_ITEM, 1, (byte) 3);
     public static final ItemStack MICET_MENU = new ItemStack(Material.COMPASS);
     public static final ItemStack MICET_SETTINGS = new ItemStack(Material.BOOK);
-
-
+    public static final ItemStack VIEW_INVENTORY_ITEM = new ItemStack(Material.BOOK);
 
 
     static {
