@@ -207,6 +207,7 @@ public final class MatchGeneralListener implements Listener {
         Match match = matchHandler.getMatchPlaying(damager);
         boolean isSpleef = match != null && match.getKitType().getId().equals("SPLEEF");
         boolean isSumo = match != null && match.getKitType().getId().equals("SUMO");
+        boolean isBoxing = match != null && match.getKitType().getId().toUpperCase().contains("BOXING");
 
         // we only specifically allow damage where both players are in a match together
         // and not on the same team, everything else is cancelled.
@@ -219,6 +220,12 @@ public final class MatchGeneralListener implements Listener {
 
             if (isSumo && victimTeam != null && victimTeam != damagerTeam) {
                 // Ugly hack because people actually lose health & hunger in sumo somehow
+                event.setDamage(0);
+                return;
+            }
+
+            if (isBoxing && victimTeam != null && victimTeam != damagerTeam) {
+                // Boxing is hit-based like sumo, so attacks should not reduce health.
                 event.setDamage(0);
                 return;
             }

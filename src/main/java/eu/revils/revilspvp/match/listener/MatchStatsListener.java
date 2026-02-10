@@ -3,6 +3,9 @@ package eu.revils.revilspvp.match.listener;
 import java.util.Map;
 import java.util.UUID;
 
+import eu.revils.revilspvp.match.MatchState;
+import eu.revils.revilspvp.match.MatchTeam;
+
 import eu.revils.revilspvp.RevilsPvP;
 import eu.revils.revilspvp.match.Match;
 import org.bukkit.entity.LivingEntity;
@@ -14,8 +17,6 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.PotionSplashEvent;
-import org.bukkit.event.entity.ProjectileLaunchEvent;
-import org.bukkit.projectiles.ProjectileSource;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.projectiles.ProjectileSource;
 
@@ -53,6 +54,20 @@ public class MatchStatsListener implements Listener {
         }
 
         totalHits.put(damager.getUniqueId(), totalHits.getOrDefault(damager.getUniqueId(), 0) + 1);
+
+        if (damagerMatch.getState() == MatchState.IN_PROGRESS
+                && damagerMatch.getKitType().getId().toUpperCase().contains("BOXING")) {
+            MatchTeam victimTeam = damagerMatch.getTeam(damaged.getUniqueId());
+            MatchTeam damagerTeam = damagerMatch.getTeam(damager.getUniqueId());
+
+            if (victimTeam != null && victimTeam != damagerTeam
+                    && totalHits.getOrDefault(damager.getUniqueId(), 0) >= 100) {
+                // Keep boxing end behavior consistent with normal death flow
+                // (death animation, event chain, and spectator conversion).
+                damaged.setHealth(0.0D);
+            }
+        }
+
         while (lastHitMap.values().remove(damager.getUniqueId()))
             ;
     }
