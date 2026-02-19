@@ -8,7 +8,6 @@ import eu.revils.revilspvp.match.MatchTeam;
 import eu.revils.revilspvp.pvpclasses.pvpclasses.ArcherClass;
 import net.frozenorb.qlib.nametag.NametagInfo;
 import net.frozenorb.qlib.nametag.NametagProvider;
-import net.mineaus.lunar.api.LunarClientAPI;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 
@@ -18,6 +17,8 @@ import java.util.UUID;
 
 public final class RevilsPvPNametagProvider extends NametagProvider {
 
+    private static final int LEGACY_TEAM_LIMIT = 16;
+
     public RevilsPvPNametagProvider() {
         super("RevilsPvP Provider", 5);
     }
@@ -25,12 +26,154 @@ public final class RevilsPvPNametagProvider extends NametagProvider {
     @Override
     public NametagInfo fetchNametag(Player toRefresh, Player refreshFor) {
         ChatColor prefixColor = getNameColor(toRefresh, refreshFor);
-        return createNametag(prefixColor.toString(), "");
+
+        // Get AquaCore prefix (tag + rank prefix) and suffix (rank suffix)
+        String aquaPrefix = getAquaCorePrefix(toRefresh);
+        String aquaSuffix = getAquaCoreSuffix(toRefresh);
+
+        // Strip trailing §r (reset) and whitespace from AquaCore prefix.
+        // The §r is redundant because PotPVP's color code will set the name color.
+        // This saves up to 3 characters (space + §r) in the 16-char legacy limit,
+        // preventing the closing ']' bracket from being pushed into the suffix.
+        aquaPrefix = stripTrailingFormatting(aquaPrefix);
+
+        // Add a space between prefix and player name for readability (if prefix exists)
+        if (!aquaPrefix.isEmpty()) {
+            aquaPrefix += " ";
+        }
+
+        // Combine: AquaCore prefix + PotPVP color code
+        String finalPrefix = aquaPrefix + prefixColor.toString();
+        String finalSuffix = aquaSuffix;
+
+        // Handle 1.7 legacy 16-char limit for team prefix/suffix
+        if (finalPrefix.length() > LEGACY_TEAM_LIMIT) {
+            // Find safe split point that doesn't break a color code (§x)
+            int splitAt = LEGACY_TEAM_LIMIT;
+            if (splitAt > 0 && finalPrefix.charAt(splitAt - 1) == '§') {
+                splitAt = splitAt - 1;
+            }
+            // Move overflow to the front of suffix
+            String overflow = finalPrefix.substring(splitAt);
+            finalPrefix = finalPrefix.substring(0, splitAt);
+            finalSuffix = overflow + finalSuffix;
+        }
+
+        // Trim suffix to 16 chars as well
+        if (finalSuffix.length() > LEGACY_TEAM_LIMIT) {
+            int splitAt = LEGACY_TEAM_LIMIT;
+            if (splitAt > 0 && finalSuffix.charAt(splitAt - 1) == '§') {
+                splitAt = splitAt - 1;
+            }
+            finalSuffix = finalSuffix.substring(0, splitAt);
+        }
+
+        return createNametag(finalPrefix, finalSuffix);
     }
 
-    /*private static String getPartyTeammate(Player lcAPIteam) {
-        LunarClientAPI.INSTANCE().getUserManager().getPlayerData(lcAPIteam.getUniqueId()).isLunarClient();
-    }*/
+    /**
+     * Strip trailing §r (color reset) and whitespace from a formatted string.
+     * These are redundant when another color code follows immediately.
+     */
+    private static String stripTrailingFormatting(String text) {
+        if (text == null || text.isEmpty())
+            return "";
+        // Repeatedly strip trailing "§r" and spaces
+        boolean changed = true;
+        while (changed) {
+            changed = false;
+            if (text.endsWith("§r") || text.endsWith("\u00A7r")) {
+                text = text.substring(0, text.length() - 2);
+                changed = true;
+            }
+            if (text.endsWith(" ")) {
+                text = text.substring(0, text.length() - 1);
+                changed = true;
+            }
+        }
+        return text;
+    }
+
+    /**
+     * Get AquaCore's tag prefix + rank prefix for a player.
+     * Uses compact format (no brackets) to fit within the 16-char legacy team
+     * limit.
+     * Format: "§cTagName" instead of "§7[§cTagName§7] §r"
+     * Returns empty string if AquaCore is not available.
+     */
+    private static String getAquaCorePrefix(Player player) {
+        try {
+            me.activated.core.plugin.AquaCore aquaCore = me.activated.core.plugin.AquaCore.INSTANCE;
+            if (aquaCore == null)
+                return "";
+
+            me.activated.core.api.player.PlayerData playerData = aquaCore.getPlayerManagement()
+                    .getPlayerData(player.getUniqueId());
+            if (playerData == null)
+                return "";
+
+            // Build compact tag prefix directly from Tag data (no brackets to save space)
+            String tagPrefix = "";
+            me.activated.core.api.tags.Tag tag = playerData.getTag();
+            if (tag != null
+                    && (player.hasPermission("aqua.tags." + tag.getName().toLowerCase())
+                            || player.hasPermission("aqua.tags.all"))) {
+                // Use tag color + optional unique color + tag display name
+                String tagColor = tag.getColor().toString();
+                String uniqueColor = "";
+                try {
+                    String playerTagColor = playerData.getTagColor();
+                    if (playerTagColor != null && !playerTagColor.isEmpty()) {
+                        ChatColor uc = ChatColor.valueOf(playerTagColor);
+                        uniqueColor = uc.toString();
+                    }
+                } catch (Exception ignored) {
+                }
+                // Compact format: just color + tag name (e.g. "§cParkour")
+                tagPrefix = tagColor + uniqueColor + tag.getPrefix();
+            }
+
+            // Build compact rank prefix directly from RankData (no brackets to save space)
+            // Format: "§cAdmin" instead of "§c[Admin] "
+            String rankPrefix = "";
+            me.activated.core.api.rank.RankData rankData = playerData.getHighestRank();
+            if (rankData != null && !rankData.isDefaultRank()) {
+                rankPrefix = rankData.getColor().toString() + rankData.getName();
+            }
+
+            return stripTrailingFormatting(tagPrefix + rankPrefix);
+        } catch (Exception e) {
+            // AquaCore not loaded or API changed
+            return "";
+        }
+    }
+
+    /**
+     * Get AquaCore's rank suffix for a player.
+     * Returns empty string if AquaCore is not available.
+     */
+    private static String getAquaCoreSuffix(Player player) {
+        try {
+            me.activated.core.plugin.AquaCore aquaCore = me.activated.core.plugin.AquaCore.INSTANCE;
+            if (aquaCore == null)
+                return "";
+
+            me.activated.core.api.player.PlayerData playerData = aquaCore.getPlayerManagement()
+                    .getPlayerData(player.getUniqueId());
+            if (playerData != null) {
+                me.activated.core.api.rank.RankData rankData = playerData.getHighestRank();
+                if (rankData != null && !rankData.isDefaultRank()) {
+                    String suffix = ChatColor.translateAlternateColorCodes('&', rankData.getSuffix());
+                    if (suffix != null && !suffix.isEmpty()) {
+                        return stripTrailingFormatting(suffix);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            // AquaCore not loaded or API changed
+        }
+        return "";
+    }
 
     public static ChatColor getNameColor(Player toRefresh, Player refreshFor) {
         MatchHandler matchHandler = RevilsPvP.getInstance().getMatchHandler();
@@ -66,7 +209,8 @@ public final class RevilsPvPNametagProvider extends NametagProvider {
             if (toRefreshTeam == refreshForTeam) {
                 return ChatColor.GREEN;
             } else {
-                if (ArcherClass.getMarkedPlayers().containsKey(toRefresh.getName()) && System.currentTimeMillis() < ArcherClass.getMarkedPlayers().get(toRefresh.getName())) {
+                if (ArcherClass.getMarkedPlayers().containsKey(toRefresh.getName())
+                        && System.currentTimeMillis() < ArcherClass.getMarkedPlayers().get(toRefresh.getName())) {
                     return ChatColor.YELLOW;
                 }
                 return ChatColor.RED;
