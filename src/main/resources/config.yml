@@ -13,3 +13,6 @@ LocalRedis:
 BackboneRedis:
   Host: localhost
   Port: 6379
+
+Nametag:
+  respect-external-prefix-suffix: true

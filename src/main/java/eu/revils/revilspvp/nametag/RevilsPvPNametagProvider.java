@@ -9,8 +9,12 @@ import eu.revils.revilspvp.pvpclasses.pvpclasses.ArcherClass;
 import net.frozenorb.qlib.nametag.NametagInfo;
 import net.frozenorb.qlib.nametag.NametagProvider;
 import net.mineaus.lunar.api.LunarClientAPI;
+import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
+import org.bukkit.scoreboard.Scoreboard;
+import org.bukkit.scoreboard.Team;
 
 import java.util.List;
 import java.util.Optional;
@@ -25,7 +29,45 @@ public final class RevilsPvPNametagProvider extends NametagProvider {
     @Override
     public NametagInfo fetchNametag(Player toRefresh, Player refreshFor) {
         ChatColor prefixColor = getNameColor(toRefresh, refreshFor);
-        return createNametag(prefixColor.toString(), "");
+
+        String prefix = prefixColor.toString();
+        String suffix = "";
+
+        if (RevilsPvP.getInstance().getConfig().getBoolean("Nametag.respect-external-prefix-suffix", true)) {
+            Team externalTeam = getViewerTeamForTarget(toRefresh, refreshFor);
+
+            if (externalTeam != null) {
+                String externalPrefix = externalTeam.getPrefix();
+                String externalSuffix = externalTeam.getSuffix();
+
+                if (externalPrefix != null) {
+                    prefix += externalPrefix;
+                }
+
+                if (externalSuffix != null) {
+                    suffix = externalSuffix;
+                }
+            }
+        }
+
+        return createNametag(prefix, suffix);
+    }
+
+    private Team getViewerTeamForTarget(Player toRefresh, Player refreshFor) {
+        Scoreboard scoreboard = refreshFor.getScoreboard();
+
+        if (scoreboard == null) {
+            return null;
+        }
+
+        OfflinePlayer targetOffline = Bukkit.getOfflinePlayer(toRefresh.getUniqueId());
+        Team team = scoreboard.getPlayerTeam(targetOffline);
+
+        if (team != null) {
+            return team;
+        }
+
+        return scoreboard.getPlayerTeam(Bukkit.getOfflinePlayer(toRefresh.getName()));
     }
 
     /*private static String getPartyTeammate(Player lcAPIteam) {
