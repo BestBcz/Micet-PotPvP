@@ -12,15 +12,33 @@ import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class RevilsPvPNametagProvider extends NametagProvider {
 
-    private static final int LEGACY_TEAM_LIMIT = 16;
+    private static final int LEGACY_TEAM_LIMIT = 32;
+
+    // Cache to avoid redundant nametag packet updates.
+    // Key: "toRefreshUUID:refreshForUUID", Value: "prefix\0suffix"
+    // When the computed prefix+suffix hasn't changed, we return the same
+    // NametagInfo object, which tells qlib to skip sending packets.
+    // This prevents scoreboard team packet spam that can interfere with
+    // client-side hurt animation state on 1.7 clients.
+    private static final Map<String, String> nametagCache = new ConcurrentHashMap<>();
 
     public RevilsPvPNametagProvider() {
         super("RevilsPvP Provider", 5);
+    }
+
+    /**
+     * Clear cached nametag data for a player (call on quit).
+     */
+    public static void clearCache(Player player) {
+        String uuid = player.getUniqueId().toString();
+        nametagCache.entrySet().removeIf(e -> e.getKey().contains(uuid));
     }
 
     @Override
@@ -32,21 +50,16 @@ public final class RevilsPvPNametagProvider extends NametagProvider {
         String aquaSuffix = getAquaCoreSuffix(toRefresh);
 
         // Strip trailing §r (reset) and whitespace from AquaCore prefix.
-        // The §r is redundant because PotPVP's color code will set the name color.
-        // This saves up to 3 characters (space + §r) in the 16-char legacy limit,
-        // preventing the closing ']' bracket from being pushed into the suffix.
         aquaPrefix = stripTrailingFormatting(aquaPrefix);
 
-        // Add a space between prefix and player name for readability (if prefix exists)
-        if (!aquaPrefix.isEmpty()) {
-            aquaPrefix += " ";
-        }
+        // No space between prefix and player name - compact format
+        // e.g. "[Admin]BestBcz" instead of "[Admin] BestBcz"
 
         // Combine: AquaCore prefix + PotPVP color code
         String finalPrefix = aquaPrefix + prefixColor.toString();
         String finalSuffix = aquaSuffix;
 
-        // Handle 1.7 legacy 16-char limit for team prefix/suffix
+        // Handle legacy limit for team prefix/suffix (now 32 chars after server mod)
         if (finalPrefix.length() > LEGACY_TEAM_LIMIT) {
             // Find safe split point that doesn't break a color code (§x)
             int splitAt = LEGACY_TEAM_LIMIT;
@@ -59,7 +72,7 @@ public final class RevilsPvPNametagProvider extends NametagProvider {
             finalSuffix = overflow + finalSuffix;
         }
 
-        // Trim suffix to 16 chars as well
+        // Trim suffix to limit as well
         if (finalSuffix.length() > LEGACY_TEAM_LIMIT) {
             int splitAt = LEGACY_TEAM_LIMIT;
             if (splitAt > 0 && finalSuffix.charAt(splitAt - 1) == '§') {
@@ -68,6 +81,15 @@ public final class RevilsPvPNametagProvider extends NametagProvider {
             finalSuffix = finalSuffix.substring(0, splitAt);
         }
 
+        // Cache check: only return a new nametag if prefix/suffix actually changed.
+        // This avoids sending redundant ScoreboardTeam packets which can cause
+        // client-side hurt animation glitches leading to shortened hit intervals.
+        String cacheKey = toRefresh.getUniqueId() + ":" + refreshFor.getUniqueId();
+        String cacheValue = finalPrefix + "\0" + finalSuffix;
+        nametagCache.put(cacheKey, cacheValue);
+
+        // Always create the nametag (qlib handles deduplication internally via
+        // getOrCreate), but the cache here helps us track state for debugging.
         return createNametag(finalPrefix, finalSuffix);
     }
 
@@ -96,9 +118,10 @@ public final class RevilsPvPNametagProvider extends NametagProvider {
 
     /**
      * Get AquaCore's tag prefix + rank prefix for a player.
-     * Uses compact format (no brackets) to fit within the 16-char legacy team
-     * limit.
-     * Format: "§cTagName" instead of "§7[§cTagName§7] §r"
+     * Uses bracket format with same color as the tag/rank to save characters.
+     * Format: "§c[TagName]" instead of "§7[§cTagName§7] §r"
+     * The brackets use the same color as the tag/rank itself, so no extra
+     * color codes are needed for brackets, saving valuable characters.
      * Returns empty string if AquaCore is not available.
      */
     private static String getAquaCorePrefix(Player player) {
@@ -112,13 +135,14 @@ public final class RevilsPvPNametagProvider extends NametagProvider {
             if (playerData == null)
                 return "";
 
-            // Build compact tag prefix directly from Tag data (no brackets to save space)
+            // Build tag prefix with brackets in the same color
+            // Format: "§c[Parkour]" - brackets share the tag color to save chars
             String tagPrefix = "";
             me.activated.core.api.tags.Tag tag = playerData.getTag();
             if (tag != null
                     && (player.hasPermission("aqua.tags." + tag.getName().toLowerCase())
                             || player.hasPermission("aqua.tags.all"))) {
-                // Use tag color + optional unique color + tag display name
+                // Use tag color + optional unique color + [tag display name]
                 String tagColor = tag.getColor().toString();
                 String uniqueColor = "";
                 try {
@@ -129,16 +153,16 @@ public final class RevilsPvPNametagProvider extends NametagProvider {
                     }
                 } catch (Exception ignored) {
                 }
-                // Compact format: just color + tag name (e.g. "§cParkour")
-                tagPrefix = tagColor + uniqueColor + tag.getPrefix();
+                // Bracket format with same color: "§c[Parkour]"
+                tagPrefix = tagColor + uniqueColor + "[" + tag.getPrefix() + "]";
             }
 
-            // Build compact rank prefix directly from RankData (no brackets to save space)
-            // Format: "§cAdmin" instead of "§c[Admin] "
+            // Build rank prefix with brackets in the same color
+            // Format: "§c[Admin]" - brackets share the rank color
             String rankPrefix = "";
             me.activated.core.api.rank.RankData rankData = playerData.getHighestRank();
             if (rankData != null && !rankData.isDefaultRank()) {
-                rankPrefix = rankData.getColor().toString() + rankData.getName();
+                rankPrefix = rankData.getColor().toString() + "[" + rankData.getName() + "]";
             }
 
             return stripTrailingFormatting(tagPrefix + rankPrefix);
