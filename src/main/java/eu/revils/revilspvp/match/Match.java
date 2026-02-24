@@ -631,7 +631,7 @@ public final class Match {
         ItemListener.addButtonCooldown(player, 1_500);
 
         sendSpectatorMessage(player,
-                ChatColor.AQUA + player.getName() + ChatColor.YELLOW + " is no longer spectating.");
+                ChatColor.AQUA + player.getName() + ChatColor.WHITE + " is no longer spectating.");
 
         if (returnToLobby) {
             RevilsPvP.getInstance().getLobbyHandler().returnToLobby(player);

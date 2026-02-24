@@ -108,9 +108,9 @@ match:
   countdown: '&b<time>...'
   ended: '&bThe duel has ended.'
   winner: '&bYou are the winner!'
-  spectator-join: '&b<player> &ehas joined as a spectator.'
-  spectator-leave: '&b<player> &ehas left spectators.'
-  spectator-now-spectating: '&bNow spectating &b<target>...'
+  spectator-join: '&b<player> &fhas joined as a spectator.'
+  spectator-leave: '&b<player> &fhas left spectators.'
+  spectator-now-spectating: '&fNow spectating &b<target>&f...'
   no-longer-available: '&cThis match is no longer available for spectating.'
   status:
     not-playing: '&c<player> is not in a match.'
