@@ -1,5 +1,6 @@
 package eu.revils.revilspvp.match.listener;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -8,6 +9,7 @@ import eu.revils.revilspvp.match.MatchTeam;
 
 import eu.revils.revilspvp.RevilsPvP;
 import eu.revils.revilspvp.match.Match;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
@@ -22,6 +24,9 @@ import org.bukkit.projectiles.ProjectileSource;
 
 public class MatchStatsListener implements Listener {
 
+    private static final int BOXING_HIT_DELAY_TICKS = 20;
+    private final Map<String, Integer> boxingLastHitTick = new HashMap<>();
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDamage(EntityDamageByEntityEvent event) {
         if (!(event.getEntity() instanceof Player) || !(event.getDamager() instanceof Player))
@@ -33,6 +38,13 @@ public class MatchStatsListener implements Listener {
         Match damagerMatch = RevilsPvP.getInstance().getMatchHandler().getMatchPlaying(damager);
         if (damagerMatch == null)
             return;
+
+        boolean isBoxing = damagerMatch.getState() == MatchState.IN_PROGRESS
+                && damagerMatch.getKitType().getId().toUpperCase().contains("BOXING");
+
+        if (isBoxing && isBoxingHitOnCooldown(damagerMatch, damager, damaged)) {
+            return;
+        }
 
         java.util.Map<java.util.UUID, java.util.UUID> lastHitMap = damagerMatch.getLastHit();
         java.util.Map<java.util.UUID, Integer> combos = damagerMatch.getCombos();
@@ -55,8 +67,7 @@ public class MatchStatsListener implements Listener {
 
         totalHits.put(damager.getUniqueId(), totalHits.getOrDefault(damager.getUniqueId(), 0) + 1);
 
-        if (damagerMatch.getState() == MatchState.IN_PROGRESS
-                && damagerMatch.getKitType().getId().toUpperCase().contains("BOXING")) {
+        if (isBoxing) {
             MatchTeam victimTeam = damagerMatch.getTeam(damaged.getUniqueId());
             MatchTeam damagerTeam = damagerMatch.getTeam(damager.getUniqueId());
 
@@ -146,6 +157,30 @@ public class MatchStatsListener implements Listener {
                 }
             }
         }
+    }
+
+    private boolean isBoxingHitOnCooldown(Match match, Player damager, Player damaged) {
+        MatchTeam victimTeam = match.getTeam(damaged.getUniqueId());
+        MatchTeam damagerTeam = match.getTeam(damager.getUniqueId());
+
+        if (victimTeam == null || victimTeam == damagerTeam) {
+            return true;
+        }
+
+        String cooldownKey = System.identityHashCode(match) + ":" + damager.getUniqueId() + ":" + damaged.getUniqueId();
+        int currentTick = Bukkit.getCurrentTick();
+        Integer lastTick = boxingLastHitTick.get(cooldownKey);
+
+        if (lastTick != null && currentTick - lastTick < BOXING_HIT_DELAY_TICKS) {
+            return true;
+        }
+
+        if (boxingLastHitTick.size() > 5_000) {
+            boxingLastHitTick.clear();
+        }
+
+        boxingLastHitTick.put(cooldownKey, currentTick);
+        return false;
     }
 
     private boolean isHealthPotion(ThrownPotion potion) {
