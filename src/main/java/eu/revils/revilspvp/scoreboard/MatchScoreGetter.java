@@ -107,7 +107,7 @@ final class MatchScoreGetter implements BiConsumer<Player, LinkedList<String>> {
             scores.add("&f" + yourHits  + "&f/100 Hits" + "&7: &b" + "You" );
             scores.add("&f" + theirHits + "&f/100 Hits" + "&7: &b" + opponentName);
         }
-
+        scores.add("");
         if (opponent != null) {
             scores.add("&fTheir Ping&7: &b" + PlayerUtils.getPing(opponent) + "ms");
         }

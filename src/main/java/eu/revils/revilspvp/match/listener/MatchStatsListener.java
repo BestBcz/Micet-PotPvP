@@ -24,7 +24,7 @@ import org.bukkit.projectiles.ProjectileSource;
 
 public class MatchStatsListener implements Listener {
 
-    private static final int BOXING_HIT_DELAY_MILLIS = 1_000; // 20 ticks
+    private static final int BOXING_HIT_DELAY_MILLIS = 500; //10 tick
     private final Map<String, Long> boxingLastHitAt = new HashMap<>();
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
