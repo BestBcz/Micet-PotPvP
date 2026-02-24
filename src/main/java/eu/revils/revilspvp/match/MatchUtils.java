@@ -6,7 +6,7 @@ import eu.revils.revilspvp.lobby.LobbyItems;
 import eu.revils.revilspvp.party.PartyHandler;
 import eu.revils.revilspvp.setting.Setting;
 import eu.revils.revilspvp.setting.SettingHandler;
-
+import eu.revils.revilspvp.match.SpectatorItems;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.PlayerInventory;
@@ -66,7 +66,7 @@ public final class MatchUtils {
                 inventory.setItem(8, SpectatorItems.RETURN_TO_LOBBY_ITEM);
 
                 if (!followHandler.getFollowing(player).isPresent()) {
-                    inventory.setItem(0, LobbyItems.SPECTATE_RANDOM_ITEM);
+                    inventory.setItem(0, LobbyItems.VIEW_INVENTORY_ITEM);
                     inventory.setItem(1, LobbyItems.SPECTATE_MENU_ITEM);
                 }
             }
