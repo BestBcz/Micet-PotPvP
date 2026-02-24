@@ -2,12 +2,15 @@ package eu.revils.revilspvp.kittype.command;
 
 import eu.revils.revilspvp.RevilsPvP;
 import eu.revils.revilspvp.kittype.KitType;
+import eu.revils.revilspvp.util.ItemUtils;
 import eu.revils.revilspvp.kt.command.Command;
 import eu.revils.revilspvp.kt.command.data.parameter.Param;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.material.MaterialData;
+
+import java.util.ArrayList;
 
 public class KitCreateCommand {
 
@@ -23,8 +26,9 @@ public class KitCreateCommand {
 		kitType.setDisplayColor(ChatColor.AQUA);
 		kitType.setIcon(new MaterialData(Material.DIAMOND_SWORD));
 		kitType.setSort(50);
-		kitType.setDefaultArmor(player.getInventory().getArmorContents());
-		kitType.setDefaultInventory(player.getInventory().getContents());
+		kitType.setDefaultArmor(ItemUtils.cloneItems(player.getInventory().getArmorContents()));
+		kitType.setDefaultInventory(ItemUtils.cloneItems(player.getInventory().getContents()));
+		kitType.setDefaultPotionEffects(new ArrayList<>(player.getActivePotionEffects()));
 		kitType.saveAsync();
 
 		KitType.getAllTypes().add(kitType);

@@ -15,7 +15,7 @@ public final class KitItems {
     public static final ItemStack OPEN_EDITOR_ITEM = new ItemStack(Material.BOOK);
 
     static {
-        ItemUtils.setDisplayName(OPEN_EDITOR_ITEM, GOLD + "Edit Kits" + GRAY + " (Right-Click)");
+        ItemUtils.setDisplayName(OPEN_EDITOR_ITEM, AQUA + "Edit Kits" + GRAY + " • " + AQUA + "编辑套装");
     }
 
 }

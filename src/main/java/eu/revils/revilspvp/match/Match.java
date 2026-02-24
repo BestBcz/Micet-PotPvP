@@ -845,6 +845,7 @@ public final class Match {
     public boolean canBeBroken(Block block) {
         return (kitType.getId().equals("SPLEEF") && (block.getType() == Material.SNOW_BLOCK
                 || block.getType() == Material.GRASS || block.getType() == Material.DIRT))
+                || kitType.getId().equals("CAVEUHC")
                 || placedBlocks.contains(block.getLocation().toVector().toBlockVector());
     }
 

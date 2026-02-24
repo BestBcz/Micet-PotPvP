@@ -83,7 +83,6 @@ import eu.revils.revilspvp.rematch.RematchHandler;
 import eu.revils.revilspvp.scoreboard.RevilsPvPScoreboardConfiguration;
 import eu.revils.revilspvp.setting.SettingHandler;
 import eu.revils.revilspvp.statistics.StatisticsHandler;
-import eu.revils.revilspvp.tab.RevilsPvPLayoutProvider;
 import org.spigotmc.SpigotConfig;
 
 public final class RevilsPvP extends JavaPlugin {
@@ -239,7 +238,6 @@ public final class RevilsPvP extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new StatisticsHandler(), this);
         getServer().getPluginManager().registerEvents(new EventListeners(), this);
 
-        FrozenTabHandler.setLayoutProvider(new RevilsPvPLayoutProvider());
         FrozenScoreboardHandler.setConfiguration(RevilsPvPScoreboardConfiguration.create());
         FrozenNametagHandler.registerProvider(new RevilsPvPNametagProvider());
 
