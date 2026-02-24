@@ -24,8 +24,8 @@ import org.bukkit.projectiles.ProjectileSource;
 
 public class MatchStatsListener implements Listener {
 
-    private static final int BOXING_HIT_DELAY_TICKS = 20;
-    private final Map<String, Integer> boxingLastHitTick = new HashMap<>();
+    private static final int BOXING_HIT_DELAY_MILLIS = 1_000; // 20 ticks
+    private final Map<String, Long> boxingLastHitAt = new HashMap<>();
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDamage(EntityDamageByEntityEvent event) {
@@ -168,18 +168,18 @@ public class MatchStatsListener implements Listener {
         }
 
         String cooldownKey = System.identityHashCode(match) + ":" + damager.getUniqueId() + ":" + damaged.getUniqueId();
-        int currentTick = Bukkit.getCurrentTick();
-        Integer lastTick = boxingLastHitTick.get(cooldownKey);
+        long currentTime = System.currentTimeMillis();
+        Long lastHitAt = boxingLastHitAt.get(cooldownKey);
 
-        if (lastTick != null && currentTick - lastTick < BOXING_HIT_DELAY_TICKS) {
+        if (lastHitAt != null && currentTime - lastHitAt < BOXING_HIT_DELAY_MILLIS) {
             return true;
         }
 
-        if (boxingLastHitTick.size() > 5_000) {
-            boxingLastHitTick.clear();
+        if (boxingLastHitAt.size() > 5_000) {
+            boxingLastHitAt.clear();
         }
 
-        boxingLastHitTick.put(cooldownKey, currentTick);
+        boxingLastHitAt.put(cooldownKey, currentTime);
         return false;
     }
 
