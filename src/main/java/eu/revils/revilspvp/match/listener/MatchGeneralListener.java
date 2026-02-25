@@ -142,7 +142,8 @@ public final class MatchGeneralListener implements Listener {
             } else if (to.getBlockY() >= bounds.getUpperY() || to.getBlockY() <= bounds.getLowerY()) { // if left
                                                                                                        // vertically
 
-                if ((match.getKitType().getId().equals("SUMO") || match.getKitType().getId().equals("SPLEEF"))) {
+                if ((match.getKitType().getId().equals("SUMO") || match.getKitType().getId().equals("SPLEEF"))
+                        && shouldProcessVoidDeath(match, player)) {
                     if (to.getBlockY() <= bounds.getLowerY() && bounds.getLowerY() - to.getBlockY() <= 20)
                         return; // let the player fall 10 blocks
                     player.getWorld().strikeLightningEffect(player.getLocation());
@@ -152,7 +153,8 @@ public final class MatchGeneralListener implements Listener {
 
                 player.teleport(arena.getSpectatorSpawn());
             } else {
-                if (match.getKitType().getId().equals("SUMO") || match.getKitType().getId().equals("SPLEEF")) { // if
+                if ((match.getKitType().getId().equals("SUMO") || match.getKitType().getId().equals("SPLEEF"))
+                        && shouldProcessVoidDeath(match, player)) { // if
                                                                                                                 // they
                                                                                                                 // left
                                                                                                                 // horizontally
@@ -167,13 +169,22 @@ public final class MatchGeneralListener implements Listener {
         } else if (to.getBlockY() + 5 < arena.getSpectatorSpawn().getBlockY()) { // if the player is still in the arena
                                                                                  // bounds but fell down from the spawn
                                                                                  // point
-            if (match.getKitType().getId().equals("SUMO")) {
+            if (match.getKitType().getId().equals("SUMO") && shouldProcessVoidDeath(match, player)) {
                 player.getWorld().strikeLightningEffect(player.getLocation());
                 match.markDead(player);
                 match.addSpectator(player, null, true);
                 player.teleport(arena.getSpectatorSpawn());
             }
         }
+    }
+
+    private boolean shouldProcessVoidDeath(Match match, Player player) {
+        if (match.getState() != MatchState.IN_PROGRESS) {
+            return false;
+        }
+
+        MatchTeam team = match.getTeam(player.getUniqueId());
+        return team != null && team.isAlive(player.getUniqueId()) && !match.isSpectator(player.getUniqueId());
     }
 
     /**

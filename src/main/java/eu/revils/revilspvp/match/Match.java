@@ -18,7 +18,6 @@ import eu.revils.revilspvp.postmatchinv.PostMatchPlayer;
 import eu.revils.revilspvp.setting.Setting;
 import eu.revils.revilspvp.setting.SettingHandler;
 import net.frozenorb.qlib.nametag.FrozenNametagHandler;
-import net.hylist.command.KnockbackCommand;
 import net.hylist.profile.KnockbackProfile;
 import net.mineaus.lunar.api.LunarClientAPI;
 import org.bson.Document;

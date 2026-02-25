@@ -19,7 +19,10 @@ import org.bukkit.inventory.ItemStack;
 
 public final class MatchBuildListener implements Listener {
 
-    private static final int SEARCH_RADIUS = 3;
+    // Controls how far a new block can be from existing solid, non-breakable terrain
+    // to still be considered valid placement. Increasing this raises practical tower
+    // height from the old 4-block cap to 7 blocks.
+    private static final int SEARCH_RADIUS = 6;
 
     @EventHandler
     public void onBlockBreak(BlockBreakEvent event) {
