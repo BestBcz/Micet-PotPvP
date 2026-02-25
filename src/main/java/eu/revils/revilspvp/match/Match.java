@@ -18,7 +18,6 @@ import eu.revils.revilspvp.postmatchinv.PostMatchPlayer;
 import eu.revils.revilspvp.setting.Setting;
 import eu.revils.revilspvp.setting.SettingHandler;
 import net.frozenorb.qlib.nametag.FrozenNametagHandler;
-import net.hylist.command.KnockbackCommand;
 import net.hylist.profile.KnockbackProfile;
 import net.mineaus.lunar.api.LunarClientAPI;
 import org.bson.Document;
@@ -297,6 +296,10 @@ public final class Match {
                     playSoundAll(Sound.NOTE_PLING, 1F);
                 }
 
+                if (countdownTimeRemaining == 1) {
+                    runFixInvisibleForCaveUhc();
+                }
+
                 if (countdownTimeRemaining == 0) {
                     playSoundAll(Sound.NOTE_PLING, 2F);
                     startMatch();
@@ -311,6 +314,30 @@ public final class Match {
             }
 
         }.runTaskTimer(RevilsPvP.getInstance(), 0L, 20L);
+    }
+
+    private void runFixInvisibleForCaveUhc() {
+        if (!"CAVEUHC".equalsIgnoreCase(kitType.getId())) {
+            return;
+        }
+
+        for (MatchTeam team : teams) {
+            for (UUID member : team.getAllMembers()) {
+                Player player = Bukkit.getPlayer(member);
+
+                if (player == null || !player.isOnline()) {
+                    continue;
+                }
+
+                player.performCommand("fixinvisible");
+
+                Bukkit.getScheduler().runTaskLater(RevilsPvP.getInstance(), () -> {
+                    if (player.isOnline()) {
+                        player.performCommand("fixinvisible");
+                    }
+                }, 2L);
+            }
+        }
     }
 
     private void startMatch() {
