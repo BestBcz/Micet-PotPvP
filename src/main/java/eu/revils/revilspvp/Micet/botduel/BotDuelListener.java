@@ -30,50 +30,42 @@ public class BotDuelListener implements Listener {
     public void onBotJoin(PlayerJoinEvent event) {
         Player bot = event.getPlayer();
 
+        String kitTypeId = handler.matchPendingKitTypeByBotName(bot.getName());
+
         // Check if this is a bot
-        if (!handler.isBot(bot.getName())) {
+        if (kitTypeId == null) {
             return;
-        }
-
-        // Bot names are "Bot_KITTYPE" (old) or "BOT_KITTYPESSS" (new)
-        String name = bot.getName();
-        String kitTypeId;
-
-        if (name.startsWith("BOT_")) {
-            // New format: BOT_{Kitname}{3位随机字母数字}
-            // Length of prefix is 4, length of suffix is 3
-            if (name.length() > 7) {
-                kitTypeId = name.substring(4, name.length() - 3);
-            } else {
-                kitTypeId = name.substring(4); // Fallback
-            }
-        } else {
-            // Old format: Bot_{Kitname}
-            kitTypeId = name.substring(4);
         }
 
         // Schedule the match start for next tick to ensure bot is fully loaded
         Bukkit.getScheduler().runTaskLater(RevilsPvP.getInstance(), () -> {
-            // Find a player who has a pending duel with this kit type
-            for (Player player : Bukkit.getOnlinePlayers()) {
-                if (player.equals(bot))
-                    continue;
-
-                String pendingKit = handler.consumePendingDuel(player.getUniqueId());
-                if (pendingKit != null && pendingKit.equalsIgnoreCase(kitTypeId)) {
-                    // Found a matching pending duel request
-                    boolean success = handler.startBotMatch(player, bot, kitTypeId);
-                    if (success) {
-                        player.sendMessage("§aBot duel started! Fight against " + bot.getName() + "!");
-                        // Send start confirmation to Velocity
-                        sendBotDuelStarted(player, bot, kitTypeId);
-                    }
-                    return;
-                }
+            UUID pendingPlayerUuid = handler.findPendingPlayerByKitType(kitTypeId);
+            if (pendingPlayerUuid == null) {
+                bot.kickPlayer("§cNo pending duel request found.");
+                return;
             }
 
-            // No matching pending duel found, kick the bot
-            bot.kickPlayer("§cNo pending duel request found.");
+            Player player = Bukkit.getPlayer(pendingPlayerUuid);
+            if (player == null || !player.isOnline() || player.equals(bot)) {
+                handler.consumePendingDuel(pendingPlayerUuid);
+                bot.kickPlayer("§cNo pending duel request found.");
+                return;
+            }
+
+            String pendingKit = handler.consumePendingDuel(player.getUniqueId());
+            if (pendingKit == null || !pendingKit.equalsIgnoreCase(kitTypeId)) {
+                bot.kickPlayer("§cNo pending duel request found.");
+                return;
+            }
+
+            boolean success = handler.startBotMatch(player, bot, kitTypeId);
+            if (success) {
+                player.sendMessage("§aBot duel started! Fight against " + bot.getName() + "!");
+                // Send start confirmation to Velocity
+                sendBotDuelStarted(player, bot, kitTypeId);
+            } else {
+                bot.kickPlayer("§cFailed to start bot duel.");
+            }
         }, 20L); // 1 second delay
     }
 
@@ -83,7 +75,7 @@ public class BotDuelListener implements Listener {
         UUID uuid = player.getUniqueId();
 
         // If a bot quits, clean up
-        if (handler.isBot(player.getName())) {
+        if (handler.isBotInMatch(uuid)) {
             handler.cleanupBotMatch(uuid);
             return;
         }

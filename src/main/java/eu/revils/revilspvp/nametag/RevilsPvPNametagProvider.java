@@ -2,6 +2,7 @@ package eu.revils.revilspvp.nametag;
 
 import eu.revils.revilspvp.RevilsPvP;
 import eu.revils.revilspvp.follow.FollowHandler;
+import eu.revils.revilspvp.Micet.botduel.BotDuelHandler;
 import eu.revils.revilspvp.match.Match;
 import eu.revils.revilspvp.match.MatchHandler;
 import eu.revils.revilspvp.match.MatchTeam;
@@ -125,6 +126,10 @@ public final class RevilsPvPNametagProvider extends NametagProvider {
      * Returns empty string if AquaCore is not available.
      */
     private static String getAquaCorePrefix(Player player) {
+        if (BotDuelHandler.getInstance().isBotInMatch(player.getUniqueId())) {
+            return ChatColor.GRAY + "[Bot]";
+        }
+
         try {
             me.activated.core.plugin.AquaCore aquaCore = me.activated.core.plugin.AquaCore.INSTANCE;
             if (aquaCore == null)
