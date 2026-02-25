@@ -9,6 +9,7 @@ import eu.revils.revilspvp.match.MatchTeam;
 import lombok.Getter;
 import org.bukkit.entity.Player;
 
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -66,10 +67,49 @@ public class BotDuelHandler {
     }
 
     /**
-     * Check if a username belongs to a bot.
+     * Try to resolve a pending kit type from a bot username.
+     *
+     * New naming format is: {@code <kitTypeId><randomSuffix>}.
+     * We detect bots by checking whether the username starts with any currently
+     * pending duel kit id.
+     *
+     * @return Matched kit type id, or null if no pending kit matches this username
      */
-    public boolean isBot(String username) {
-        return username != null && (username.startsWith("Bot_") || username.startsWith("BOT_"));
+    public String matchPendingKitTypeByBotName(String username) {
+        if (username == null || username.isEmpty()) {
+            return null;
+        }
+
+        String normalizedName = username.toLowerCase(Locale.ROOT);
+
+        for (String pendingKit : pendingBotDuels.values()) {
+            if (pendingKit == null || pendingKit.isEmpty()) {
+                continue;
+            }
+
+            if (normalizedName.startsWith(pendingKit.toLowerCase(Locale.ROOT))) {
+                return pendingKit;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Find a player UUID that is waiting for the given kit type.
+     */
+    public UUID findPendingPlayerByKitType(String kitTypeId) {
+        if (kitTypeId == null) {
+            return null;
+        }
+
+        for (Map.Entry<UUID, String> entry : pendingBotDuels.entrySet()) {
+            if (kitTypeId.equalsIgnoreCase(entry.getValue())) {
+                return entry.getKey();
+            }
+        }
+
+        return null;
     }
 
     /**
