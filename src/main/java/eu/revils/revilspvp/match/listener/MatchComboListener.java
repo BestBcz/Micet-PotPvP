@@ -1,38 +1,43 @@
 package eu.revils.revilspvp.match.listener;
 
-import java.util.Objects;
-
 import eu.revils.revilspvp.match.Match;
+import eu.revils.revilspvp.match.event.MatchEndEvent;
 import eu.revils.revilspvp.match.event.MatchStartEvent;
-import eu.revils.revilspvp.util.PatchedPlayerUtils;
-import net.hylist.profile.KnockbackProfile;
 import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.spigotmc.SpigotConfig;
+
+import java.util.Objects;
 
 public class MatchComboListener implements Listener {
+
+    private static final int DEFAULT_HIT_DELAY_TICKS = 20;
+    private static final int COMBO_HIT_DELAY_TICKS = 1;
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onStart(MatchStartEvent event) {
         Match match = event.getMatch();
 
-        if (match.getKitType().getKnockbackProfile() != null && !match.getKitType().getKnockbackProfile().isEmpty()) {
-            return;
-        }
+        int noDamageTicks = match.getKitType().getId().contains("COMBO")
+                ? COMBO_HIT_DELAY_TICKS
+                : DEFAULT_HIT_DELAY_TICKS;
 
-        KnockbackProfile knockbackProfile = match.getKitType().getId().contains("COMBO")
-                ? SpigotConfig.knockbackManager.getProfileByName("Combo")
-                : match.getKitType().getId().contains("SUMO") ? SpigotConfig.knockbackManager.getProfileByName("Sumo")
-                        : match.getKitType().getId().contains("BUILDUHC")
-                                ? SpigotConfig.knockbackManager.getProfileByName("BuildUHC")
-                                : SpigotConfig.knockbackManager.getProfileByName("Default");
-        match.getTeams().forEach(team -> team.getAliveMembers().stream().map(Bukkit::getPlayer).filter(Objects::nonNull)
-                .forEach(p -> PatchedPlayerUtils.setKnockbackProfile(p, knockbackProfile)));
+        match.getTeams().forEach(team -> team.getAliveMembers().stream().map(Bukkit::getPlayer)
+                .filter(Objects::nonNull)
+                .forEach(player -> player.setMaximumNoDamageTicks(noDamageTicks)));
+    }
 
-        int noDamageTicks = match.getKitType().getId().contains("COMBO") ? 3 : 20;
-        match.getTeams().forEach(team -> team.getAliveMembers().stream().map(Bukkit::getPlayer).filter(Objects::nonNull)
-                .forEach(p -> p.setMaximumNoDamageTicks(noDamageTicks)));
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onEnd(MatchEndEvent event) {
+        Match match = event.getMatch();
+
+        match.getTeams().forEach(team -> team.getAllMembers().stream().map(Bukkit::getPlayer)
+                .filter(Objects::nonNull)
+                .forEach(player -> player.setMaximumNoDamageTicks(DEFAULT_HIT_DELAY_TICKS)));
+
+        match.getSpectators().stream().map(Bukkit::getPlayer)
+                .filter(Objects::nonNull)
+                .forEach(player -> player.setMaximumNoDamageTicks(DEFAULT_HIT_DELAY_TICKS));
     }
 }

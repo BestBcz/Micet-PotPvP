@@ -68,6 +68,7 @@ public final class LobbyHandler {
         // InventoryUtils.resetInventoryDelayed(player) will handle rendering Lobby items correctly.
 
         player.setGameMode(GameMode.SURVIVAL);
+        player.setMaximumNoDamageTicks(20);
         PatchedPlayerUtils.setKnockbackProfile(player, null);
 
         returnedToLobby.put(player.getUniqueId(), System.currentTimeMillis());
