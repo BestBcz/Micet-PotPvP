@@ -7,6 +7,7 @@ import eu.revils.revilspvp.lobby.listener.LobbyGeneralListener;
 import eu.revils.revilspvp.lobby.listener.LobbyItemListener;
 import eu.revils.revilspvp.lobby.listener.LobbyParkourListener;
 import eu.revils.revilspvp.lobby.listener.LobbySpecModeListener;
+import eu.revils.revilspvp.nametag.RevilsPvPNametagProvider;
 import eu.revils.revilspvp.util.InventoryUtils;
 import eu.revils.revilspvp.util.PatchedPlayerUtils;
 import eu.revils.revilspvp.util.VisibilityUtils;
@@ -59,13 +60,25 @@ public final class LobbyHandler {
         FrozenNametagHandler.reloadPlayer(player);
         FrozenNametagHandler.reloadOthersFor(player);
 
+        // Delayed nametag refresh to ensure match handler has fully removed the player
+        // Fixes: name color from match (e.g. gray for dead) persisting in lobby
+        Bukkit.getScheduler().runTaskLater(RevilsPvP.getInstance(), () -> {
+            if (player.isOnline()) {
+                RevilsPvPNametagProvider.clearCache(player);
+                FrozenNametagHandler.reloadPlayer(player);
+                FrozenNametagHandler.reloadOthersFor(player);
+            }
+        }, 2L);
+
         VisibilityUtils.updateVisibility(player);
         PatchedPlayerUtils.resetInventory(player, GameMode.SURVIVAL, true);
         InventoryUtils.resetInventoryDelayed(player);
 
-        // Removed manual Requeue item setting as it conflicts with LobbyUtils (which puts it in slot 2)
-        // and overrides Rematch items (which are in slot 3). 
-        // InventoryUtils.resetInventoryDelayed(player) will handle rendering Lobby items correctly.
+        // Removed manual Requeue item setting as it conflicts with LobbyUtils (which
+        // puts it in slot 2)
+        // and overrides Rematch items (which are in slot 3).
+        // InventoryUtils.resetInventoryDelayed(player) will handle rendering Lobby
+        // items correctly.
 
         player.setGameMode(GameMode.SURVIVAL);
         player.setMaximumNoDamageTicks(20);
