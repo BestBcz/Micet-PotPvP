@@ -13,7 +13,7 @@ import kotlin.random.Random
 object SkywarsGameEventTypeParameter : GameParameter {
 
     private const val NAME = "Type"
-    private val options = listOf(Classic, RevilsPvP)
+    private val options = listOf(Classic, MicetPvP)
 
     override fun getDisplayName(): String {
         return NAME
@@ -183,9 +183,9 @@ object SkywarsGameEventTypeParameter : GameParameter {
 
     }
 
-    object RevilsPvP : SkywarsGameEventTypeOption {
+    object MicetPvP : SkywarsGameEventTypeOption {
 
-        private const val NAME = "RevilsPvP"
+        private const val NAME = "MicetPvP"
         private val icon = ItemStack(Material.POTION, 1, 16421)
 
         private val loot = object : SkywarsGameEventLoot {

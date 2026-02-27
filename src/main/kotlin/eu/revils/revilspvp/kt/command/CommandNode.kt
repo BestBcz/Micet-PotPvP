@@ -7,7 +7,7 @@ import eu.revils.revilspvp.kt.command.data.parameter.ParameterData
 import eu.revils.revilspvp.kt.command.data.parameter.ParameterType
 import com.google.common.base.Strings
 import mkremins.fanciful.FancyMessage
-import eu.revils.revilspvp.RevilsPvP
+import eu.bcz.micetpvp.MicetPvP
 import org.apache.commons.lang.StringUtils
 import org.bukkit.ChatColor
 import org.bukkit.command.CommandException
@@ -247,7 +247,7 @@ class CommandNode(var name: String?,
                     argument = arguments.join(index)
                 }
 
-                var type: ParameterType<*>? = RevilsPvP.getInstance().commandHandler.getParameterType(data.type)
+                var type: ParameterType<*>? = MicetPvP.getInstance().commandHandler.getParameterType(data.type)
 
                 if (data.parameterType != null) {
                     try {
@@ -282,7 +282,7 @@ class CommandNode(var name: String?,
             val executionThreshold = 10 // command threshold
 
             if (!async && logToConsole && stop - start >= executionThreshold) {
-                RevilsPvP.getInstance().logger.warning("Command '/" + getFullLabel() + "' took " + (stop - start) + "ms!")
+                MicetPvP.getInstance().logger.warning("Command '/" + getFullLabel() + "' took " + (stop - start) + "ms!")
             }
 
             return true

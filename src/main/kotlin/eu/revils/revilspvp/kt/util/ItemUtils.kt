@@ -1,6 +1,6 @@
 package eu.revils.revilspvp.kt.util
 
-import eu.revils.revilspvp.RevilsPvP
+import eu.bcz.micetpvp.MicetPvP
 import org.apache.commons.io.IOUtils
 import org.apache.commons.lang.WordUtils
 import org.bukkit.ChatColor
@@ -95,7 +95,7 @@ object ItemUtils {
 
     private fun readLines(): List<String>? {
         return try {
-            IOUtils.readLines(RevilsPvP::class.java.classLoader.getResourceAsStream("items.csv")) as List<String>?
+            IOUtils.readLines(MicetPvP::class.java.classLoader.getResourceAsStream("items.csv")) as List<String>?
         } catch (e: IOException) {
             e.printStackTrace()
             null

@@ -3,7 +3,7 @@ package com.qrakn.morpheus.game.event.impl.lms
 import com.qrakn.morpheus.game.GameQueue
 import com.qrakn.morpheus.game.bukkit.event.PlayerGameInteractionEvent
 import com.qrakn.morpheus.game.bukkit.event.PlayerQuitGameEvent
-import eu.revils.revilspvp.RevilsPvP
+import eu.bcz.micetpvp.MicetPvP
 import org.bukkit.Bukkit
 import org.bukkit.ChatColor
 import org.bukkit.Material
@@ -191,7 +191,7 @@ class LastManStandingGameEventListeners : Listener {
                 Bukkit.getPluginManager().callEvent(PlayerGameInteractionEvent(event.entity, game))
                 logic.check()
             }
-        }.runTaskLater(RevilsPvP.getInstance(), 2L)
+        }.runTaskLater(MicetPvP.getInstance(), 2L)
     }
 
 }

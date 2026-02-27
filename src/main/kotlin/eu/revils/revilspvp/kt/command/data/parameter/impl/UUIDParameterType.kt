@@ -1,6 +1,6 @@
 package eu.revils.revilspvp.kt.command.data.parameter.impl
 
-import eu.revils.revilspvp.RevilsPvP
+import eu.bcz.micetpvp.MicetPvP
 import eu.revils.revilspvp.kt.command.data.parameter.ParameterType
 import org.bukkit.Bukkit
 import org.bukkit.ChatColor
@@ -20,7 +20,7 @@ class UUIDParameterType : ParameterType<UUID?> {
         return try {
             UUID.fromString(source)
         } catch (e: Exception) {
-            val fromCache = RevilsPvP.getInstance().uuidCache.uuid(source)
+            val fromCache = MicetPvP.getInstance().uuidCache.uuid(source)
 
             if (fromCache != null) {
                 return fromCache

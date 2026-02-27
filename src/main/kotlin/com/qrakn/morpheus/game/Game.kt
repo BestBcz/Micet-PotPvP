@@ -7,7 +7,7 @@ import com.qrakn.morpheus.game.event.GameEvent
 import com.qrakn.morpheus.game.event.impl.lms.LastManStandingGameEventLogic
 import com.qrakn.morpheus.game.util.team.GameTeamSizeParameter
 import com.qrakn.morpheus.game.parameter.GameParameterOption
-import eu.revils.revilspvp.arena.Arena
+import eu.bcz.micetpvp.arena.Arena
 import org.bukkit.Bukkit
 import org.bukkit.ChatColor
 import org.bukkit.GameMode

@@ -1,0 +1,43 @@
+package eu.bcz.micetpvp.command;
+
+import eu.bcz.micetpvp.MicetPvP;
+import eu.bcz.micetpvp.elo.repository.EloRepository;
+import eu.bcz.micetpvp.kittype.KitType;
+import eu.revils.revilspvp.kt.command.Command;
+import net.minecraft.util.com.google.common.collect.ImmutableSet;
+import org.bukkit.Bukkit;
+
+import org.bukkit.OfflinePlayer;
+import org.bukkit.entity.Player;
+
+import java.io.IOException;
+import java.util.Map;
+
+public final class EloConvertCommand {
+
+    @Command(names = { "eloconvert" }, permission = "op")
+    public static void eloconvert(Player sender) {
+        OfflinePlayer[] offlinePlayers = Bukkit.getOfflinePlayers();
+
+        EloRepository repository = MicetPvP.getInstance().getEloHandler().getEloRepository();
+
+        for (int i = 0; i < offlinePlayers.length; i++) {
+            OfflinePlayer target = offlinePlayers[i];
+
+            if (i % 100 == 0) {
+                sender.sendMessage(MicetPvP.getInstance().getMessageConfig().get("admin.elo-convert.progress")
+                        .replace("<current>", String.valueOf(i))
+                        .replace("<total>", String.valueOf(offlinePlayers.length)));
+            }
+
+            try {
+                Map<KitType, Integer> map = repository.loadElo(ImmutableSet.of(target.getUniqueId()));
+                repository.saveElo(ImmutableSet.of(target.getUniqueId()), map);
+            } catch (IOException e) {
+                sender.sendMessage(MicetPvP.getInstance().getMessageConfig().get("admin.elo-convert.error"));
+                e.printStackTrace();
+            }
+        }
+    }
+
+}

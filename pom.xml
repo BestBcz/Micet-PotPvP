@@ -6,9 +6,9 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>eu.revils</groupId>
-    <artifactId>RevilsPvP</artifactId>
+    <artifactId>MicetPvP</artifactId>
     <version>3.1</version>
-    <name>RevilsPvP</name>
+    <name>MicetPvP</name>
 
     <!-- ===================== -->
     <!-- Java / Kotlin Version -->
@@ -149,11 +149,11 @@
                 <relocations>
                     <relocation>
                         <pattern>com.google.gson</pattern>
-                        <shadedPattern>eu.revils.revilspvp.libs.gson</shadedPattern>
+                        <shadedPattern>eu.bcz.micetpvp.libs.gson</shadedPattern>
                     </relocation>
                     <relocation>
                         <pattern>kotlin</pattern>
-                        <shadedPattern>eu.revils.revilspvp.libs.kotlin</shadedPattern>
+                        <shadedPattern>eu.bcz.micetpvp.libs.kotlin</shadedPattern>
                     </relocation>
                 </relocations>
             </configuration>

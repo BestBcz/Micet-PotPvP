@@ -1,6 +1,6 @@
 package eu.revils.revilspvp.kt.command.data.method
 
-import eu.revils.revilspvp.RevilsPvP
+import eu.bcz.micetpvp.MicetPvP
 import eu.revils.revilspvp.kt.command.Command
 import eu.revils.revilspvp.kt.command.CommandHandler
 import eu.revils.revilspvp.kt.command.CommandNode
@@ -32,7 +32,7 @@ class MethodProcessor : Processor<Method, Set<CommandNode>?> {
                         if (parameter.isAnnotationPresent(Param::class.java)) {
                             val param: Param = parameter.getAnnotation(Param::class.java)
                             val hash = setOf(*param.tabCompleteFlags)
-                            val data = ParameterData(param.name, param.defaultValue, parameter.type, param.wildcard, i, hash, RevilsPvP.getInstance().commandHandler.parameterTypeMap[parameter.type]?.javaClass)
+                            val data = ParameterData(param.name, param.defaultValue, parameter.type, param.wildcard, i, hash, MicetPvP.getInstance().commandHandler.parameterTypeMap[parameter.type]?.javaClass)
                             allParams.add(data)
                         } else {
                             if (!parameter.isAnnotationPresent(Flag::class.java)) {

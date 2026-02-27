@@ -7,7 +7,7 @@ import com.qrakn.morpheus.game.event.GameEventLogic
 import com.qrakn.morpheus.game.util.team.GameTeamSizeParameter
 import com.qrakn.morpheus.game.parameter.GameParameter
 import com.qrakn.morpheus.game.util.team.GameTeamEventLogic
-import eu.revils.revilspvp.RevilsPvPLang
+import eu.bcz.micetpvp.MicetPvPLang
 import org.bukkit.ChatColor
 import org.bukkit.Material
 import org.bukkit.Statistic
@@ -58,7 +58,7 @@ object SkywarsGameEvent : GameEvent {
             name = "2v2 $name"
         }
 
-        eu.revils.revilspvp.scoreboard.ScoreboardHelper.addSeparator(toReturn)
+        eu.bcz.micetpvp.scoreboard.ScoreboardHelper.addSeparator(toReturn)
         toReturn.add("&fEvent&7: &a$name")
         toReturn.add("&fPlayers&7: &a${logic.getPlayersLeft()}/${game.getMaxPlayers()}")
 
@@ -66,8 +66,8 @@ object SkywarsGameEvent : GameEvent {
             toReturn.add("&fKills&7: &a${player.getStatistic(Statistic.PLAYER_KILLS)}")
         }
         toReturn.add("")
-        toReturn.add(eu.revils.revilspvp.scoreboard.ScoreboardHelper.FOOTER)
-        eu.revils.revilspvp.scoreboard.ScoreboardHelper.addSeparatorLong(toReturn)
+        toReturn.add(eu.bcz.micetpvp.scoreboard.ScoreboardHelper.FOOTER)
+        eu.bcz.micetpvp.scoreboard.ScoreboardHelper.addSeparatorLong(toReturn)
         return toReturn
     }
 

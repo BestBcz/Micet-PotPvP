@@ -1,6 +1,6 @@
 package eu.revils.revilspvp.kt.redis
 
-import eu.revils.revilspvp.RevilsPvP
+import eu.bcz.micetpvp.MicetPvP
 import redis.clients.jedis.Jedis
 import redis.clients.jedis.JedisPool
 import redis.clients.jedis.JedisPoolConfig
@@ -24,7 +24,7 @@ class Redis : Closeable {
 
             localJedisPool = JedisPool(JedisPoolConfig(), localCredentials.host, localCredentials.port, TIMEOUT, password, localCredentials.dbId)
         } catch (e: Exception) {
-            RevilsPvP.getInstance().logger.warning("Couldn't connect to a Redis instance at ${localCredentials.host}:${localCredentials.port}")
+            MicetPvP.getInstance().logger.warning("Couldn't connect to a Redis instance at ${localCredentials.host}:${localCredentials.port}")
             e.printStackTrace()
         }
 
@@ -37,7 +37,7 @@ class Redis : Closeable {
 
             backboneJedisPool = JedisPool(JedisPoolConfig(), backboneCredentials.host, backboneCredentials.port, TIMEOUT, password, backboneCredentials.dbId)
         } catch (e: Exception) {
-            RevilsPvP.getInstance().logger.warning("Couldn't connect to a Backbone Redis instance at ${backboneCredentials.host}:${backboneCredentials.port}")
+            MicetPvP.getInstance().logger.warning("Couldn't connect to a Backbone Redis instance at ${backboneCredentials.host}:${backboneCredentials.port}")
             e.printStackTrace()
         }
     }

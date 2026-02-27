@@ -1,6 +1,6 @@
 package eu.revils.revilspvp.kt.util.serialization
 
-import eu.revils.revilspvp.RevilsPvP
+import eu.bcz.micetpvp.MicetPvP
 import org.bukkit.craftbukkit.libs.com.google.gson.*
 import org.bukkit.Location
 import java.lang.reflect.Type
@@ -37,7 +37,7 @@ class LocationAdapter : JsonDeserializer<Location>, JsonSerializer<Location> {
             }
 
             val jsonObject = jsonElement.getAsJsonObject()
-            val world = RevilsPvP.getInstance().server.getWorld(jsonObject.get("world").getAsString())
+            val world = MicetPvP.getInstance().server.getWorld(jsonObject.get("world").getAsString())
             val x = jsonObject.get("x").getAsDouble()
             val y = jsonObject.get("y").getAsDouble()
             val z = jsonObject.get("z").getAsDouble()

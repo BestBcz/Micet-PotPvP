@@ -1,7 +1,7 @@
 package eu.revils.revilspvp.kt.util.serialization
 
 import com.mongodb.BasicDBObject
-import eu.revils.revilspvp.RevilsPvP
+import eu.bcz.micetpvp.MicetPvP
 import org.bukkit.Location
 
 object LocationSerializer {
@@ -28,7 +28,7 @@ object LocationSerializer {
             return null
         }
 
-        val world = RevilsPvP.getInstance().server.getWorld(dbObject.getString("world"))
+        val world = MicetPvP.getInstance().server.getWorld(dbObject.getString("world"))
         val x = dbObject.getDouble("x")
         val y = dbObject.getDouble("y")
         val z = dbObject.getDouble("z")

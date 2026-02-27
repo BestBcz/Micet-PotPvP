@@ -1,6 +1,6 @@
 package eu.revils.revilspvp.kt.visibility
 
-import eu.revils.revilspvp.RevilsPvP
+import eu.bcz.micetpvp.MicetPvP
 import org.bukkit.Bukkit
 import org.bukkit.ChatColor
 import org.bukkit.entity.Player
@@ -12,7 +12,7 @@ class VisibilityEngine {
     private val overrideHandlers = LinkedHashMap<String, OverrideHandler>()
 
     fun load() {
-        RevilsPvP.getInstance().server.pluginManager.registerEvents(VisibilityListener(), RevilsPvP.getInstance())
+        MicetPvP.getInstance().server.pluginManager.registerEvents(VisibilityListener(), MicetPvP.getInstance())
     }
 
     fun registerHandler(identifier: String, handler: VisibilityHandler) {

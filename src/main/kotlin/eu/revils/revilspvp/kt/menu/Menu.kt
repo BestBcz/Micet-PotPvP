@@ -1,6 +1,6 @@
 package eu.revils.revilspvp.kt.menu
 
-import eu.revils.revilspvp.RevilsPvP
+import eu.bcz.micetpvp.MicetPvP
 import eu.revils.revilspvp.kt.util.Reflections
 import org.apache.commons.lang.StringUtils
 import org.bukkit.entity.Player
@@ -72,7 +72,7 @@ abstract class Menu {
 
     fun openMenu(player: Player) {
         if (async) {
-            RevilsPvP.getInstance().server.scheduler.runTaskAsynchronously(RevilsPvP.getInstance()) {
+            MicetPvP.getInstance().server.scheduler.runTaskAsynchronously(MicetPvP.getInstance()) {
                 try {
                     asyncLoadResources { successfulLoad ->
                         if (successfulLoad) {
@@ -120,7 +120,7 @@ abstract class Menu {
 
             update(player)
         } else {
-            RevilsPvP.getInstance().server.scheduler.runTaskLater(RevilsPvP.getInstance(), {
+            MicetPvP.getInstance().server.scheduler.runTaskLater(MicetPvP.getInstance(), {
                 if (OPEN_CUSTOM_INVENTORY_METHOD_LEGACY != null) {
                     OPEN_CUSTOM_INVENTORY_METHOD_LEGACY.invoke(player, inv, entityPlayer, 0)
                 } else {
@@ -162,7 +162,7 @@ abstract class Menu {
             }
         }
 
-        runnable.runTaskTimer(RevilsPvP.getInstance(), 6L, 6L)
+        runnable.runTaskTimer(MicetPvP.getInstance(), 6L, 6L)
 
         checkTasks[player.name] = runnable
     }

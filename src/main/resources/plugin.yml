@@ -1,10 +1,10 @@
-name: RevilsPvP
+name: MicetPvP
 authors:
   - Elb1to
   - Scalebound
   - BestBcz
 version: 3.1
-description: PotPvP for Revils Network by Elb1to and Scalebound.
-main: eu.revils.revilspvp.RevilsPvP
+description: PotPvP for Micet Network by BestBcz , Elb1to and Scalebound.
+main: eu.bcz.micetpvp.MicetPvP
 depend:
   - ProtocolLib

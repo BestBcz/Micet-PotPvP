@@ -3,7 +3,7 @@ package eu.revils.revilspvp.kt.protocol
 import com.comphenix.protocol.PacketType
 import com.comphenix.protocol.events.PacketAdapter
 import com.comphenix.protocol.events.PacketEvent
-import eu.revils.revilspvp.RevilsPvP
+import eu.bcz.micetpvp.MicetPvP
 import net.minecraft.server.v1_7_R4.MinecraftServer
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
@@ -11,7 +11,7 @@ import org.bukkit.event.player.PlayerQuitEvent
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
-class PingAdapter : PacketAdapter(RevilsPvP.getInstance(), PacketType.Play.Server.KEEP_ALIVE, PacketType.Play.Client.KEEP_ALIVE), Listener {
+class PingAdapter : PacketAdapter(MicetPvP.getInstance(), PacketType.Play.Server.KEEP_ALIVE, PacketType.Play.Client.KEEP_ALIVE), Listener {
 
     override fun onPacketSending(event: PacketEvent?) {
         val id = event!!.packet.integers.read(0) as Int

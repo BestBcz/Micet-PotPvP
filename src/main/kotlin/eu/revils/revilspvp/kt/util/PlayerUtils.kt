@@ -1,6 +1,6 @@
 package eu.revils.revilspvp.kt.util
 
-import eu.revils.revilspvp.RevilsPvP
+import eu.bcz.micetpvp.MicetPvP
 import eu.revils.revilspvp.kt.protocol.InventoryAdapter
 import eu.revils.revilspvp.kt.protocol.PingAdapter
 import net.minecraft.server.v1_7_R4.*
@@ -123,7 +123,7 @@ object PlayerUtils {
             }
 
             if (hideAfter) {
-                Bukkit.getScheduler().runTaskLater(RevilsPvP.getInstance(), {
+                Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), {
                     for (target in sentTo) {
                         val playerConnection = (target as CraftPlayer).handle.playerConnection
                         val packet = PacketPlayOutEntityDestroy(player.entityId)

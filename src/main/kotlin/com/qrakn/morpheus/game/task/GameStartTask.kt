@@ -3,8 +3,8 @@ package com.qrakn.morpheus.game.task
 import com.qrakn.morpheus.game.Game
 import com.qrakn.morpheus.game.GameState
 import com.qrakn.morpheus.game.bukkit.event.GameStateChangeEvent
-import eu.revils.revilspvp.RevilsPvP
-import eu.revils.revilspvp.arena.Arena
+import eu.bcz.micetpvp.MicetPvP
+import eu.bcz.micetpvp.arena.Arena
 import org.apache.commons.lang.StringUtils
 import org.bukkit.Bukkit
 import org.bukkit.ChatColor
@@ -19,7 +19,7 @@ class GameStartTask(private val plugin: JavaPlugin, game: Game) {
     private val interval = 15
 
     init {
-        val arena: Optional<Arena> = RevilsPvP.getInstance().arenaHandler.allocateUnusedArena {it.event == game.event && it.isEnabled}
+        val arena: Optional<Arena> = MicetPvP.getInstance().arenaHandler.allocateUnusedArena {it.event == game.event && it.isEnabled}
 
         if (arena.isPresent) {
             Bukkit.getPluginManager().callEvent(GameStateChangeEvent(game, GameState.STARTING))

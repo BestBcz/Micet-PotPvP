@@ -1,6 +1,6 @@
 package eu.revils.revilspvp.kt.uuid
 
-import eu.revils.revilspvp.RevilsPvP
+import eu.bcz.micetpvp.MicetPvP
 import org.bukkit.Bukkit
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
@@ -64,7 +64,7 @@ abstract class UUIDCache : Listener {
 
     @EventHandler
     fun onPlayerJoin(event: PlayerJoinEvent) {
-        RevilsPvP.getInstance().server.scheduler.runTaskAsynchronously(RevilsPvP.getInstance()) {
+        MicetPvP.getInstance().server.scheduler.runTaskAsynchronously(MicetPvP.getInstance()) {
             update(event.player.uniqueId, event.player.name)
         }
     }

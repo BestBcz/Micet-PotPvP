@@ -1,6 +1,6 @@
 package eu.revils.revilspvp.kt.visibility
 
-import eu.revils.revilspvp.RevilsPvP
+import eu.bcz.micetpvp.MicetPvP
 import org.apache.commons.lang.StringUtils
 import org.bukkit.Bukkit
 import org.bukkit.event.EventHandler
@@ -13,7 +13,7 @@ class VisibilityListener : Listener {
 
     @EventHandler(priority = EventPriority.LOWEST)
     fun onPlayerJoin(event: PlayerJoinEvent) {
-        RevilsPvP.getInstance().visibilityEngine.update(event.player)
+        MicetPvP.getInstance().visibilityEngine.update(event.player)
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -23,7 +23,7 @@ class VisibilityListener : Listener {
         completions.clear()
 
         for (target in Bukkit.getOnlinePlayers()) {
-            if (!RevilsPvP.getInstance().visibilityEngine.treatAsOnline(target, event.player)) {
+            if (!MicetPvP.getInstance().visibilityEngine.treatAsOnline(target, event.player)) {
                 continue
             }
 

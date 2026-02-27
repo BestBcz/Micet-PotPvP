@@ -2,14 +2,14 @@
 
 Duels, previously referred to as invites, let players / parties start matches with other players / parties.
 
-A previous (bad) implementation exists [here](https://github.com/FrozenOrb/RevilsPvP/tree/master/potpvp-lobby/src/main/java/net/frozenorb/potpvp/lobby/invite), however it should only be used for reference for lapses in documentation. See Technical Notes section for more.
+A previous (bad) implementation exists [here](https://github.com/FrozenOrb/MicetPvP/tree/master/potpvp-lobby/src/main/java/net/frozenorb/potpvp/lobby/invite), however it should only be used for reference for lapses in documentation. See Technical Notes section for more.
 
 # Intro
 
 Duels can exist in player vs player or party vs party variations. When sent via
 /duel, a message is sent to the target of the duel (either a player or a party) informing them of the duel and offering clickable buttons to
 accept the duel. Duels cannot be explicitly declined, only ignored. When mutual duels have been sent (ex A sends a duel invite to B, B then
-sends A a duel invite for the same kit type), the duel invite is automatically accepted. Duel invites expire after 30 seconds, and should respect the [setting](https://github.com/FrozenOrb/RevilsPvP-SI/blob/master/src/main/java/net/frozenorb/potpvp/setting/Setting.java#L64) available to some players. Players can only send/receive invites when they're in a lobby (when `RevilsPvPSI.getInstance().getMatchHandler().isPlayingOrSpectatingMatch(Player)` is false)
+sends A a duel invite for the same kit type), the duel invite is automatically accepted. Duel invites expire after 30 seconds, and should respect the [setting](https://github.com/FrozenOrb/MicetPvP-SI/blob/master/src/main/java/net/frozenorb/potpvp/setting/Setting.java#L64) available to some players. Players can only send/receive invites when they're in a lobby (when `MicetPvPSI.getInstance().getMatchHandler().isPlayingOrSpectatingMatch(Player)` is false)
 
 # Commands
 
@@ -40,8 +40,8 @@ Accepts an invite from another player/party. No kit type input is required, will
 * If the sender is not in a party
   * Look for an invite from a player to this player and accept
 
-Reference: [1](https://github.com/FrozenOrb/RevilsPvP/blob/master/potpvp-lobby/src/main/java/net/frozenorb/potpvp/lobby/invite/InviteHandler.java#L304),
-[2](https://github.com/FrozenOrb/RevilsPvP/blob/master/potpvp-lobby/src/main/java/net/frozenorb/potpvp/lobby/invite/InviteHandler.java#L170)
+Reference: [1](https://github.com/FrozenOrb/MicetPvP/blob/master/potpvp-lobby/src/main/java/net/frozenorb/potpvp/lobby/invite/InviteHandler.java#L304),
+[2](https://github.com/FrozenOrb/MicetPvP/blob/master/potpvp-lobby/src/main/java/net/frozenorb/potpvp/lobby/invite/InviteHandler.java#L170)
 
 # Menus
 
@@ -64,12 +64,12 @@ When clicked a duel request is sent to the target party, in the same way `/duel 
 
 This menu should live update.
 
-Reference: [1](https://github.com/FrozenOrb/RevilsPvP/blob/master/potpvp-lobby/src/main/java/net/frozenorb/potpvp/lobby/invite/button/otherparties/ChallengePartyButton.java),
-[2](https://github.com/FrozenOrb/RevilsPvP/blob/master/potpvp-lobby/src/main/java/net/frozenorb/potpvp/lobby/invite/menu/OtherPartiesMenu.java)
+Reference: [1](https://github.com/FrozenOrb/MicetPvP/blob/master/potpvp-lobby/src/main/java/net/frozenorb/potpvp/lobby/invite/button/otherparties/ChallengePartyButton.java),
+[2](https://github.com/FrozenOrb/MicetPvP/blob/master/potpvp-lobby/src/main/java/net/frozenorb/potpvp/lobby/invite/menu/OtherPartiesMenu.java)
 
 # Technical Notes
 
 * qLib's menu system has a built in pagination system, visible [here](https://github.com/FrozenOrb/qLib/tree/master/src/main/java/net/frozenorb/qlib/menu/pagination).
 * Previously we tried to use generics to make one `DuelInvite` class which lets the target/sender type be specified,
 which did not wok well - likely could have been done properly, but similar to queues it's likely easier to avoid using generics
-* Methods like `Set<DuelInvite> getDuelInvites(Party target)` and `DuelInvite getDuelInvite(Party sender, Party target)` (and the same for individual players) would integrate nicely with the rest of RevilsPvP.
+* Methods like `Set<DuelInvite> getDuelInvites(Party target)` and `DuelInvite getDuelInvite(Party sender, Party target)` (and the same for individual players) would integrate nicely with the rest of MicetPvP.

@@ -8,7 +8,7 @@ import com.qrakn.morpheus.game.event.impl.sumo.SumoGameEventLogic
 import com.qrakn.morpheus.game.util.team.GameTeam
 import com.qrakn.morpheus.game.util.team.GameTeamEventLogic
 import com.qrakn.morpheus.game.util.team.GameTeamSizeParameter
-import eu.revils.revilspvp.RevilsPvP
+import eu.bcz.micetpvp.MicetPvP
 import org.bukkit.Bukkit
 import org.bukkit.ChatColor
 import org.bukkit.Material
@@ -233,7 +233,7 @@ class BracketsGameEventListeners : Listener {
                         event.entity.teleport(game.arena.spectatorSpawn)
                         Bukkit.getPluginManager().callEvent(PlayerGameInteractionEvent(event.entity, game))
                     }
-                }.runTaskLater(RevilsPvP.getInstance(), 2L)
+                }.runTaskLater(MicetPvP.getInstance(), 2L)
             }
         }
     }

@@ -1,6 +1,6 @@
 package eu.revils.revilspvp.kt.command.bukkit
 
-import eu.revils.revilspvp.RevilsPvP
+import eu.bcz.micetpvp.MicetPvP
 import eu.revils.revilspvp.kt.command.CommandCompat
 import eu.revils.revilspvp.kt.command.CommandNode
 import eu.revils.revilspvp.kt.command.data.argument.ArgumentProcessor
@@ -152,7 +152,7 @@ class ExtendedCommand(val node: CommandNode, private val plugin: JavaPlugin) : C
                 }
 
                 val data: ParameterData = params[fixed]!!
-                val parameterType: ParameterType<*>? = RevilsPvP.getInstance().commandHandler.getParameterType(data.type)
+                val parameterType: ParameterType<*>? = MicetPvP.getInstance().commandHandler.getParameterType(data.type)
 
                 if (parameterType != null) {
                     if (currentIndex < realArgs.size && realArgs[currentIndex].equals(realNode.name, true)) {

@@ -2,7 +2,7 @@ package com.qrakn.morpheus.game.event.impl.brackets
 
 import com.qrakn.morpheus.game.parameter.GameParameter
 import com.qrakn.morpheus.game.parameter.GameParameterOption
-import eu.revils.revilspvp.kittype.KitType
+import eu.bcz.micetpvp.kittype.KitType
 import org.bukkit.Material
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack

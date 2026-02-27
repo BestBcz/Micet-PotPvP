@@ -1,6 +1,6 @@
 package eu.revils.revilspvp.kt.util
 
-import eu.revils.revilspvp.RevilsPvP
+import eu.bcz.micetpvp.MicetPvP
 import org.bukkit.Chunk
 import org.bukkit.Location
 import org.bukkit.World
@@ -46,7 +46,7 @@ class Cuboid : Iterable<Block>, Cloneable, ConfigurationSerializable {
 
     val world: World
         get() =
-            RevilsPvP.getInstance().server.getWorld(worldName)
+            MicetPvP.getInstance().server.getWorld(worldName)
                     ?: throw IllegalStateException("World '$worldName' is not loaded")
 
     val sizeX: Int

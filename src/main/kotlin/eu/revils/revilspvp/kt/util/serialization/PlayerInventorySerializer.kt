@@ -1,7 +1,7 @@
 package eu.revils.revilspvp.kt.util.serialization
 
 import com.mongodb.BasicDBObject
-import eu.revils.revilspvp.RevilsPvP
+import eu.bcz.micetpvp.MicetPvP
 import org.bukkit.Material
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
@@ -11,12 +11,12 @@ object PlayerInventorySerializer {
 
     @JvmStatic
     fun serialize(player: Player): String {
-        return RevilsPvP.plainGson.toJson(PlayerInventoryWrapper(player) as Any)
+        return MicetPvP.plainGson.toJson(PlayerInventoryWrapper(player) as Any)
     }
 
     @JvmStatic
     fun deserialize(json: String): PlayerInventoryWrapper {
-        return RevilsPvP.plainGson.fromJson(json, PlayerInventoryWrapper::class.java)
+        return MicetPvP.plainGson.fromJson(json, PlayerInventoryWrapper::class.java)
     }
 
     @JvmStatic

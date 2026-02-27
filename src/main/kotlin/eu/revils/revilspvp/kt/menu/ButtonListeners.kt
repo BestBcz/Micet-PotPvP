@@ -1,6 +1,6 @@
 package eu.revils.revilspvp.kt.menu
 
-import eu.revils.revilspvp.RevilsPvP
+import eu.bcz.micetpvp.MicetPvP
 import org.bukkit.event.Listener
 import org.bukkit.entity.Player
 import org.bukkit.event.inventory.InventoryCloseEvent
@@ -56,7 +56,7 @@ class ButtonListeners : Listener {
                 }
 
                 if (event.isCancelled) {
-                    Bukkit.getScheduler().runTaskLater(RevilsPvP.getInstance(), { player.updateInventory() }, 1L)
+                    Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), { player.updateInventory() }, 1L)
                 }
             } else if (event.click == ClickType.SHIFT_LEFT || event.click == ClickType.SHIFT_RIGHT) {
                 event.isCancelled = true
