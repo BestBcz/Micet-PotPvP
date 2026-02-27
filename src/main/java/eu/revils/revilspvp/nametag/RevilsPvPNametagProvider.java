@@ -118,11 +118,9 @@ public final class RevilsPvPNametagProvider extends NametagProvider {
     }
 
     /**
-     * Get AquaCore's tag prefix + rank prefix for a player.
-     * Uses bracket format with same color as the tag/rank to save characters.
-     * Format: "§c[TagName]" instead of "§7[§cTagName§7] §r"
-     * The brackets use the same color as the tag/rank itself, so no extra
-     * color codes are needed for brackets, saving valuable characters.
+     * Get AquaCore's nametag prefix for a player.
+     * Uses the new multi-nametag system - iterates through equippedNameTags.
+     * Rank prefix is no longer added separately (use rank category tags instead).
      * Returns empty string if AquaCore is not available.
      */
     private static String getAquaCorePrefix(Player player) {
@@ -140,37 +138,10 @@ public final class RevilsPvPNametagProvider extends NametagProvider {
             if (playerData == null)
                 return "";
 
-            // Build tag prefix with brackets in the same color
-            // Format: "§c[Parkour]" - brackets share the tag color to save chars
-            String tagPrefix = "";
-            me.activated.core.api.tags.Tag tag = playerData.getTag();
-            if (tag != null
-                    && (player.hasPermission("aqua.tags." + tag.getName().toLowerCase())
-                            || player.hasPermission("aqua.tags.all"))) {
-                // Use tag color + optional unique color + [tag display name]
-                String tagColor = tag.getColor().toString();
-                String uniqueColor = "";
-                try {
-                    String playerTagColor = playerData.getTagColor();
-                    if (playerTagColor != null && !playerTagColor.isEmpty()) {
-                        ChatColor uc = ChatColor.valueOf(playerTagColor);
-                        uniqueColor = uc.toString();
-                    }
-                } catch (Exception ignored) {
-                }
-                // Bracket format with same color: "§c[Parkour]"
-                tagPrefix = tagColor + uniqueColor + "[" + tag.getPrefix() + "]";
-            }
+            // Use the new nametag prefix system
+            String nameTagPrefix = aquaCore.getTagManagement().getNameTagPrefix(player);
 
-            // Build rank prefix with brackets in the same color
-            // Format: "§c[Admin]" - brackets share the rank color
-            String rankPrefix = "";
-            me.activated.core.api.rank.RankData rankData = playerData.getHighestRank();
-            if (rankData != null && !rankData.isDefaultRank()) {
-                rankPrefix = rankData.getColor().toString() + "[" + rankData.getName() + "]";
-            }
-
-            return stripTrailingFormatting(tagPrefix + rankPrefix);
+            return stripTrailingFormatting(nameTagPrefix);
         } catch (Exception e) {
             // AquaCore not loaded or API changed
             return "";
