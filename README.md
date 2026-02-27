@@ -1,5 +1,5 @@
-# MicetPvP by Elb1to
- MineHQ's PotPvP fork made for Revils Network
+# MicetPvP by BestBcz
+ "MineHQ's PotPvP fork made for Revils Network"'s fork made for Micet
 
 ## How to make Arenas | /arena
  * Step #1 - Make your arena
