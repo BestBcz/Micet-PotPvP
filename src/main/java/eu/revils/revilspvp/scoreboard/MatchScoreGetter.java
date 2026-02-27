@@ -104,10 +104,10 @@ final class MatchScoreGetter implements BiConsumer<Player, LinkedList<String>> {
         if (isBoxing) {
             int yourHits = match.getTotalHits().getOrDefault(player.getUniqueId(), 0);
             int theirHits = match.getTotalHits().getOrDefault(otherTeam.getFirstMember(), 0);
-            scores.add("&f" + yourHits  + "&f/100 Hits" + "&7: &b" + "You" );
+            scores.add("&f "+yourHits  + "&f/100 Hits" + "&7: &b" + "You" );
             scores.add("&f" + theirHits + "&f/100 Hits" + "&7: &b" + opponentName);
+            scores.add("");
         }
-        scores.add("");
         if (opponent != null) {
             scores.add("&fTheir Ping&7: &b" + PlayerUtils.getPing(opponent) + "ms");
         }
