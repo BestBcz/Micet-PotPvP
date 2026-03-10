@@ -37,6 +37,8 @@ public class BotDuelListener implements Listener {
             return;
         }
 
+        handler.grantAntiCheatBypass(bot);
+
         // Schedule the match start for next tick to ensure bot is fully loaded
         Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> {
             UUID pendingPlayerUuid = handler.findPendingPlayerByKitType(kitTypeId);
@@ -73,6 +75,8 @@ public class BotDuelListener implements Listener {
     public void onPlayerQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
         UUID uuid = player.getUniqueId();
+
+        handler.revokeAntiCheatBypass(player);
 
         // If a bot quits, clean up
         if (handler.isBotInMatch(uuid)) {

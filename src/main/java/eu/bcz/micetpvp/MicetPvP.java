@@ -265,6 +265,8 @@ public final class MicetPvP extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        eu.bcz.micetpvp.Micet.botduel.BotDuelHandler.getInstance().revokeAllAntiCheatBypasses();
+
         for (Match match : this.matchHandler.getHostedMatches()) {
             if (match.getKitType().isBuildingAllowed())
                 match.getArena().restore();

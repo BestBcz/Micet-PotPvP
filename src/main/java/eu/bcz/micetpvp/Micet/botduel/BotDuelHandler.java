@@ -6,8 +6,9 @@ import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchHandler;
 import eu.bcz.micetpvp.match.MatchTeam;
-import lombok.Getter;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.permissions.PermissionAttachment;
 
 import java.util.Locale;
 import java.util.Map;
@@ -19,7 +20,8 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class BotDuelHandler {
 
-    @Getter
+    private static final String GRIM_BYPASS_PERMISSION = "grimlegacy.bypass";
+
     private static final BotDuelHandler instance = new BotDuelHandler();
 
     /**
@@ -37,7 +39,16 @@ public class BotDuelHandler {
      */
     private final Map<UUID, UUID> botTargets = new ConcurrentHashMap<>();
 
+    /**
+     * Tracks temporary anti-cheat bypass attachments for bot players.
+     */
+    private final Map<UUID, PermissionAttachment> botBypassAttachments = new ConcurrentHashMap<>();
+
     private BotDuelHandler() {
+    }
+
+    public static BotDuelHandler getInstance() {
+        return instance;
     }
 
     /**
@@ -117,6 +128,48 @@ public class BotDuelHandler {
      */
     public boolean isBotInMatch(UUID uuid) {
         return activeBotMatches.containsKey(uuid);
+    }
+
+    /**
+     * Give a bot temporary anti-cheat bypass while it is online.
+     */
+    public void grantAntiCheatBypass(Player bot) {
+        if (bot == null) {
+            return;
+        }
+
+        botBypassAttachments.computeIfAbsent(bot.getUniqueId(), ignored -> {
+            PermissionAttachment attachment = bot.addAttachment(MicetPvP.getInstance());
+            attachment.setPermission(GRIM_BYPASS_PERMISSION, true);
+            return attachment;
+        });
+    }
+
+    /**
+     * Remove the temporary anti-cheat bypass from a bot when it leaves.
+     */
+    public void revokeAntiCheatBypass(Player player) {
+        if (player == null) {
+            return;
+        }
+
+        PermissionAttachment attachment = botBypassAttachments.remove(player.getUniqueId());
+        if (attachment != null) {
+            player.removeAttachment(attachment);
+        }
+    }
+
+    /**
+     * Clear all temporary anti-cheat bypass attachments, typically on shutdown.
+     */
+    public void revokeAllAntiCheatBypasses() {
+        for (Map.Entry<UUID, PermissionAttachment> entry : botBypassAttachments.entrySet()) {
+            Player player = Bukkit.getPlayer(entry.getKey());
+            if (player != null) {
+                player.removeAttachment(entry.getValue());
+            }
+        }
+        botBypassAttachments.clear();
     }
 
     /**
