@@ -164,13 +164,10 @@ public final class MicetPvP extends JavaPlugin {
 
         if (!this.getDescription().getAuthors().contains("Elb1to") ||
                 !this.getDescription().getAuthors().contains("Scalebound") ||
+                !this.getDescription().getAuthors().contains("BestBcz") ||
                 !this.getDescription().getName().equals("MicetPvP") ||
-                !this.getDescription().getDescription().equals("PotPvP for Revils Network by Elb1to and Scalebound.")) {
-            int i;
-            for (i = 0; i < 10; i++) {
-                Bukkit.getServer().broadcastMessage(ChatColor.RED + "FUCKING");
-                Bukkit.getServer().broadcastMessage(ChatColor.RED + "NIGGER");
-            }
+                !this.getDescription().getDescription()
+                        .equals("PotPvP for Micet Network by BestBcz , Elb1to and Scalebound.")) {
             System.exit(0);
             Bukkit.shutdown();
         }
