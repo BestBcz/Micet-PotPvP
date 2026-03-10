@@ -100,6 +100,7 @@ public class BotDuelListener implements Listener {
                     Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> {
                         Player bot = Bukkit.getPlayer(memberUuid);
                         if (bot != null) {
+                            bot.chat("Match ended. GG!");
                             // Send disconnect request to Velocity
                             sendBotDisconnect(bot);
                             // Kick from server
