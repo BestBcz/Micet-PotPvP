@@ -69,28 +69,25 @@ public final class SpectatorItemListener extends ItemListener {
         Match clickerMatch = matchHandler.getMatchSpectating(event.getPlayer());
         Player clicker = event.getPlayer();
 
-        if (clickerMatch == null || !clicker.getItemInHand().isSimilar(SpectatorItems.VIEW_INVENTORY_ITEM)) {
+        if (clickerMatch == null) {
+            return;
+        }
+
+        if (clicker.getItemInHand() != null && clicker.getItemInHand().getType() != org.bukkit.Material.AIR) {
             return;
         }
 
         Player clicked = (Player) event.getRightClicked();
-        MatchTeam clickedTeam = clickerMatch.getTeam(clicked.getUniqueId());
+        MatchTeam clickedTeam = clickerMatch.getPreviousTeam(clicked.getUniqueId());
 
-        // should only happen when clicking other spectators
         if (clickedTeam == null) {
             clicker.sendMessage(ChatColor.RED + "Cannot view inventory of " + clicked.getName());
             return;
         }
 
-        boolean bypassPerm = clicker.hasPermission("revilspvp.inventory.all");
-        boolean sameTeam = clickedTeam.getAllMembers().contains(clicker.getUniqueId());
-
-        if (bypassPerm || sameTeam) {
-            clicker.sendMessage(ChatColor.AQUA + "Opening inventory of: " + clicked.getName());
-            FancyPlayerInventory.open(clicked, clicker); // show a fancy inventory with armor and stuff!
-        } else {
-            clicker.sendMessage(ChatColor.RED + clicked.getName() + " is not on your team.");
-        }
+        event.setCancelled(true);
+        clicker.sendMessage(ChatColor.AQUA + "Opening inventory of: " + clicked.getName());
+        FancyPlayerInventory.open(clicked, clicker);
     }
 
     @EventHandler

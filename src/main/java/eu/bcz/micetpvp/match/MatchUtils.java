@@ -38,20 +38,6 @@ public final class MatchUtils {
         // don't give players who die (and cause the match to end)
         // a fire item, they'll be sent back to the lobby in a few seconds anyway
         if (match.getState() != MatchState.ENDING) {
-            // if they've been on any team or are staff they'll be able to
-            // use this item on at least 1 player. if they can't use it all
-            // we just don't give it to them (UX purposes)
-            boolean canViewInventories = player.hasPermission("revilspvp.inventory.all");
-
-            if (!canViewInventories) {
-                for (MatchTeam team : match.getTeams()) {
-                    if (team.getAllMembers().contains(player.getUniqueId())) {
-                        canViewInventories = true;
-                        break;
-                    }
-                }
-            }
-
             // fill inventory with spectator items
             if (settingHandler.getSetting(player, Setting.VIEW_OTHER_SPECTATORS)) {
                 inventory.setItem(7, SpectatorItems.HIDE_SPECTATORS_ITEM);
@@ -66,7 +52,6 @@ public final class MatchUtils {
                 inventory.setItem(8, SpectatorItems.RETURN_TO_LOBBY_ITEM);
 
                 if (!followHandler.getFollowing(player).isPresent()) {
-                    inventory.setItem(0, LobbyItems.VIEW_INVENTORY_ITEM);
                     inventory.setItem(1, LobbyItems.SPECTATE_MENU_ITEM);
                 }
             }
