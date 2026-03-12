@@ -5,6 +5,8 @@ import com.google.common.collect.Table;
 
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.kittype.KitType;
+import eu.bcz.micetpvp.match.Match;
+import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.party.Party;
 import eu.bcz.micetpvp.queue.listener.QueueGeneralListener;
 import eu.bcz.micetpvp.queue.listener.QueueItemListener;
@@ -105,8 +107,16 @@ public final class QueueHandler {
         soloQueueCache.put(player.getUniqueId(), entry);
 
         player.sendMessage(String.format(JOIN_SOLO_MESSAGE, ranked ? "Ranked" : "Unranked", ChatColor.AQUA + kitType.getDisplayName()));
-        InventoryUtils.resetInventoryDelayed(player);
+
+        if (!isInPostMatchState(player)) {
+            InventoryUtils.resetInventoryDelayed(player);
+        }
         return true;
+    }
+
+    private boolean isInPostMatchState(Player player) {
+        Match match = MicetPvP.getInstance().getMatchHandler().getMatchPlayingOrSpectating(player);
+        return match != null && (match.getState() == MatchState.ENDING || match.getState() == MatchState.TERMINATED);
     }
 
     public boolean leaveQueue(Player player, boolean silent) {

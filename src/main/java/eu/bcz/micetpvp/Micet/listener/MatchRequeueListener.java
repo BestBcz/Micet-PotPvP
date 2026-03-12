@@ -131,10 +131,9 @@ public class MatchRequeueListener extends ItemListener {
             return;
         }
 
-        if (ranked) {
-            queueHandler.joinQueue(player, match.getKitType(), true);
-        } else {
-            queueHandler.joinQueue(player, match.getKitType(), false);
+        boolean joined = queueHandler.joinQueue(player, match.getKitType(), ranked);
+        if (joined) {
+            removePostMatchItemsAndShowLeaveQueue(player, ranked);
         }
     }
 
@@ -148,30 +147,24 @@ public class MatchRequeueListener extends ItemListener {
                 return true;
             }
 
-            if (data.isRanked()) {
-                queueHandler.joinQueue(player, data.getKitType(), true);
-            } else {
-                queueHandler.joinQueue(player, data.getKitType(), false);
-            }
+            boolean joined = queueHandler.joinQueue(player, data.getKitType(), data.isRanked());
 
-            // Before teleporting back to lobby from an ending match, convert the
-            // post-match requeue item into leave-queue state immediately.
-            removePostMatchItemsAndShowLeaveQueue(player);
+            if (joined) {
+                removePostMatchItemsAndShowLeaveQueue(player, data.isRanked());
+            }
 
             // Optionally remove data after use?
             // requeueDataMap.remove(player.getUniqueId()); // Keep it for now so they can
             // spam it if they want?
             // Usually we might want to keep it until they join a new match or quit.
-            return true;
+            return joined;
         }
         return false;
     }
 
-    private void removePostMatchItemsAndShowLeaveQueue(Player player) {
-        ItemStack inHand = player.getItemInHand();
-        if (inHand != null && inHand.isSimilar(QueueItems.REQUEUE_ITEM)) {
-            player.setItemInHand(QueueItems.LEAVE_SOLO_UNRANKED_QUEUE_ITEM.clone());
-        }
+    private void removePostMatchItemsAndShowLeaveQueue(Player player, boolean ranked) {
+        ItemStack leaveQueueItem = (ranked ? QueueItems.LEAVE_SOLO_RANKED_QUEUE_ITEM
+                : QueueItems.LEAVE_SOLO_UNRANKED_QUEUE_ITEM).clone();
 
         for (int i = 0; i < 9; i++) {
             ItemStack stack = player.getInventory().getItem(i);
@@ -187,7 +180,9 @@ public class MatchRequeueListener extends ItemListener {
             }
         }
 
-        player.getInventory().setItem(4, QueueItems.LEAVE_SOLO_UNRANKED_QUEUE_ITEM.clone());
+        player.getInventory().setItem(4, leaveQueueItem);
+        player.getInventory().setHeldItemSlot(4);
         player.updateInventory();
+        Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), player::updateInventory, 1L);
     }
 }
