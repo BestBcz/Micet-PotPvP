@@ -264,6 +264,7 @@ public final class Match {
 
                 updateVisiblity.add(player);
                 PatchedPlayerUtils.resetInventory(player, GameMode.SURVIVAL);
+                Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), player::updateInventory, 1L);
 
                 // PatchedPlayerUtils.setKnockbackProfile(player, kitType.getKnockbackProfile()
                 // == null ? SpigotConfig.globalKbProfile.getName() :
