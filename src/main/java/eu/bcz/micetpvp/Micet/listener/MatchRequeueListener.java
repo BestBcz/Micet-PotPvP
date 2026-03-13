@@ -8,13 +8,11 @@ import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.match.MatchTeam;
 import eu.bcz.micetpvp.queue.QueueHandler;
 import eu.bcz.micetpvp.queue.QueueItems;
-import eu.bcz.micetpvp.rematch.RematchItems;
 import eu.bcz.micetpvp.util.InventoryUtils;
 import eu.bcz.micetpvp.util.ItemListener;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
 
 import eu.bcz.micetpvp.kittype.KitType;
 import lombok.Getter;
@@ -133,7 +131,7 @@ public class MatchRequeueListener extends ItemListener {
 
         boolean joined = queueHandler.joinQueue(player, match.getKitType(), ranked);
         if (joined) {
-            removePostMatchItemsAndShowLeaveQueue(player, ranked);
+            player.updateInventory();
         }
     }
 
@@ -150,7 +148,7 @@ public class MatchRequeueListener extends ItemListener {
             boolean joined = queueHandler.joinQueue(player, data.getKitType(), data.isRanked());
 
             if (joined) {
-                removePostMatchItemsAndShowLeaveQueue(player, data.isRanked());
+                player.updateInventory();
             }
 
             // Optionally remove data after use?
@@ -160,29 +158,5 @@ public class MatchRequeueListener extends ItemListener {
             return joined;
         }
         return false;
-    }
-
-    private void removePostMatchItemsAndShowLeaveQueue(Player player, boolean ranked) {
-        ItemStack leaveQueueItem = (ranked ? QueueItems.LEAVE_SOLO_RANKED_QUEUE_ITEM
-                : QueueItems.LEAVE_SOLO_UNRANKED_QUEUE_ITEM).clone();
-
-        for (int i = 0; i < 9; i++) {
-            ItemStack stack = player.getInventory().getItem(i);
-            if (stack == null) {
-                continue;
-            }
-
-            if (stack.isSimilar(QueueItems.REQUEUE_ITEM) ||
-                    stack.isSimilar(RematchItems.REQUEST_REMATCH_ITEM) ||
-                    stack.isSimilar(RematchItems.SENT_REMATCH_ITEM) ||
-                    stack.isSimilar(RematchItems.ACCEPT_REMATCH_ITEM)) {
-                player.getInventory().setItem(i, null);
-            }
-        }
-
-        player.getInventory().setItem(4, leaveQueueItem);
-        player.getInventory().setHeldItemSlot(4);
-        player.updateInventory();
-        Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), player::updateInventory, 1L);
     }
 }

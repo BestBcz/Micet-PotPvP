@@ -1,11 +1,17 @@
 package eu.bcz.micetpvp.queue;
 
+import eu.bcz.micetpvp.rematch.RematchItems;
 import eu.revils.revilspvp.kt.util.ItemUtils;
+import lombok.experimental.UtilityClass;
 import org.bukkit.DyeColor;
 import org.bukkit.Material;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import lombok.experimental.UtilityClass;
-import static org.bukkit.ChatColor.*;
+import org.bukkit.inventory.PlayerInventory;
+
+import static org.bukkit.ChatColor.AQUA;
+import static org.bukkit.ChatColor.GRAY;
+import static org.bukkit.ChatColor.RED;
 
 @UtilityClass
 public final class QueueItems {
@@ -27,21 +33,46 @@ public final class QueueItems {
             (byte) DyeColor.RED.getDyeData());
 
     public static final ItemStack REQUEUE_ITEM = new ItemStack(Material.PAPER);
+    public static final ItemStack QUEUE_INVITE_ITEM = new ItemStack(Material.PAPER);
 
     static {
-        ItemUtils.setDisplayName(JOIN_SOLO_UNRANKED_QUEUE_ITEM, AQUA + "Queue Unranked" + GRAY + " • " + AQUA + "匹配模式");
-        ItemUtils.setDisplayName(LEAVE_SOLO_UNRANKED_QUEUE_ITEM, RED + "Leave Queue" + GRAY + " • " + RED + "离开匹配");
+        ItemUtils.setDisplayName(JOIN_SOLO_UNRANKED_QUEUE_ITEM,
+                AQUA + "Queue Unranked" + GRAY + " \u2022 " + AQUA + "\u5339\u914d\u6a21\u5f0f");
+        ItemUtils.setDisplayName(LEAVE_SOLO_UNRANKED_QUEUE_ITEM,
+                RED + "Leave Queue" + GRAY + " \u2022 " + RED + "\u79bb\u5f00\u5339\u914d");
 
-        ItemUtils.setDisplayName(JOIN_SOLO_RANKED_QUEUE_ITEM, AQUA + "Queue Ranked" + GRAY + " • " + AQUA + "排位模式");
-        ItemUtils.setDisplayName(LEAVE_SOLO_RANKED_QUEUE_ITEM, RED + "Leave Ranked Queue" + GRAY + " • " + RED + "离开匹配");
+        ItemUtils.setDisplayName(JOIN_SOLO_RANKED_QUEUE_ITEM,
+                AQUA + "Queue Ranked" + GRAY + " \u2022 " + AQUA + "\u6392\u4f4d\u6a21\u5f0f");
+        ItemUtils.setDisplayName(LEAVE_SOLO_RANKED_QUEUE_ITEM,
+                RED + "Leave Ranked Queue" + GRAY + " \u2022 " + RED + "\u79bb\u5f00\u5339\u914d");
 
-       // ItemUtils.setDisplayName(JOIN_PARTY_UNRANKED_QUEUE_ITEM,
-       //         GREEN + "Unranked 2v2 Matches" + GRAY + " (Right-Click)");
-       // ItemUtils.setDisplayName(LEAVE_PARTY_UNRANKED_QUEUE_ITEM, RED + "Leave Party Queue" + GRAY + " (Right-Click)");
+        ItemUtils.setDisplayName(REQUEUE_ITEM,
+                AQUA + "Play Again" + GRAY + " \u2022 " + AQUA + "\u518d\u73a9\u4e00\u5c40");
+        ItemUtils.setDisplayName(QUEUE_INVITE_ITEM,
+                AQUA + "Send Invite" + GRAY + " \u2022 " + AQUA + "\u53d1\u9001\u9080\u8bf7");
+    }
 
-      //  ItemUtils.setDisplayName(JOIN_PARTY_RANKED_QUEUE_ITEM, AQUA + "Ranked 2v2 Matches" + GRAY + " (Right-Click)");
-      //  ItemUtils.setDisplayName(LEAVE_PARTY_RANKED_QUEUE_ITEM, RED + "Leave Party Queue" + GRAY + " (Right-Click)");
+    public static void applyPostMatchSoloQueueItems(Player player, boolean ranked) {
+        PlayerInventory inventory = player.getInventory();
 
-        ItemUtils.setDisplayName(REQUEUE_ITEM, AQUA + "Play Again" + GRAY + " • " + AQUA + "再玩一局");
+        for (int i = 0; i < 9; i++) {
+            ItemStack stack = inventory.getItem(i);
+
+            if (stack == null) {
+                continue;
+            }
+
+            if (stack.isSimilar(REQUEUE_ITEM)
+                    || stack.isSimilar(RematchItems.REQUEST_REMATCH_ITEM)
+                    || stack.isSimilar(RematchItems.SENT_REMATCH_ITEM)
+                    || stack.isSimilar(RematchItems.ACCEPT_REMATCH_ITEM)) {
+                inventory.setItem(i, null);
+            }
+        }
+
+        inventory.setItem(0, QUEUE_INVITE_ITEM.clone());
+        inventory.setItem(4, (ranked ? LEAVE_SOLO_RANKED_QUEUE_ITEM : LEAVE_SOLO_UNRANKED_QUEUE_ITEM).clone());
+        inventory.setHeldItemSlot(4);
+        player.updateInventory();
     }
 }
