@@ -54,6 +54,7 @@ import eu.bcz.micetpvp.match.event.MatchSpectatorLeaveEvent;
 import eu.bcz.micetpvp.match.event.MatchStartEvent;
 import eu.bcz.micetpvp.match.event.MatchTerminateEvent;
 import eu.bcz.micetpvp.match.replay.ReplayableAction;
+import eu.bcz.micetpvp.util.EntitySyncUtils;
 import eu.bcz.micetpvp.util.InventoryUtils;
 import eu.bcz.micetpvp.util.ItemListener;
 import eu.bcz.micetpvp.util.MongoUtils;
@@ -322,23 +323,13 @@ public final class Match {
             return;
         }
 
-        for (MatchTeam team : teams) {
-            for (UUID member : team.getAllMembers()) {
-                Player player = Bukkit.getPlayer(member);
+        EntitySyncUtils.repairMatchParticipants(this);
 
-                if (player == null || !player.isOnline()) {
-                    continue;
-                }
-
-                player.performCommand("fixinvisible");
-
-                Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> {
-                    if (player.isOnline()) {
-                        player.performCommand("fixinvisible");
-                    }
-                }, 2L);
+        Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> {
+            if (state == MatchState.COUNTDOWN || state == MatchState.IN_PROGRESS) {
+                EntitySyncUtils.repairMatchParticipants(this);
             }
-        }
+        }, 2L);
     }
 
     private void startMatch() {
