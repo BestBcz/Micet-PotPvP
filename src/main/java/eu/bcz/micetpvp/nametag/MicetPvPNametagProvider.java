@@ -7,6 +7,7 @@ import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchHandler;
 import eu.bcz.micetpvp.match.MatchTeam;
 import eu.bcz.micetpvp.pvpclasses.pvpclasses.ArcherClass;
+import eu.bcz.micetpvp.queue.QueueHandler;
 import net.frozenorb.qlib.nametag.NametagInfo;
 import net.frozenorb.qlib.nametag.NametagProvider;
 import org.bukkit.ChatColor;
@@ -49,6 +50,7 @@ public final class MicetPvPNametagProvider extends NametagProvider {
         // Get AquaCore prefix (tag + rank prefix) and suffix (rank suffix)
         String aquaPrefix = getAquaCorePrefix(toRefresh);
         String aquaSuffix = getAquaCoreSuffix(toRefresh);
+        String queueSuffix = getQueueSuffix(toRefresh);
 
         // Strip trailing §r (reset) and whitespace from AquaCore prefix.
         aquaPrefix = stripTrailingFormatting(aquaPrefix);
@@ -58,7 +60,7 @@ public final class MicetPvPNametagProvider extends NametagProvider {
 
         // Combine: AquaCore prefix + PotPVP color code
         String finalPrefix = aquaPrefix + prefixColor.toString();
-        String finalSuffix = aquaSuffix;
+        String finalSuffix = queueSuffix + aquaSuffix;
 
         // Handle legacy limit for team prefix/suffix (now 32 chars after server mod)
         if (finalPrefix.length() > LEGACY_TEAM_LIMIT) {
@@ -173,6 +175,16 @@ public final class MicetPvPNametagProvider extends NametagProvider {
             // AquaCore not loaded or API changed
         }
         return "";
+    }
+
+    private static String getQueueSuffix(Player player) {
+        QueueHandler queueHandler = MicetPvP.getInstance().getQueueHandler();
+
+        if (queueHandler == null) {
+            return "";
+        }
+
+        return queueHandler.getQueueSuffix(player);
     }
 
     public static ChatColor getNameColor(Player toRefresh, Player refreshFor) {

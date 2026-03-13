@@ -2,25 +2,24 @@ package eu.bcz.micetpvp.queue;
 
 import com.google.common.collect.HashBasedTable;
 import com.google.common.collect.Table;
-
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchState;
+import eu.bcz.micetpvp.nametag.MicetPvPNametagProvider;
 import eu.bcz.micetpvp.party.Party;
 import eu.bcz.micetpvp.queue.listener.QueueGeneralListener;
+import eu.bcz.micetpvp.queue.listener.QueueInviteListener;
 import eu.bcz.micetpvp.queue.listener.QueueItemListener;
 import eu.bcz.micetpvp.util.InventoryUtils;
 import eu.bcz.micetpvp.validation.MicetPvPValidation;
-
+import net.frozenorb.qlib.nametag.FrozenNametagHandler;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
-
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-
 import lombok.Getter;
 
 public final class QueueHandler {
@@ -48,6 +47,7 @@ public final class QueueHandler {
     public QueueHandler() {
         Bukkit.getPluginManager().registerEvents(new QueueGeneralListener(this), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new QueueItemListener(this), MicetPvP.getInstance());
+        Bukkit.getPluginManager().registerEvents(new QueueInviteListener(this), MicetPvP.getInstance());
 
         for (KitType kitType : KitType.getAllTypes()) {
             soloQueues.put(kitType, true, new MatchQueue(kitType, true));
@@ -106,10 +106,14 @@ public final class QueueHandler {
         queue.addToQueue(entry);
         soloQueueCache.put(player.getUniqueId(), entry);
 
+        refreshQueueDisplay(player);
+
         player.sendMessage(String.format(JOIN_SOLO_MESSAGE, ranked ? "Ranked" : "Unranked", ChatColor.AQUA + kitType.getDisplayName()));
 
         if (!isInPostMatchState(player)) {
             InventoryUtils.resetInventoryDelayed(player);
+        } else {
+            QueueItems.applyPostMatchSoloQueueItems(player, ranked);
         }
         return true;
     }
@@ -130,6 +134,7 @@ public final class QueueHandler {
 
         queue.removeFromQueue(entry);
         soloQueueCache.remove(player.getUniqueId());
+        refreshQueueDisplay(player);
 
         if (!silent) {
             player.sendMessage(String.format(LEAVE_SOLO_MESSAGE, queue.isRanked() ? "Ranked" : "Unranked", ChatColor.AQUA + queue.getKitType().getDisplayName()));
@@ -149,6 +154,7 @@ public final class QueueHandler {
 
         queue.addToQueue(entry);
         partyQueueCache.put(party, entry);
+        refreshQueueDisplay(party);
 
         party.message(String.format(JOIN_PARTY_MESSAGE, ranked ? "Ranked" : "Unranked", ChatColor.AQUA + kitType.getDisplayName()));
         party.resetInventoriesDelayed();
@@ -166,6 +172,7 @@ public final class QueueHandler {
 
         queue.removeFromQueue(entry);
         partyQueueCache.remove(party);
+        refreshQueueDisplay(party);
 
         if (!silent) {
             party.message(String.format(LEAVE_PARTY_MESSAGE, queue.isRanked() ? "Ranked" : "Unranked", ChatColor.AQUA + queue.getKitType().getDisplayName()));
@@ -214,9 +221,94 @@ public final class QueueHandler {
 
     void removeFromQueueCache(MatchQueueEntry entry) {
         if (entry instanceof SoloMatchQueueEntry) {
-            soloQueueCache.remove(((SoloMatchQueueEntry) entry).getPlayer());
+            UUID playerId = ((SoloMatchQueueEntry) entry).getPlayer();
+            soloQueueCache.remove(playerId);
+            refreshQueueDisplay(Bukkit.getPlayer(playerId));
         } else if (entry instanceof PartyMatchQueueEntry) {
-            partyQueueCache.remove(((PartyMatchQueueEntry) entry).getParty());
+            Party party = ((PartyMatchQueueEntry) entry).getParty();
+            partyQueueCache.remove(party);
+            refreshQueueDisplay(party);
+        }
+    }
+
+    public QueueDisplayData getQueueDisplayData(Player player) {
+        SoloMatchQueueEntry soloEntry = getQueueEntry(player.getUniqueId());
+
+        if (soloEntry != null) {
+            return new QueueDisplayData(soloEntry.getQueue().getKitType(), soloEntry.getQueue().isRanked());
+        }
+
+        Party party = MicetPvP.getInstance().getPartyHandler().getParty(player);
+
+        if (party == null) {
+            return null;
+        }
+
+        PartyMatchQueueEntry partyEntry = getQueueEntry(party);
+
+        if (partyEntry == null) {
+            return null;
+        }
+
+        return new QueueDisplayData(partyEntry.getQueue().getKitType(), partyEntry.getQueue().isRanked());
+    }
+
+    public String getQueueSuffix(Player player) {
+        QueueDisplayData queueDisplayData = getQueueDisplayData(player);
+
+        if (queueDisplayData == null) {
+            return "";
+        }
+
+        return (queueDisplayData.isRanked() ? ChatColor.RED : ChatColor.AQUA)
+                + "[" + getCleanKitDisplayName(queueDisplayData.getKitType()) + "]";
+    }
+
+    public static String getCleanKitDisplayName(KitType kitType) {
+        if (kitType == null) {
+            return "";
+        }
+
+        String displayName = kitType.getDisplayName();
+
+        if (displayName == null) {
+            return kitType.getId();
+        }
+
+        String translated = ChatColor.translateAlternateColorCodes('&', displayName);
+        String stripped = ChatColor.stripColor(translated);
+
+        if (stripped == null || stripped.trim().isEmpty()) {
+            return kitType.getId();
+        }
+
+        return stripped.trim();
+    }
+
+    private void refreshQueueDisplay(Party party) {
+        for (UUID member : party.getMembers()) {
+            refreshQueueDisplay(Bukkit.getPlayer(member));
+        }
+    }
+
+    private void refreshQueueDisplay(Player player) {
+        if (player == null || !player.isOnline()) {
+            return;
+        }
+
+        MicetPvPNametagProvider.clearCache(player);
+        FrozenNametagHandler.reloadPlayer(player);
+        FrozenNametagHandler.reloadOthersFor(player);
+    }
+
+    @Getter
+    public static final class QueueDisplayData {
+        private final KitType kitType;
+        private final boolean ranked;
+
+        private QueueDisplayData(KitType kitType, boolean ranked) {
+            this.kitType = kitType;
+            this.ranked = ranked;
         }
     }
 
