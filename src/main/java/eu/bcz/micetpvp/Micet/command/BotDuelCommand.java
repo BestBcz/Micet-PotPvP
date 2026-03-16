@@ -3,7 +3,10 @@ package eu.bcz.micetpvp.Micet.command;
 import com.google.common.io.ByteArrayDataOutput;
 import com.google.common.io.ByteStreams;
 import eu.bcz.micetpvp.MicetPvP;
+import eu.bcz.micetpvp.Micet.botduel.BotDifficulty;
 import eu.bcz.micetpvp.Micet.botduel.BotDuelHandler;
+import eu.bcz.micetpvp.Micet.botduel.PendingBotDuel;
+import eu.bcz.micetpvp.Micet.botduel.SelectBotDifficultyMenu;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.kittype.menu.select.SelectKitTypeMenu;
 import eu.revils.revilspvp.kt.command.Command;
@@ -24,41 +27,56 @@ public final class BotDuelCommand {
             return;
         }
 
-        // Check if player already has a pending bot duel
         if (BotDuelHandler.getInstance().hasPendingDuel(sender.getUniqueId())) {
             sender.sendMessage(ChatColor.RED + "You already have a pending bot duel request. Please wait...");
             return;
         }
 
         new SelectKitTypeMenu(kitType -> {
-            sender.closeInventory();
-
             if (kitType.isHidden()) {
                 sender.sendMessage(ChatColor.RED + "This kit is currently disabled.");
                 return;
             }
 
-            try {
-                // Register pending duel on the Spigot side
-                BotDuelHandler.getInstance().registerPendingDuel(sender.getUniqueId(), kitType.getId());
+            sender.closeInventory();
+            new SelectBotDifficultyMenu(kitType, difficulty -> {
+                sender.closeInventory();
+                requestBotDuel(sender, kitType, difficulty);
+            }).openMenu(sender);
+        }, false, "Select a kit for Bot Duel...", KitType::isBotDuelEnabled).openMenu(sender);
+    }
 
-                // Send request to Velocity to spawn the bot
-                ByteArrayDataOutput out = ByteStreams.newDataOutput();
-                out.writeUTF("BotDuel"); // Subchannel for Proxy listener
-                out.writeUTF(sender.getUniqueId().toString()); // Player UUID
-                out.writeUTF(MicetPvP.getInstance().getRemoteServerName()); // Current Server Name
-                out.writeUTF(kitType.getId()); // Kit ID string
+    private static void requestBotDuel(Player sender, KitType kitType, BotDifficulty difficulty) {
+        try {
+            PendingBotDuel pendingDuel = BotDuelHandler.getInstance().registerPendingDuel(
+                    sender.getUniqueId(),
+                    kitType.getId(),
+                    difficulty
+            );
 
-                sender.sendPluginMessage(MicetPvP.getInstance(), "MineralBot", out.toByteArray());
-                sender.sendMessage(ChatColor.AQUA + "Requesting bot duel... (" + kitType.getDisplayName() + ")");
-                sender.sendMessage(ChatColor.GRAY + "A bot opponent will join shortly...");
-            } catch (Exception e) {
-                sender.sendMessage(ChatColor.RED + "Failed to send bot duel request.");
-                BotDuelHandler.getInstance().consumePendingDuel(sender.getUniqueId()); // Clean up
-                e.printStackTrace();
-            }
+            ByteArrayDataOutput out = ByteStreams.newDataOutput();
+            out.writeUTF("BotDuel");
+            out.writeUTF(sender.getUniqueId().toString());
+            out.writeUTF(MicetPvP.getInstance().getRemoteServerName());
+            out.writeUTF(kitType.getId());
+            out.writeUTF(difficulty.getId());
+            out.writeUTF(pendingDuel.getRequestToken());
 
-        }, "Select a kit for Bot Duel...", KitType::isBotDuelEnabled).openMenu(sender);
+            sender.sendPluginMessage(MicetPvP.getInstance(), "MineralBot", out.toByteArray());
+            sender.sendMessage(ChatColor.AQUA + "Requesting bot duel... ("
+                    + ChatColor.stripColor(kitType.getDisplayName())
+                    + ", "
+                    + difficulty.getFormattedName()
+                    + ChatColor.AQUA
+                    + ")");
+            sender.sendMessage(ChatColor.GRAY + "A "
+                    + difficulty.getFormattedName()
+                    + ChatColor.GRAY
+                    + " bot opponent will join shortly...");
+        } catch (Exception e) {
+            sender.sendMessage(ChatColor.RED + "Failed to send bot duel request.");
+            BotDuelHandler.getInstance().consumePendingDuel(sender.getUniqueId());
+            e.printStackTrace();
+        }
     }
 }
-
