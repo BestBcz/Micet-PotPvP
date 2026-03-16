@@ -53,7 +53,7 @@ public class BotDuelListener implements Listener {
 
             boolean success = handler.startBotMatch(player, bot, consumedDuel.getKitTypeId());
             if (success) {
-                player.sendMessage(ChatColor.GREEN + "Bot duel started! Fight against " + bot.getName() + "!");
+                player.sendMessage(ChatColor.AQUA + "Bot duel started! Fight against " + bot.getName() + "!");
                 sendBotDuelStarted(player, bot, consumedDuel);
             } else {
                 bot.kickPlayer(ChatColor.RED + "Failed to start bot duel.");

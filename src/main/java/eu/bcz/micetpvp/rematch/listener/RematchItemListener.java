@@ -72,7 +72,7 @@ public final class RematchItemListener extends ItemListener {
                 }
                 if (converted) {
                     target.updateInventory();
-                    target.sendMessage(ChatColor.GREEN + player.getName()
+                    target.sendMessage(ChatColor.AQUA + player.getName()
                             + " requested a rematch! Right-click the item to accept.");
                 }
             }

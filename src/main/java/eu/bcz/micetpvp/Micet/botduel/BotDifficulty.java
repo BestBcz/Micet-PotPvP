@@ -9,7 +9,7 @@ public enum BotDifficulty {
             ChatColor.GRAY + "Slower aim, fewer item combos,",
             ChatColor.GRAY + "and less precise melee timing."),
     NORMAL("normal", ChatColor.AQUA + "Normal", Material.STAINED_CLAY, (byte) 3,
-            ChatColor.GRAY + "The current default MineralBot",
+            ChatColor.GRAY + "The current default MicetBot",
             ChatColor.GRAY + "difficulty and behavior profile."),
     PRO("pro", ChatColor.RED + "Pro", Material.STAINED_CLAY, (byte) 14,
             ChatColor.GRAY + "Faster aim, cleaner movement,",

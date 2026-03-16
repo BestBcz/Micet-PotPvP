@@ -162,15 +162,6 @@ public final class MicetPvP extends JavaPlugin {
         instance = this;
         this.messageConfig = new eu.bcz.micetpvp.util.MessageConfig();
 
-        if (!this.getDescription().getAuthors().contains("Elb1to") ||
-                !this.getDescription().getAuthors().contains("Scalebound") ||
-                !this.getDescription().getAuthors().contains("BestBcz") ||
-                !this.getDescription().getName().equals("MicetPvP") ||
-                !this.getDescription().getDescription()
-                        .equals("PotPvP for Micet Network by BestBcz , Elb1to and Scalebound.")) {
-            System.exit(0);
-            Bukkit.shutdown();
-        }
 
         saveDefaultConfig();
 

@@ -37,7 +37,7 @@ final class SelectBotDifficultyButton extends Button {
         description.add("");
         description.addAll(ImmutableList.copyOf(difficulty.getDescription()));
         description.add("");
-        description.add(ChatColor.GREEN.toString() + ChatColor.BOLD + "CLICK " + ChatColor.GREEN + "to select");
+        description.add(ChatColor.AQUA.toString() + ChatColor.BOLD + "CLICK " + ChatColor.AQUA + "to select");
         return description;
     }
 

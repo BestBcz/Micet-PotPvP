@@ -26,8 +26,8 @@ public class SettingsMenu extends Menu {
         Map<Integer, Button> buttons = new HashMap<>();
 
         buttons.put(11, new SettingItemButton(Material.PAPER,
-                "&b语言选择",
-                Arrays.asList("&7点击切换语言", "&c暂未开放"),
+                "&b击杀特效",
+                Arrays.asList("&7切换击杀效果", "&c暂未开放"),
                 null));
 
         buttons.put(13, new SettingItemButton(Material.BOOK,

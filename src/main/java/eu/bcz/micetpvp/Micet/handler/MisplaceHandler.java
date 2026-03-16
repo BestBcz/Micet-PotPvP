@@ -38,7 +38,7 @@ public class MisplaceHandler implements Listener {
     public boolean isEnabled = true;
 
     private static final long ATTACK_WINDOW_MS = 2000;
-    private static final long DAMAGE_WINDOW_MS = 500;
+    private static final long DAMAGE_WINDOW_MS = 800;
 
     private final Map<UUID, Double> playerKitDelayCache = new ConcurrentHashMap<>();
 
