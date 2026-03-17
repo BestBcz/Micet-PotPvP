@@ -19,6 +19,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public class BotDuelHandler {
 
     private static final String GRIM_BYPASS_PERMISSION = "grimlegacy.bypass";
+    private static final String FF_BYPASS_PERMISSION = "fairfight.bypass";
     private static final String REQUEST_TOKEN_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     private static final int REQUEST_TOKEN_LENGTH = 4;
 
@@ -81,6 +82,7 @@ public class BotDuelHandler {
         botBypassAttachments.computeIfAbsent(bot.getUniqueId(), ignored -> {
             PermissionAttachment attachment = bot.addAttachment(MicetPvP.getInstance());
             attachment.setPermission(GRIM_BYPASS_PERMISSION, true);
+            attachment.setPermission(FF_BYPASS_PERMISSION, true);
             return attachment;
         });
     }
