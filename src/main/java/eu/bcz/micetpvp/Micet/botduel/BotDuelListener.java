@@ -1,11 +1,14 @@
 package eu.bcz.micetpvp.Micet.botduel;
 
+import com.google.common.io.ByteArrayDataInput;
 import com.google.common.io.ByteArrayDataOutput;
 import com.google.common.io.ByteStreams;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.match.Match;
+import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.match.MatchTeam;
 import eu.bcz.micetpvp.match.event.MatchEndEvent;
+import eu.bcz.micetpvp.util.EntitySyncUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
@@ -14,25 +17,39 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.plugin.messaging.PluginMessageListener;
 
+import java.util.Locale;
 import java.util.UUID;
 
-public class BotDuelListener implements Listener {
+public class BotDuelListener implements Listener, PluginMessageListener {
+
+    private static final String CHANNEL = "MineralBot";
+    private static final String SUB_CHANNEL_BOT_DUEL_FAILED = "BotDuelFailed";
+    private static final String SUB_CHANNEL_BOT_REPAIR_MATCH_ENTITIES = "BotRepairMatchEntities";
 
     private final BotDuelHandler handler = BotDuelHandler.getInstance();
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onBotJoin(PlayerJoinEvent event) {
-        Player bot = event.getPlayer();
+        Player joiningBot = event.getPlayer();
 
-        PendingBotDuel pendingDuel = handler.matchPendingDuelByBotName(bot.getName());
+        PendingBotDuel pendingDuel = handler.matchPendingDuelByBotName(joiningBot.getName());
         if (pendingDuel == null) {
             return;
         }
 
-        handler.grantAntiCheatBypass(bot);
+        handler.grantAntiCheatBypass(joiningBot);
 
+        UUID botUuid = joiningBot.getUniqueId();
         Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> {
+            Player bot = Bukkit.getPlayer(botUuid);
+            if (bot == null || !bot.isOnline()) {
+                MicetPvP.getInstance().getLogger().warning("Bot joined but disconnected before duel bootstrap. token="
+                        + pendingDuel.getRequestToken());
+                return;
+            }
+
             UUID pendingPlayerUuid = pendingDuel.getPlayerUuid();
             Player player = pendingPlayerUuid == null ? null : Bukkit.getPlayer(pendingPlayerUuid);
 
@@ -40,6 +57,13 @@ public class BotDuelListener implements Listener {
                 if (pendingPlayerUuid != null) {
                     handler.consumePendingDuel(pendingPlayerUuid);
                 }
+                bot.kickPlayer(ChatColor.RED + "No pending duel request found.");
+                return;
+            }
+
+            PendingBotDuel currentPending = handler.getPendingDuel(player.getUniqueId());
+            if (currentPending == null
+                    || !currentPending.getRequestToken().equalsIgnoreCase(pendingDuel.getRequestToken())) {
                 bot.kickPlayer(ChatColor.RED + "No pending duel request found.");
                 return;
             }
@@ -97,6 +121,70 @@ public class BotDuelListener implements Listener {
         }
     }
 
+    @Override
+    public void onPluginMessageReceived(String channel, Player player, byte[] message) {
+        if (!CHANNEL.equals(channel)) {
+            return;
+        }
+
+        ByteArrayDataInput in = ByteStreams.newDataInput(message);
+        try {
+            String subChannel = in.readUTF();
+            if (SUB_CHANNEL_BOT_DUEL_FAILED.equals(subChannel)) {
+                handleBotDuelFailed(in);
+            } else if (SUB_CHANNEL_BOT_REPAIR_MATCH_ENTITIES.equals(subChannel)) {
+                handleBotRepairMatchEntities(in);
+            }
+        } catch (Exception e) {
+            MicetPvP.getInstance().getLogger().warning("Failed to parse MineralBot plugin message: " + e);
+        }
+    }
+
+    private void handleBotDuelFailed(ByteArrayDataInput in) {
+        UUID playerUuid = UUID.fromString(in.readUTF());
+        String requestToken = in.readUTF();
+        String reason = in.readUTF();
+        String detail = in.readUTF();
+
+        boolean cleared = handler.failPendingDuel(
+                playerUuid,
+                requestToken,
+                ChatColor.RED + "Bot duel failed to start ("
+                        + formatReason(reason)
+                        + "). Please try again."
+        );
+
+        if (cleared) {
+            MicetPvP.getInstance().getLogger().warning("Bot duel startup failed for player "
+                    + playerUuid + " token=" + requestToken + " reason=" + reason + " detail=" + detail);
+        }
+    }
+
+    private void handleBotRepairMatchEntities(ByteArrayDataInput in) {
+        UUID playerUuid = UUID.fromString(in.readUTF());
+        String requestToken = in.readUTF();
+        String reason = in.readUTF();
+
+        Player player = Bukkit.getPlayer(playerUuid);
+        if (player == null || !player.isOnline()) {
+            return;
+        }
+
+        Match match = MicetPvP.getInstance().getMatchHandler().getMatchPlaying(player);
+        if (match == null || !handler.isBotMatch(match)) {
+            return;
+        }
+
+        MatchState state = match.getState();
+        if (state != MatchState.COUNTDOWN && state != MatchState.IN_PROGRESS) {
+            return;
+        }
+
+        EntitySyncUtils.repairMatchParticipants(match);
+        MicetPvP.getInstance().getLogger().info("Repaired bot match entities for player "
+                + playerUuid + " token=" + requestToken + " reason=" + reason);
+    }
+
     private void sendBotDuelStarted(Player player, Player bot, PendingBotDuel pendingDuel) {
         try {
             ByteArrayDataOutput out = ByteStreams.newDataOutput();
@@ -106,7 +194,7 @@ public class BotDuelListener implements Listener {
             out.writeUTF(pendingDuel.getKitTypeId());
             out.writeUTF(pendingDuel.getDifficulty().getId());
             out.writeUTF(pendingDuel.getRequestToken());
-            player.sendPluginMessage(MicetPvP.getInstance(), "MineralBot", out.toByteArray());
+            player.sendPluginMessage(MicetPvP.getInstance(), CHANNEL, out.toByteArray());
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -118,11 +206,19 @@ public class BotDuelListener implements Listener {
             out.writeUTF("BotDisconnect");
             out.writeUTF(bot.getUniqueId().toString());
             for (Player player : Bukkit.getOnlinePlayers()) {
-                player.sendPluginMessage(MicetPvP.getInstance(), "MineralBot", out.toByteArray());
+                player.sendPluginMessage(MicetPvP.getInstance(), CHANNEL, out.toByteArray());
                 break;
             }
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    private String formatReason(String reason) {
+        if (reason == null || reason.isEmpty()) {
+            return "unknown";
+        }
+
+        return reason.replace('-', ' ').replace('_', ' ').toLowerCase(Locale.ROOT);
     }
 }

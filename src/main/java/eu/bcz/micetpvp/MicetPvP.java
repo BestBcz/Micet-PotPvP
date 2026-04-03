@@ -248,8 +248,13 @@ public final class MicetPvP extends JavaPlugin {
 
         this.getServer().getMessenger().registerOutgoingPluginChannel(this, "MineralBot");
 
+        eu.bcz.micetpvp.Micet.botduel.BotDuelListener botDuelListener =
+                new eu.bcz.micetpvp.Micet.botduel.BotDuelListener();
+        this.getServer().getMessenger().registerIncomingPluginChannel(this, "MineralBot", botDuelListener);
+
         // Register Bot Duel Listener
-        getServer().getPluginManager().registerEvents(new eu.bcz.micetpvp.Micet.botduel.BotDuelListener(), this);
+        getServer().getPluginManager().registerEvents(botDuelListener, this);
+        eu.bcz.micetpvp.Micet.botduel.BotDuelHandler.getInstance().startPendingCleanupTask(this);
 
         // Start Bot Guide Task only when guide sync is enabled.
         if (isBotGuideEnabled()) {
@@ -263,6 +268,7 @@ public final class MicetPvP extends JavaPlugin {
     @Override
     public void onDisable() {
         eu.bcz.micetpvp.Micet.botduel.BotDuelHandler.getInstance().revokeAllAntiCheatBypasses();
+        eu.bcz.micetpvp.Micet.botduel.BotDuelHandler.getInstance().stopPendingCleanupTask();
 
         for (Match match : this.matchHandler.getHostedMatches()) {
             if (match.getKitType().isBuildingAllowed())

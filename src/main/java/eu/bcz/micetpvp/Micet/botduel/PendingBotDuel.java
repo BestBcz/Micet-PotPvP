@@ -9,12 +9,14 @@ public final class PendingBotDuel {
     private final String kitTypeId;
     private final BotDifficulty difficulty;
     private final String requestToken;
+    private final long createdAtMillis;
 
     public PendingBotDuel(UUID playerUuid, String kitTypeId, BotDifficulty difficulty, String requestToken) {
         this.playerUuid = playerUuid;
         this.kitTypeId = kitTypeId;
         this.difficulty = difficulty;
         this.requestToken = requestToken;
+        this.createdAtMillis = System.currentTimeMillis();
     }
 
     public UUID getPlayerUuid() {
@@ -31,6 +33,10 @@ public final class PendingBotDuel {
 
     public String getRequestToken() {
         return requestToken;
+    }
+
+    public long getCreatedAtMillis() {
+        return createdAtMillis;
     }
 
     public boolean matchesBotUsername(String username) {

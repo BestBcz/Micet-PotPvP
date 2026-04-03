@@ -10,6 +10,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 import org.bukkit.permissions.PermissionAttachment;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitTask;
 
 import java.util.Map;
 import java.util.UUID;
@@ -22,6 +24,7 @@ public class BotDuelHandler {
     private static final String FF_BYPASS_PERMISSION = "fairfight.bypass";
     private static final String REQUEST_TOKEN_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     private static final int REQUEST_TOKEN_LENGTH = 4;
+    private static final long PENDING_TIMEOUT_MILLIS = 12_000L;
 
     private static final BotDuelHandler instance = new BotDuelHandler();
 
@@ -29,6 +32,7 @@ public class BotDuelHandler {
     private final Map<UUID, Match> activeBotMatches = new ConcurrentHashMap<>();
     private final Map<UUID, UUID> botTargets = new ConcurrentHashMap<>();
     private final Map<UUID, PermissionAttachment> botBypassAttachments = new ConcurrentHashMap<>();
+    private BukkitTask pendingCleanupTask;
 
     private BotDuelHandler() {
     }
@@ -52,8 +56,34 @@ public class BotDuelHandler {
         return pendingBotDuels.containsKey(playerUuid);
     }
 
+    public PendingBotDuel getPendingDuel(UUID playerUuid) {
+        return pendingBotDuels.get(playerUuid);
+    }
+
     public PendingBotDuel consumePendingDuel(UUID playerUuid) {
         return pendingBotDuels.remove(playerUuid);
+    }
+
+    public boolean failPendingDuel(UUID playerUuid, String requestToken, String message) {
+        PendingBotDuel pendingDuel = pendingBotDuels.get(playerUuid);
+        if (pendingDuel == null) {
+            return false;
+        }
+
+        if (requestToken != null && !requestToken.isEmpty()
+                && !pendingDuel.getRequestToken().equalsIgnoreCase(requestToken)) {
+            return false;
+        }
+
+        if (!pendingBotDuels.remove(playerUuid, pendingDuel)) {
+            return false;
+        }
+
+        Player player = Bukkit.getPlayer(playerUuid);
+        if (player != null && player.isOnline() && message != null && !message.isEmpty()) {
+            player.sendMessage(message);
+        }
+        return true;
     }
 
     public PendingBotDuel matchPendingDuelByBotName(String username) {
@@ -149,6 +179,10 @@ public class BotDuelHandler {
         return activeBotMatches.get(botUuid);
     }
 
+    public boolean isBotMatch(Match match) {
+        return match != null && activeBotMatches.containsValue(match);
+    }
+
     public void cleanupBotMatch(UUID botUuid) {
         activeBotMatches.remove(botUuid);
         botTargets.remove(botUuid);
@@ -156,6 +190,43 @@ public class BotDuelHandler {
 
     public Iterable<UUID> getActiveBots() {
         return activeBotMatches.keySet();
+    }
+
+    public void startPendingCleanupTask(JavaPlugin plugin) {
+        if (pendingCleanupTask != null) {
+            return;
+        }
+
+        pendingCleanupTask = Bukkit.getScheduler().runTaskTimer(plugin, this::cleanupExpiredPendingDuels, 20L, 20L);
+    }
+
+    public void stopPendingCleanupTask() {
+        if (pendingCleanupTask != null) {
+            pendingCleanupTask.cancel();
+            pendingCleanupTask = null;
+        }
+    }
+
+    private void cleanupExpiredPendingDuels() {
+        long now = System.currentTimeMillis();
+
+        for (Map.Entry<UUID, PendingBotDuel> entry : pendingBotDuels.entrySet()) {
+            PendingBotDuel pendingDuel = entry.getValue();
+            if (pendingDuel == null || now - pendingDuel.getCreatedAtMillis() < PENDING_TIMEOUT_MILLIS) {
+                continue;
+            }
+
+            UUID playerUuid = entry.getKey();
+            if (pendingBotDuels.remove(playerUuid, pendingDuel)) {
+                Player player = Bukkit.getPlayer(playerUuid);
+                if (player != null && player.isOnline()) {
+                    player.sendMessage(ChatColor.RED + "Bot duel request timed out. Please try again.");
+                }
+
+                MicetPvP.getInstance().getLogger().warning("Expired pending bot duel removed for player "
+                        + playerUuid + " token=" + pendingDuel.getRequestToken());
+            }
+        }
     }
 
     private String generateRequestToken() {
