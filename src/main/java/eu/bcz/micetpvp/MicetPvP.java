@@ -87,6 +87,7 @@ import org.spigotmc.SpigotConfig;
 
 public final class MicetPvP extends JavaPlugin {
 
+    private static final String BOT_GUIDE_ENABLED_PATH = "BotGuide.Enabled";
     private static MicetPvP instance;
 
     @Getter
@@ -250,8 +251,13 @@ public final class MicetPvP extends JavaPlugin {
         // Register Bot Duel Listener
         getServer().getPluginManager().registerEvents(new eu.bcz.micetpvp.Micet.botduel.BotDuelListener(), this);
 
-        // Start Bot Guide Task (sends data to proxy for blind bots)
-        new eu.bcz.micetpvp.Micet.botduel.BotGuideTask().runTaskTimer(this, 1L, 1L);
+        // Start Bot Guide Task only when guide sync is enabled.
+        if (isBotGuideEnabled()) {
+            new eu.bcz.micetpvp.Micet.botduel.BotGuideTask().runTaskTimer(this, 1L, 1L);
+            getLogger().info("BotGuide sync is enabled.");
+        } else {
+            getLogger().info("BotGuide sync is disabled.");
+        }
     }
 
     @Override
@@ -369,5 +375,13 @@ public final class MicetPvP extends JavaPlugin {
             return getConfig().getString("ServerName");
         }
         return "micet"; // Default to 'micet' as per velocity.toml
+    }
+
+    private boolean isBotGuideEnabled() {
+        if (!getConfig().contains(BOT_GUIDE_ENABLED_PATH)) {
+            getConfig().set(BOT_GUIDE_ENABLED_PATH, true);
+            saveConfig();
+        }
+        return getConfig().getBoolean(BOT_GUIDE_ENABLED_PATH, true);
     }
 }

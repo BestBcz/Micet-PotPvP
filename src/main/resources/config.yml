@@ -13,3 +13,5 @@ LocalRedis:
 BackboneRedis:
   Host: localhost
   Port: 6379
+BotGuide:
+  Enabled: true
