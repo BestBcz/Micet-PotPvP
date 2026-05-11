@@ -6,14 +6,33 @@ import eu.revils.revilspvp.kt.protocol.PingAdapter
 import net.minecraft.server.v1_7_R4.*
 import org.bukkit.Bukkit
 import org.bukkit.GameMode
+import org.bukkit.Location
+import org.bukkit.World
 import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer
 import org.bukkit.entity.Entity
 import org.bukkit.entity.Player
 import org.bukkit.entity.Projectile
+import org.bukkit.event.entity.EntityDamageByEntityEvent
+import org.bukkit.event.entity.EntityDamageEvent
+import org.bukkit.scheduler.BukkitRunnable
+import org.bukkit.util.Vector
 import java.lang.reflect.Field
 import java.util.HashSet
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.max
 
 object PlayerUtils {
+
+    private const val DEATH_ANIMATION_TICKS = 18
+    private const val GRAVITY = 0.08
+    private const val AIR_HORIZONTAL_DRAG = 0.91
+    private const val GROUND_HORIZONTAL_DRAG = 0.6
+    private const val VERTICAL_DRAG = 0.98
+    private const val MIN_MOTION = 0.003
+    private const val FALLBACK_HORIZONTAL_MOTION = 0.35
+    private const val FALLBACK_VERTICAL_MOTION = 0.18
+    private const val MAX_PACKET_VELOCITY = 3.9
 
     private val CURRENT_TICK_FIELD: Field
     private var STATUS_PACKET_ID_FIELD: Field = PacketPlayOutEntityStatus::class.java.getDeclaredField("a")
@@ -96,8 +115,15 @@ object PlayerUtils {
 
     @JvmStatic
     fun animateDeath(player: Player, hideAfter: Boolean) {
+        animateDeath(player, hideAfter, player.lastDamageCause)
+    }
+
+    @JvmStatic
+    fun animateDeath(player: Player, hideAfter: Boolean, damageEvent: EntityDamageEvent?) {
         val entityId = EntityUtils.fakeEntityId()
-        val spawnPacket = PacketPlayOutNamedEntitySpawn((player as CraftPlayer).handle as EntityHuman)
+        val handle = (player as CraftPlayer).handle
+        val spawnPacket = PacketPlayOutNamedEntitySpawn(handle as EntityHuman)
+        val velocity = deathAnimationVelocity(player, handle, damageEvent)
         val statusPacket = PacketPlayOutEntityStatus()
 
         try {
@@ -118,15 +144,18 @@ object PlayerUtils {
                 }
 
                 (entity as CraftPlayer).handle.playerConnection.sendPacket(spawnPacket)
+                entity.handle.playerConnection.sendPacket(PacketPlayOutEntityVelocity(entityId, velocity.x, velocity.y, velocity.z))
                 entity.handle.playerConnection.sendPacket(statusPacket)
                 sentTo.add(entity)
             }
+
+            animateFakeDeathEntity(player.location.clone(), entityId, velocity, sentTo)
 
             if (hideAfter) {
                 Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), {
                     for (target in sentTo) {
                         val playerConnection = (target as CraftPlayer).handle.playerConnection
-                        val packet = PacketPlayOutEntityDestroy(player.entityId)
+                        val packet = PacketPlayOutEntityDestroy(entityId)
                         playerConnection.sendPacket(packet)
                     }
                 }, 40L)
@@ -135,6 +164,164 @@ object PlayerUtils {
             e.printStackTrace()
         }
 
+    }
+
+    private fun deathAnimationVelocity(player: Player, handle: EntityPlayer, damageEvent: EntityDamageEvent?): Vector {
+        val velocity = Vector(handle.motX, handle.motY, handle.motZ)
+
+        if (isMoving(velocity)) {
+            return clampPacketVelocity(velocity)
+        }
+
+        val bukkitVelocity = player.velocity
+        if (isMoving(bukkitVelocity)) {
+            return clampPacketVelocity(bukkitVelocity.clone())
+        }
+
+        if (damageEvent !is EntityDamageByEntityEvent) {
+            return velocity
+        }
+
+        val damager = damageEvent.damager
+        val direction = when (damager) {
+            is Projectile -> damager.velocity.clone()
+            else -> player.location.toVector().subtract(damager.location.toVector())
+        }
+
+        direction.y = 0.0
+
+        if (direction.lengthSquared() < MIN_MOTION * MIN_MOTION) {
+            return velocity
+        }
+
+        return clampPacketVelocity(direction.normalize()
+                .multiply(FALLBACK_HORIZONTAL_MOTION)
+                .setY(FALLBACK_VERTICAL_MOTION))
+    }
+
+    private fun animateFakeDeathEntity(start: Location, entityId: Int, initialVelocity: Vector, viewers: Set<Player>) {
+        if (viewers.isEmpty() || !isMoving(initialVelocity)) {
+            return
+        }
+
+        val world = start.world ?: return
+        val yaw = angleToByte(start.yaw)
+        val pitch = angleToByte(start.pitch)
+
+        object : BukkitRunnable() {
+            private var ticks = 0
+            private var x = start.x
+            private var y = start.y
+            private var z = start.z
+            private var motX = initialVelocity.x
+            private var motY = initialVelocity.y
+            private var motZ = initialVelocity.z
+            private var packetX = packetPosition(x)
+            private var packetY = packetPosition(y)
+            private var packetZ = packetPosition(z)
+
+            override fun run() {
+                if (ticks++ >= DEATH_ANIMATION_TICKS || viewers.none { it.isOnline }) {
+                    cancel()
+                    return
+                }
+
+                val wasOnGround = isOnGround(world, x, y, z)
+                if (!wasOnGround) {
+                    motY -= GRAVITY
+                }
+
+                var nextX = x + motX
+                var nextY = y + motY
+                var nextZ = z + motZ
+                var onGround = false
+
+                val groundY = collisionGroundY(world, nextX, nextY, nextZ)
+                if (groundY != null && motY <= 0.0) {
+                    nextY = max(nextY, groundY)
+                    motY = 0.0
+                    onGround = true
+                }
+
+                sendMove(entityId, viewers, nextX, nextY, nextZ, yaw, pitch, onGround)
+
+                x = nextX
+                y = nextY
+                z = nextZ
+                packetX = packetPosition(x)
+                packetY = packetPosition(y)
+                packetZ = packetPosition(z)
+
+                val horizontalDrag = if (onGround) GROUND_HORIZONTAL_DRAG else AIR_HORIZONTAL_DRAG
+                motX *= horizontalDrag
+                motY *= VERTICAL_DRAG
+                motZ *= horizontalDrag
+
+                if (onGround && abs(motX) < MIN_MOTION && abs(motY) < MIN_MOTION && abs(motZ) < MIN_MOTION) {
+                    cancel()
+                }
+            }
+
+            private fun sendMove(entityId: Int, viewers: Set<Player>, nextX: Double, nextY: Double, nextZ: Double,
+                                 yaw: Byte, pitch: Byte, onGround: Boolean) {
+                val nextPacketX = packetPosition(nextX)
+                val nextPacketY = packetPosition(nextY)
+                val nextPacketZ = packetPosition(nextZ)
+                val deltaX = nextPacketX - packetX
+                val deltaY = nextPacketY - packetY
+                val deltaZ = nextPacketZ - packetZ
+
+                val packet = if (fitsRelativeMove(deltaX) && fitsRelativeMove(deltaY) && fitsRelativeMove(deltaZ)) {
+                    PacketPlayOutRelEntityMoveLook(entityId, deltaX.toByte(), deltaY.toByte(), deltaZ.toByte(), yaw, pitch, onGround)
+                } else {
+                    PacketPlayOutEntityTeleport(entityId, nextPacketX, nextPacketY, nextPacketZ, yaw, pitch, onGround)
+                }
+
+                for (viewer in viewers) {
+                    if (!viewer.isOnline) {
+                        continue
+                    }
+
+                    (viewer as CraftPlayer).handle.playerConnection.sendPacket(packet)
+                }
+            }
+        }.runTaskTimer(MicetPvP.getInstance(), 1L, 1L)
+    }
+
+    private fun collisionGroundY(world: World, x: Double, y: Double, z: Double): Double? {
+        val block = world.getBlockAt(floor(x).toInt(), floor(y - 0.01).toInt(), floor(z).toInt())
+        if (!block.type.isSolid) {
+            return null
+        }
+
+        return block.y + 1.0
+    }
+
+    private fun isOnGround(world: World, x: Double, y: Double, z: Double): Boolean {
+        return collisionGroundY(world, x, y, z) != null
+    }
+
+    private fun packetPosition(value: Double): Int {
+        return floor(value * 32.0).toInt()
+    }
+
+    private fun angleToByte(angle: Float): Byte {
+        return floor(angle * 256.0f / 360.0f).toInt().toByte()
+    }
+
+    private fun fitsRelativeMove(delta: Int): Boolean {
+        return delta >= Byte.MIN_VALUE && delta <= Byte.MAX_VALUE
+    }
+
+    private fun isMoving(velocity: Vector): Boolean {
+        return abs(velocity.x) > MIN_MOTION || abs(velocity.y) > MIN_MOTION || abs(velocity.z) > MIN_MOTION
+    }
+
+    private fun clampPacketVelocity(velocity: Vector): Vector {
+        velocity.x = velocity.x.coerceIn(-MAX_PACKET_VELOCITY, MAX_PACKET_VELOCITY)
+        velocity.y = velocity.y.coerceIn(-MAX_PACKET_VELOCITY, MAX_PACKET_VELOCITY)
+        velocity.z = velocity.z.coerceIn(-MAX_PACKET_VELOCITY, MAX_PACKET_VELOCITY)
+        return velocity
     }
 
 }
