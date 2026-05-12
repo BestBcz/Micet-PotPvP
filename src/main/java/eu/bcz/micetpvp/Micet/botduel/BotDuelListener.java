@@ -3,7 +3,9 @@ package eu.bcz.micetpvp.Micet.botduel;
 import com.google.common.io.ByteArrayDataInput;
 import com.google.common.io.ByteArrayDataOutput;
 import com.google.common.io.ByteStreams;
+import eu.bcz.micetpvp.Micet.listener.MatchRequeueListener;
 import eu.bcz.micetpvp.MicetPvP;
+import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.match.MatchTeam;
@@ -75,7 +77,7 @@ public class BotDuelListener implements Listener, PluginMessageListener {
                 return;
             }
 
-            boolean success = handler.startBotMatch(player, bot, consumedDuel.getKitTypeId());
+            boolean success = handler.startBotMatch(player, bot, consumedDuel);
             if (success) {
                 player.sendMessage(ChatColor.AQUA + "Bot duel started! Fight against " + bot.getName() + "!");
                 sendBotDuelStarted(player, bot, consumedDuel);
@@ -107,6 +109,8 @@ public class BotDuelListener implements Listener, PluginMessageListener {
         for (MatchTeam team : match.getTeams()) {
             for (UUID memberUuid : team.getAllMembers()) {
                 if (handler.isBotInMatch(memberUuid)) {
+                    registerBotRequeueData(memberUuid);
+
                     Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> {
                         Player bot = Bukkit.getPlayer(memberUuid);
                         if (bot != null) {
@@ -119,6 +123,24 @@ public class BotDuelListener implements Listener, PluginMessageListener {
                 }
             }
         }
+    }
+
+    private void registerBotRequeueData(UUID botUuid) {
+        PendingBotDuel activeDuel = handler.getActiveDuel(botUuid);
+        if (activeDuel == null || activeDuel.getPlayerUuid() == null) {
+            return;
+        }
+
+        KitType kitType = KitType.byId(activeDuel.getKitTypeId());
+        if (kitType == null) {
+            return;
+        }
+
+        MatchRequeueListener.pushBotDuelData(
+                activeDuel.getPlayerUuid(),
+                kitType,
+                activeDuel.getDifficulty()
+        );
     }
 
     @Override

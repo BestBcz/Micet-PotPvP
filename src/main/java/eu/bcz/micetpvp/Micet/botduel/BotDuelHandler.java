@@ -1,6 +1,8 @@
 package eu.bcz.micetpvp.Micet.botduel;
 
 import com.google.common.collect.ImmutableList;
+import com.google.common.io.ByteArrayDataOutput;
+import com.google.common.io.ByteStreams;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.match.Match;
@@ -30,6 +32,7 @@ public class BotDuelHandler {
 
     private final Map<UUID, PendingBotDuel> pendingBotDuels = new ConcurrentHashMap<>();
     private final Map<UUID, Match> activeBotMatches = new ConcurrentHashMap<>();
+    private final Map<UUID, PendingBotDuel> activeBotDuels = new ConcurrentHashMap<>();
     private final Map<UUID, UUID> botTargets = new ConcurrentHashMap<>();
     private final Map<UUID, PermissionAttachment> botBypassAttachments = new ConcurrentHashMap<>();
     private BukkitTask pendingCleanupTask;
@@ -62,6 +65,61 @@ public class BotDuelHandler {
 
     public PendingBotDuel consumePendingDuel(UUID playerUuid) {
         return pendingBotDuels.remove(playerUuid);
+    }
+
+    public PendingBotDuel requestBotDuel(Player player, KitType kitType, BotDifficulty difficulty) {
+        if (player == null || !player.isOnline()) {
+            return null;
+        }
+
+        if (kitType == null || difficulty == null) {
+            player.sendMessage(ChatColor.RED + "Invalid bot duel request.");
+            return null;
+        }
+
+        if (!kitType.isBotDuelEnabled()) {
+            player.sendMessage(ChatColor.RED + "This kit is currently disabled for bot duels.");
+            return null;
+        }
+
+        if (hasPendingDuel(player.getUniqueId())) {
+            player.sendMessage(ChatColor.RED + "You already have a pending bot duel request. Please wait...");
+            return null;
+        }
+
+        PendingBotDuel pendingDuel = registerPendingDuel(
+                player.getUniqueId(),
+                kitType.getId(),
+                difficulty
+        );
+
+        try {
+            ByteArrayDataOutput out = ByteStreams.newDataOutput();
+            out.writeUTF("BotDuel");
+            out.writeUTF(player.getUniqueId().toString());
+            out.writeUTF(MicetPvP.getInstance().getRemoteServerName());
+            out.writeUTF(kitType.getId());
+            out.writeUTF(difficulty.getId());
+            out.writeUTF(pendingDuel.getRequestToken());
+
+            player.sendPluginMessage(MicetPvP.getInstance(), "MineralBot", out.toByteArray());
+            player.sendMessage(ChatColor.AQUA + "Requesting bot duel... ("
+                    + ChatColor.stripColor(kitType.getDisplayName())
+                    + ", "
+                    + difficulty.getFormattedName()
+                    + ChatColor.AQUA
+                    + ")");
+            player.sendMessage(ChatColor.GRAY + "A "
+                    + difficulty.getFormattedName()
+                    + ChatColor.GRAY
+                    + " bot opponent will join shortly...");
+            return pendingDuel;
+        } catch (Exception e) {
+            player.sendMessage(ChatColor.RED + "Failed to send bot duel request.");
+            consumePendingDuel(player.getUniqueId());
+            e.printStackTrace();
+            return null;
+        }
     }
 
     public boolean failPendingDuel(UUID playerUuid, String requestToken, String message) {
@@ -138,7 +196,20 @@ public class BotDuelHandler {
         botBypassAttachments.clear();
     }
 
+    public boolean startBotMatch(Player player, Player bot, PendingBotDuel pendingDuel) {
+        if (pendingDuel == null) {
+            player.sendMessage(ChatColor.RED + "Invalid bot duel request.");
+            return false;
+        }
+
+        return startBotMatch(player, bot, pendingDuel.getKitTypeId(), pendingDuel);
+    }
+
     public boolean startBotMatch(Player player, Player bot, String kitTypeId) {
+        return startBotMatch(player, bot, kitTypeId, null);
+    }
+
+    private boolean startBotMatch(Player player, Player bot, String kitTypeId, PendingBotDuel pendingDuel) {
         KitType kitType = KitType.byId(kitTypeId);
         if (kitType == null) {
             player.sendMessage(ChatColor.RED + "Invalid kit type: " + kitTypeId);
@@ -159,6 +230,9 @@ public class BotDuelHandler {
 
             if (match != null) {
                 activeBotMatches.put(bot.getUniqueId(), match);
+                if (pendingDuel != null) {
+                    activeBotDuels.put(bot.getUniqueId(), pendingDuel);
+                }
                 botTargets.put(bot.getUniqueId(), player.getUniqueId());
                 return true;
             }
@@ -179,12 +253,17 @@ public class BotDuelHandler {
         return activeBotMatches.get(botUuid);
     }
 
+    public PendingBotDuel getActiveDuel(UUID botUuid) {
+        return activeBotDuels.get(botUuid);
+    }
+
     public boolean isBotMatch(Match match) {
         return match != null && activeBotMatches.containsValue(match);
     }
 
     public void cleanupBotMatch(UUID botUuid) {
         activeBotMatches.remove(botUuid);
+        activeBotDuels.remove(botUuid);
         botTargets.remove(botUuid);
     }
 

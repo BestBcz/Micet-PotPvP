@@ -1,7 +1,8 @@
 package eu.bcz.micetpvp.Micet.listener;
 
+import eu.bcz.micetpvp.Micet.botduel.BotDifficulty;
+import eu.bcz.micetpvp.Micet.botduel.BotDuelHandler;
 import eu.bcz.micetpvp.MicetPvP;
-import eu.bcz.micetpvp.lobby.LobbyHandler;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchHandler;
 import eu.bcz.micetpvp.match.MatchState;
@@ -72,6 +73,10 @@ public class MatchRequeueListener extends ItemListener {
     public static void pushData(UUID uuid, KitType kitType, boolean ranked) {
         requeueDataMap.put(uuid, new RequeueData(kitType, ranked, REQUEUE_TIMEOUT_SECONDS));
     }
+
+    public static void pushBotDuelData(UUID uuid, KitType kitType, BotDifficulty difficulty) {
+        requeueDataMap.put(uuid, new RequeueData(kitType, difficulty, REQUEUE_TIMEOUT_SECONDS));
+    }
     
     public static void removeData(UUID uuid) {
         requeueDataMap.remove(uuid);
@@ -81,12 +86,26 @@ public class MatchRequeueListener extends ItemListener {
     public static class RequeueData {
         private final KitType kitType;
         private final boolean ranked;
+        private final BotDifficulty botDifficulty;
         private final Instant expiresAt;
         
         public RequeueData(KitType kitType, boolean ranked, int durationSeconds) {
+            this(kitType, ranked, null, durationSeconds);
+        }
+
+        public RequeueData(KitType kitType, BotDifficulty botDifficulty, int durationSeconds) {
+            this(kitType, false, botDifficulty, durationSeconds);
+        }
+
+        private RequeueData(KitType kitType, boolean ranked, BotDifficulty botDifficulty, int durationSeconds) {
             this.kitType = kitType;
             this.ranked = ranked;
+            this.botDifficulty = botDifficulty;
             this.expiresAt = Instant.now().plusSeconds(durationSeconds);
+        }
+
+        public boolean isBotDuel() {
+            return botDifficulty != null;
         }
         
         public boolean isExpired() {
@@ -108,6 +127,10 @@ public class MatchRequeueListener extends ItemListener {
 
         if (match.getState() != MatchState.ENDING && match.getState() != MatchState.TERMINATED) {
             player.sendMessage(ChatColor.RED + "You can only queue for a new match when this one ends.");
+            return;
+        }
+
+        if (attemptBotDuelRequeueFromStoredData(player)) {
             return;
         }
 
@@ -141,6 +164,11 @@ public class MatchRequeueListener extends ItemListener {
             RequeueData data = requeueDataMap.get(player.getUniqueId());
             QueueHandler queueHandler = MicetPvP.getInstance().getQueueHandler();
 
+            if (data.isBotDuel()) {
+                requestBotDuelRequeue(player);
+                return true;
+            }
+
             if (queueHandler.isQueued(player.getUniqueId())) {
                 player.sendMessage(ChatColor.RED + "You are already in a queue.");
                 return true;
@@ -161,5 +189,26 @@ public class MatchRequeueListener extends ItemListener {
             return joined;
         }
         return false;
+    }
+
+    private boolean attemptBotDuelRequeueFromStoredData(Player player) {
+        RequeueData data = requeueDataMap.get(player.getUniqueId());
+        if (data == null || data.isExpired() || !data.isBotDuel()) {
+            return false;
+        }
+
+        requestBotDuelRequeue(player);
+        return true;
+    }
+
+    private void requestBotDuelRequeue(Player player) {
+        RequeueData data = requeueDataMap.get(player.getUniqueId());
+        if (data == null || data.isExpired() || !data.isBotDuel()) {
+            return;
+        }
+
+        QueueItems.clearPostMatchActionItems(player);
+        player.updateInventory();
+        BotDuelHandler.getInstance().requestBotDuel(player, data.getKitType(), data.getBotDifficulty());
     }
 }
