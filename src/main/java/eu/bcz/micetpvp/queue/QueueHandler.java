@@ -25,6 +25,7 @@ import lombok.Getter;
 public final class QueueHandler {
 
     public static final int RANKED_WINDOW_GROWTH_PER_SECOND = 5;
+    private static final long REQUEUE_LEAVE_QUEUE_DELAY_TICKS = 15L;
 
     private static final String JOIN_SOLO_MESSAGE = ChatColor.WHITE + "You were added to " + ChatColor.AQUA + "%s %s" + ChatColor.WHITE + " queue.";
     private static final String LEAVE_SOLO_MESSAGE = ChatColor.RED + "You were removed from the queue.";
@@ -96,6 +97,14 @@ public final class QueueHandler {
     }
 
     public boolean joinQueue(Player player, KitType kitType, boolean ranked) {
+        return joinQueue(player, kitType, ranked, null);
+    }
+
+    public boolean joinQueueFromPostMatchRequeueItem(Player player, KitType kitType, boolean ranked, int requeueSlot) {
+        return joinQueue(player, kitType, ranked, QueueItems.normalizeHotbarSlot(requeueSlot));
+    }
+
+    private boolean joinQueue(Player player, KitType kitType, boolean ranked, Integer requeueSlot) {
         if (!MicetPvPValidation.canJoinQueue(player)) {
             return false;
         }
@@ -110,7 +119,9 @@ public final class QueueHandler {
 
         player.sendMessage(String.format(JOIN_SOLO_MESSAGE, ranked ? "Ranked" : "Unranked", ChatColor.AQUA + kitType.getDisplayName()));
 
-        if (!isInPostMatchState(player)) {
+        if (requeueSlot != null) {
+            applyPostMatchRequeueQueueItems(player, ranked, requeueSlot);
+        } else if (!isInPostMatchState(player)) {
             InventoryUtils.resetInventoryDelayed(player);
         } else {
             QueueItems.applyPostMatchSoloQueueItems(player, ranked);
@@ -299,6 +310,19 @@ public final class QueueHandler {
         MicetPvPNametagProvider.clearCache(player);
         FrozenNametagHandler.reloadPlayer(player);
         FrozenNametagHandler.reloadOthersFor(player);
+    }
+
+    private void applyPostMatchRequeueQueueItems(Player player, boolean ranked, int requeueSlot) {
+        QueueItems.clearPostMatchActionItems(player);
+        player.updateInventory();
+
+        Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> {
+            if (!player.isOnline() || !isQueued(player.getUniqueId()) || !isInPostMatchState(player)) {
+                return;
+            }
+
+            QueueItems.applyPostMatchSoloQueueItems(player, ranked, requeueSlot);
+        }, REQUEUE_LEAVE_QUEUE_DELAY_TICKS);
     }
 
     @Getter

@@ -16,6 +16,8 @@ import static org.bukkit.ChatColor.RED;
 @UtilityClass
 public final class QueueItems {
 
+    public static final int DEFAULT_SOLO_LEAVE_QUEUE_SLOT = 4;
+
     public static final ItemStack JOIN_SOLO_UNRANKED_QUEUE_ITEM = new ItemStack(Material.IRON_SWORD);
     public static final ItemStack LEAVE_SOLO_UNRANKED_QUEUE_ITEM = new ItemStack(Material.INK_SACK, 1,
             (byte) DyeColor.RED.getDyeData());
@@ -52,7 +54,11 @@ public final class QueueItems {
                 AQUA + "Send Invite" + GRAY + " \u2022 " + AQUA + "\u53d1\u9001\u9080\u8bf7");
     }
 
-    public static void applyPostMatchSoloQueueItems(Player player, boolean ranked) {
+    public static int normalizeHotbarSlot(int slot) {
+        return slot >= 0 && slot < 9 ? slot : DEFAULT_SOLO_LEAVE_QUEUE_SLOT;
+    }
+
+    public static void clearPostMatchActionItems(Player player) {
         PlayerInventory inventory = player.getInventory();
 
         for (int i = 0; i < 9; i++) {
@@ -69,10 +75,24 @@ public final class QueueItems {
                 inventory.setItem(i, null);
             }
         }
+    }
 
-        inventory.setItem(0, QUEUE_INVITE_ITEM.clone());
-        inventory.setItem(4, (ranked ? LEAVE_SOLO_RANKED_QUEUE_ITEM : LEAVE_SOLO_UNRANKED_QUEUE_ITEM).clone());
-        inventory.setHeldItemSlot(4);
+    public static void applyPostMatchSoloQueueItems(Player player, boolean ranked) {
+        applyPostMatchSoloQueueItems(player, ranked, DEFAULT_SOLO_LEAVE_QUEUE_SLOT);
+    }
+
+    public static void applyPostMatchSoloQueueItems(Player player, boolean ranked, int leaveQueueSlot) {
+        PlayerInventory inventory = player.getInventory();
+        leaveQueueSlot = normalizeHotbarSlot(leaveQueueSlot);
+
+        clearPostMatchActionItems(player);
+
+        if (leaveQueueSlot != 0) {
+            inventory.setItem(0, QUEUE_INVITE_ITEM.clone());
+        }
+
+        inventory.setItem(leaveQueueSlot, (ranked ? LEAVE_SOLO_RANKED_QUEUE_ITEM : LEAVE_SOLO_UNRANKED_QUEUE_ITEM).clone());
+        inventory.setHeldItemSlot(leaveQueueSlot);
         player.updateInventory();
     }
 }

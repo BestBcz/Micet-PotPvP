@@ -389,11 +389,8 @@ public final class Match {
                                 if (!player.isOnline()) return;
 
                                 try {
-                                    // Give Rematch and Requeue items
-                                    // Clear inventory first for all modes to ensure clean state
-                                    // (especially important for dead players whose inventory might still have items)
-                                    player.getInventory().clear();
-                                    player.getInventory().setArmorContents(null);
+                                    // Give Rematch and Requeue items without clearing the post-match inventory.
+                                    // These items replace only the slots they are assigned to.
             
                                     if (allowRematches) { // allowRematches is false for Ranked
                                         // Slot 0 (1st slot): Requeue Item
@@ -409,14 +406,8 @@ public final class Match {
                                             rematchSlot = 3; // move rematch to 4th slot
                                         }
             
-                                        if (eu.bcz.micetpvp.Micet.listener.MatchRequeueListener
-                                                .hasRequeueData(player.getUniqueId())) {
-                                            player.getInventory().setItem(requeueSlot,
-                                                    eu.bcz.micetpvp.queue.QueueItems.REQUEUE_ITEM.clone());
-                                        } else {
-                                            player.getInventory().setItem(requeueSlot,
-                                                    eu.bcz.micetpvp.queue.QueueItems.REQUEUE_ITEM.clone());
-                                        }
+                                        player.getInventory().setItem(requeueSlot,
+                                                eu.bcz.micetpvp.queue.QueueItems.REQUEUE_ITEM.clone());
                                         player.getInventory().setItem(rematchSlot,
                                                 eu.bcz.micetpvp.rematch.RematchItems.REQUEST_REMATCH_ITEM.clone());
                                         player.updateInventory();

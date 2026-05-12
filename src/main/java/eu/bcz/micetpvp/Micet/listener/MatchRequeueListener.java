@@ -95,13 +95,14 @@ public class MatchRequeueListener extends ItemListener {
     }
 
     private void handleRequeue(Player player) {
+        int requeueSlot = player.getInventory().getHeldItemSlot();
         MatchHandler matchHandler = MicetPvP.getInstance().getMatchHandler();
         Match match = matchHandler.getMatchPlayingOrSpectating(player);
 
         if (match == null) {
             // Check if player just finished a match (handled by LobbyHandler, but good for
             // safety)
-            attemptRequeueFromLobby(player);
+            attemptRequeueFromStoredData(player, null);
             return;
         }
 
@@ -113,7 +114,7 @@ public class MatchRequeueListener extends ItemListener {
         // Logic for requeueing
         MatchTeam team = match.getPreviousTeam(player.getUniqueId());
         if (team == null) { // Pure spectator (not a player who died)
-            if (attemptRequeueFromLobby(player))
+            if (attemptRequeueFromStoredData(player, requeueSlot))
                 return;
             return;
         }
@@ -129,13 +130,13 @@ public class MatchRequeueListener extends ItemListener {
             return;
         }
 
-        boolean joined = queueHandler.joinQueue(player, match.getKitType(), ranked);
+        boolean joined = queueHandler.joinQueueFromPostMatchRequeueItem(player, match.getKitType(), ranked, requeueSlot);
         if (joined) {
             player.updateInventory();
         }
     }
 
-    private boolean attemptRequeueFromLobby(Player player) {
+    private boolean attemptRequeueFromStoredData(Player player, Integer postMatchRequeueSlot) {
         if (hasRequeueData(player.getUniqueId())) {
             RequeueData data = requeueDataMap.get(player.getUniqueId());
             QueueHandler queueHandler = MicetPvP.getInstance().getQueueHandler();
@@ -145,7 +146,9 @@ public class MatchRequeueListener extends ItemListener {
                 return true;
             }
 
-            boolean joined = queueHandler.joinQueue(player, data.getKitType(), data.isRanked());
+            boolean joined = postMatchRequeueSlot == null
+                    ? queueHandler.joinQueue(player, data.getKitType(), data.isRanked())
+                    : queueHandler.joinQueueFromPostMatchRequeueItem(player, data.getKitType(), data.isRanked(), postMatchRequeueSlot);
 
             if (joined) {
                 player.updateInventory();
