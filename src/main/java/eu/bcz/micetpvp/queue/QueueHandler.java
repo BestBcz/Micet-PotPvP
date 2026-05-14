@@ -25,7 +25,7 @@ import lombok.Getter;
 public final class QueueHandler {
 
     public static final int RANKED_WINDOW_GROWTH_PER_SECOND = 5;
-    private static final long REQUEUE_LEAVE_QUEUE_DELAY_TICKS = 15L;
+    private static final long REQUEUE_LEAVE_QUEUE_DELAY_TICKS = 10L;
 
     private static final String JOIN_SOLO_MESSAGE = ChatColor.WHITE + "You were added to " + ChatColor.AQUA + "%s %s" + ChatColor.WHITE + " queue.";
     private static final String LEAVE_SOLO_MESSAGE = ChatColor.RED + "You were removed from the queue.";
@@ -313,7 +313,7 @@ public final class QueueHandler {
     }
 
     private void applyPostMatchRequeueQueueItems(Player player, boolean ranked, int requeueSlot) {
-        QueueItems.clearPostMatchActionItems(player);
+        QueueItems.clearPostMatchRequeueItems(player);
         player.updateInventory();
 
         Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> {
@@ -321,7 +321,7 @@ public final class QueueHandler {
                 return;
             }
 
-            QueueItems.applyPostMatchSoloQueueItems(player, ranked, requeueSlot);
+            QueueItems.applyPostMatchSoloQueueItemsKeepingRematch(player, ranked, requeueSlot);
         }, REQUEUE_LEAVE_QUEUE_DELAY_TICKS);
     }
 

@@ -59,6 +59,14 @@ public final class QueueItems {
     }
 
     public static void clearPostMatchActionItems(Player player) {
+        clearPostMatchActionItems(player, true);
+    }
+
+    public static void clearPostMatchRequeueItems(Player player) {
+        clearPostMatchActionItems(player, false);
+    }
+
+    private static void clearPostMatchActionItems(Player player, boolean includeRematchItems) {
         PlayerInventory inventory = player.getInventory();
 
         for (int i = 0; i < 9; i++) {
@@ -69,9 +77,7 @@ public final class QueueItems {
             }
 
             if (stack.isSimilar(REQUEUE_ITEM)
-                    || stack.isSimilar(RematchItems.REQUEST_REMATCH_ITEM)
-                    || stack.isSimilar(RematchItems.SENT_REMATCH_ITEM)
-                    || stack.isSimilar(RematchItems.ACCEPT_REMATCH_ITEM)) {
+                    || (includeRematchItems && isRematchItem(stack))) {
                 inventory.setItem(i, null);
             }
         }
@@ -82,10 +88,18 @@ public final class QueueItems {
     }
 
     public static void applyPostMatchSoloQueueItems(Player player, boolean ranked, int leaveQueueSlot) {
+        applyPostMatchSoloQueueItems(player, ranked, leaveQueueSlot, true);
+    }
+
+    public static void applyPostMatchSoloQueueItemsKeepingRematch(Player player, boolean ranked, int leaveQueueSlot) {
+        applyPostMatchSoloQueueItems(player, ranked, leaveQueueSlot, false);
+    }
+
+    private static void applyPostMatchSoloQueueItems(Player player, boolean ranked, int leaveQueueSlot, boolean includeRematchItems) {
         PlayerInventory inventory = player.getInventory();
         leaveQueueSlot = normalizeHotbarSlot(leaveQueueSlot);
 
-        clearPostMatchActionItems(player);
+        clearPostMatchActionItems(player, includeRematchItems);
 
         if (leaveQueueSlot != 0) {
             inventory.setItem(0, QUEUE_INVITE_ITEM.clone());
@@ -94,5 +108,11 @@ public final class QueueItems {
         inventory.setItem(leaveQueueSlot, (ranked ? LEAVE_SOLO_RANKED_QUEUE_ITEM : LEAVE_SOLO_UNRANKED_QUEUE_ITEM).clone());
         inventory.setHeldItemSlot(leaveQueueSlot);
         player.updateInventory();
+    }
+
+    private static boolean isRematchItem(ItemStack stack) {
+        return stack.isSimilar(RematchItems.REQUEST_REMATCH_ITEM)
+                || stack.isSimilar(RematchItems.SENT_REMATCH_ITEM)
+                || stack.isSimilar(RematchItems.ACCEPT_REMATCH_ITEM);
     }
 }

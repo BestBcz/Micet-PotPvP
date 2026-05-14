@@ -207,7 +207,7 @@ public class MatchRequeueListener extends ItemListener {
             return;
         }
 
-        QueueItems.clearPostMatchActionItems(player);
+        QueueItems.clearPostMatchRequeueItems(player);
         player.updateInventory();
         BotDuelHandler.getInstance().requestBotDuel(player, data.getKitType(), data.getBotDifficulty());
     }
