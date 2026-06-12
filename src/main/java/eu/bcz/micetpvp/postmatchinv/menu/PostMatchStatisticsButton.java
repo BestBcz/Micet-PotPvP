@@ -17,17 +17,20 @@ final class PostMatchStatisticsButton extends Button {
     private final KitType kitType;
     private final HealingMethod healingMethodUsed;
     private final int totalHits;
+    private final int blockedHits;
     private final int longestCombo;
     private final double thrownHp;
     private final double missedHp;
     private final double thrownDebuffs;
     private final double missedDebuffs;
 
-    PostMatchStatisticsButton(KitType kitType, HealingMethod healingMethodUsed, int totalHits, int longestCombo,
+    PostMatchStatisticsButton(KitType kitType, HealingMethod healingMethodUsed, int totalHits, int blockedHits,
+            int longestCombo,
             double thrownHp, double missedHp, double thrownDebuffs, double missedDebuffs) {
         this.kitType = kitType;
         this.healingMethodUsed = healingMethodUsed;
         this.totalHits = totalHits;
+        this.blockedHits = blockedHits;
         this.longestCombo = longestCombo;
         this.thrownHp = thrownHp;
         this.missedHp = missedHp;
@@ -45,6 +48,7 @@ final class PostMatchStatisticsButton extends Button {
         if (healingMethodUsed != HealingMethod.POTIONS) {
             return ImmutableList.of(
                     ChatColor.LIGHT_PURPLE + "Hits:" + ChatColor.YELLOW.toString() + " " + this.totalHits,
+                    ChatColor.LIGHT_PURPLE + "Blocked Hits:" + ChatColor.YELLOW.toString() + " " + this.blockedHits,
                     ChatColor.LIGHT_PURPLE + "Longest Combo:" + ChatColor.YELLOW.toString() + " " + this.longestCombo);
         }
         int heal = getAccuracy(thrownHp, missedHp);
@@ -52,12 +56,14 @@ final class PostMatchStatisticsButton extends Button {
             int debuff = getAccuracy(thrownDebuffs, missedDebuffs);
             return ImmutableList.of(
                     ChatColor.LIGHT_PURPLE + "Hits:" + ChatColor.YELLOW.toString() + " " + this.totalHits,
+                    ChatColor.LIGHT_PURPLE + "Blocked Hits:" + ChatColor.YELLOW.toString() + " " + this.blockedHits,
                     ChatColor.LIGHT_PURPLE + "Longest Combo:" + ChatColor.YELLOW.toString() + " " + this.longestCombo,
                     ChatColor.LIGHT_PURPLE + "Potion Accuracy: " + ChatColor.YELLOW + (heal == -1 ? "N/A" : heal + "%"),
                     ChatColor.LIGHT_PURPLE + "Debuff Accuracy: " + ChatColor.YELLOW
                             + (debuff == -1 ? "N/A" : debuff + "%"));
         }
         return ImmutableList.of(ChatColor.LIGHT_PURPLE + "Hits:" + ChatColor.YELLOW.toString() + " " + this.totalHits,
+                ChatColor.LIGHT_PURPLE + "Blocked Hits:" + ChatColor.YELLOW.toString() + " " + this.blockedHits,
                 ChatColor.LIGHT_PURPLE + "Longest Combo:" + ChatColor.YELLOW.toString() + " " + this.longestCombo,
                 ChatColor.LIGHT_PURPLE + "Potion Accuracy: " + ChatColor.YELLOW + (heal == -1 ? "N/A" : heal + "%"));
     }

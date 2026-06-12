@@ -18,6 +18,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent.DamageModifier;
 import org.bukkit.event.entity.PotionSplashEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.projectiles.ProjectileSource;
@@ -26,6 +27,33 @@ public class MatchStatsListener implements Listener {
 
     private static final int BOXING_HIT_DELAY_MILLIS = 500; //10 tick
     private final Map<String, Long> boxingLastHitAt = new HashMap<>();
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onBlockHitLimit(EntityDamageByEntityEvent event) {
+        if (!(event.getEntity() instanceof Player) || !(event.getDamager() instanceof Player)) {
+            return;
+        }
+
+        Player damager = (Player) event.getDamager();
+        Player damaged = (Player) event.getEntity();
+
+        if (!damaged.isBlocking() || !hasBlockingDamageReduction(event)) {
+            return;
+        }
+
+        Match match = MicetPvP.getInstance().getMatchHandler().getMatchPlaying(damager);
+        if (match == null) {
+            return;
+        }
+
+        MatchTeam victimTeam = match.getTeam(damaged.getUniqueId());
+        MatchTeam damagerTeam = match.getTeam(damager.getUniqueId());
+
+        if (victimTeam != null && victimTeam != damagerTeam
+                && !match.hasBlockHitReductionAvailable(damaged.getUniqueId())) {
+            event.setDamage(DamageModifier.BLOCKING, 0.0D);
+        }
+    }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDamage(EntityDamageByEntityEvent event) {
@@ -66,6 +94,10 @@ public class MatchStatsListener implements Listener {
         }
 
         totalHits.put(damager.getUniqueId(), totalHits.getOrDefault(damager.getUniqueId(), 0) + 1);
+
+        if (damaged.isBlocking() && hasBlockingDamageReduction(event)) {
+            damagerMatch.recordBlockedHit(damaged.getUniqueId());
+        }
 
         if (isBoxing) {
             MatchTeam victimTeam = damagerMatch.getTeam(damaged.getUniqueId());
@@ -181,6 +213,14 @@ public class MatchStatsListener implements Listener {
 
         boxingLastHitAt.put(cooldownKey, currentTime);
         return false;
+    }
+
+    private boolean hasBlockingDamageReduction(EntityDamageByEntityEvent event) {
+        try {
+            return event.isApplicable(DamageModifier.BLOCKING) && event.getDamage(DamageModifier.BLOCKING) < 0.0D;
+        } catch (IllegalArgumentException ignored) {
+            return false;
+        }
     }
 
     private boolean isHealthPotion(ThrownPotion potion) {

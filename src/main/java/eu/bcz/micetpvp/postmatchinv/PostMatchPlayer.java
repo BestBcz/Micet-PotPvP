@@ -38,6 +38,8 @@ public final class PostMatchPlayer {
     @Getter
     private final int totalHits;
     @Getter
+    private final int blockedHits;
+    @Getter
     private final int longestCombo;
     @Getter
     private final int missedPots;
@@ -53,6 +55,7 @@ public final class PostMatchPlayer {
     private final int ping;
 
     public PostMatchPlayer(Player player, KitType kitType, HealingMethod healingMethodUsed, int totalHits,
+            int blockedHits,
             int longestCombo,
             int missedPots, double thrownHp, double missedHp, double thrownDebuffs, double missedDebuffs) {
         this.playerUuid = player.getUniqueId();
@@ -65,6 +68,7 @@ public final class PostMatchPlayer {
         this.kitType = kitType;
         this.healingMethodUsed = healingMethodUsed;
         this.totalHits = totalHits;
+        this.blockedHits = blockedHits;
         this.longestCombo = longestCombo;
         this.missedPots = missedPots;
         this.thrownHp = thrownHp;

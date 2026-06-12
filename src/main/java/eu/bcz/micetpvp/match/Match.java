@@ -65,6 +65,7 @@ import org.spigotmc.SpigotConfig;
 public final class Match {
 
     private static final int MATCH_END_DELAY_TICKS = 130;
+    public static final int MAX_BLOCKED_HITS = 20;
 
     @Getter
     private final String _id = UUID.randomUUID().toString().substring(0, 7);
@@ -118,6 +119,8 @@ public final class Match {
     private Map<UUID, Integer> combos = Maps.newHashMap();
     @Getter
     private Map<UUID, Integer> totalHits = Maps.newHashMap();
+    @Getter
+    private Map<UUID, Integer> blockedHits = Maps.newHashMap();
     @Getter
     private Map<UUID, Integer> longestCombo = Maps.newHashMap();
     @Getter
@@ -366,6 +369,7 @@ public final class Match {
                     postMatchPlayers.computeIfAbsent(playerUuid,
                             v -> new PostMatchPlayer(player, kitType, kitType.getHealingMethod(),
                                     totalHits.getOrDefault(player.getUniqueId(), 0),
+                                    blockedHits.getOrDefault(player.getUniqueId(), 0),
                                     longestCombo.getOrDefault(player.getUniqueId(), 0),
                                     missedPots.getOrDefault(player.getUniqueId(), 0),
                                     thrownHp.getOrDefault(player.getUniqueId(), 0.0D),
@@ -546,6 +550,18 @@ public final class Match {
         return ImmutableMap.copyOf(postMatchPlayers);
     }
 
+    public boolean hasBlockHitReductionAvailable(UUID playerUuid) {
+        return blockedHits.getOrDefault(playerUuid, 0) < MAX_BLOCKED_HITS;
+    }
+
+    public void recordBlockedHit(UUID playerUuid) {
+        if (!hasBlockHitReductionAvailable(playerUuid)) {
+            return;
+        }
+
+        blockedHits.put(playerUuid, blockedHits.getOrDefault(playerUuid, 0) + 1);
+    }
+
     private void checkEnded() {
         if (state == MatchState.ENDING || state == MatchState.TERMINATED) {
             return;
@@ -687,6 +703,7 @@ public final class Match {
         postMatchPlayers.put(player.getUniqueId(),
                 new PostMatchPlayer(player, kitType, kitType.getHealingMethod(),
                         totalHits.getOrDefault(player.getUniqueId(), 0),
+                        blockedHits.getOrDefault(player.getUniqueId(), 0),
                         longestCombo.getOrDefault(player.getUniqueId(), 0),
                         missedPots.getOrDefault(player.getUniqueId(), 0),
                         thrownHp.getOrDefault(player.getUniqueId(), 0.0D),
