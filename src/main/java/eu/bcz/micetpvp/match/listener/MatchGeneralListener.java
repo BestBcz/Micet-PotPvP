@@ -146,7 +146,6 @@ public final class MatchGeneralListener implements Listener {
                         && shouldProcessVoidDeath(match, player)) {
                     if (to.getBlockY() <= bounds.getLowerY() && bounds.getLowerY() - to.getBlockY() <= 20)
                         return; // let the player fall 10 blocks
-                    player.getWorld().strikeLightningEffect(player.getLocation());
                     match.markDead(player);
                     match.addSpectator(player, null, true);
                 }
@@ -158,7 +157,6 @@ public final class MatchGeneralListener implements Listener {
                                                                                                                 // they
                                                                                                                 // left
                                                                                                                 // horizontally
-                    player.getWorld().strikeLightningEffect(player.getLocation());
                     match.markDead(player);
                     match.addSpectator(player, null, true);
                     player.teleport(arena.getSpectatorSpawn());
@@ -170,7 +168,6 @@ public final class MatchGeneralListener implements Listener {
                                                                                  // bounds but fell down from the spawn
                                                                                  // point
             if (match.getKitType().getId().equals("SUMO") && shouldProcessVoidDeath(match, player)) {
-                player.getWorld().strikeLightningEffect(player.getLocation());
                 match.markDead(player);
                 match.addSpectator(player, null, true);
                 player.teleport(arena.getSpectatorSpawn());

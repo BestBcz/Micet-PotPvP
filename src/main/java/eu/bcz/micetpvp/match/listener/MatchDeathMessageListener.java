@@ -1,29 +1,18 @@
 package eu.bcz.micetpvp.match.listener;
 
-import com.comphenix.protocol.PacketType;
-import com.comphenix.protocol.ProtocolLibrary;
-import com.comphenix.protocol.events.PacketContainer;
-
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchHandler;
 import eu.bcz.micetpvp.nametag.MicetPvPNametagProvider;
-import eu.bcz.micetpvp.setting.Setting;
-import eu.bcz.micetpvp.setting.SettingHandler;
-
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
-import org.bukkit.Location;
-import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
 
-import java.lang.reflect.InvocationTargetException;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 public final class MatchDeathMessageListener implements Listener {
 
@@ -32,7 +21,6 @@ public final class MatchDeathMessageListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOW)
     public void onPlayerDeath(PlayerDeathEvent event) {
-        SettingHandler settingHandler = MicetPvP.getInstance().getSettingHandler();
         MatchHandler matchHandler = MicetPvP.getInstance().getMatchHandler();
         Match match = matchHandler.getMatchPlaying(event.getEntity());
 
@@ -42,10 +30,6 @@ public final class MatchDeathMessageListener implements Listener {
 
         Player killed = event.getEntity();
         Player killer = killed.getKiller();
-        PacketContainer lightningPacket = createLightningPacket(killed.getLocation());
-
-        float thunderSoundPitch = 0.8F + ThreadLocalRandom.current().nextFloat() * 0.2F;
-        float explodeSoundPitch = 0.5F + ThreadLocalRandom.current().nextFloat() * 0.2F;
 
         for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
             UUID onlinePlayerUuid = onlinePlayer.getUniqueId();
@@ -69,35 +53,6 @@ public final class MatchDeathMessageListener implements Listener {
 
                 onlinePlayer.sendMessage(String.format(KILLED_BY_OTHER_MESSAGE, killerFormattedName, killedFormattedName));
             }
-
-            if (settingHandler.getSetting(onlinePlayer, Setting.VIEW_OTHERS_LIGHTNING)) {
-                onlinePlayer.playSound(killed.getLocation(), Sound.AMBIENCE_THUNDER, 10000F, thunderSoundPitch);
-                onlinePlayer.playSound(killed.getLocation(), Sound.EXPLODE, 2.0F, explodeSoundPitch);
-
-                sendLightningPacket(onlinePlayer, lightningPacket);
-            }
-        }
-    }
-
-    private PacketContainer createLightningPacket(Location location) {
-        PacketContainer lightningPacket = new PacketContainer(PacketType.Play.Server.SPAWN_ENTITY_WEATHER);
-
-        lightningPacket.getModifier().writeDefaults();
-        lightningPacket.getIntegers().write(0, 128); // entity id of 128
-        lightningPacket.getIntegers().write(4, 1); // type of lightning (1)
-        lightningPacket.getIntegers().write(1, (int) (location.getX() * 32.0D)); // x
-        lightningPacket.getIntegers().write(2, (int) (location.getY() * 32.0D)); // y
-        lightningPacket.getIntegers().write(3, (int) (location.getZ() * 32.0D)); // z
-
-        return lightningPacket;
-    }
-
-    private void sendLightningPacket(Player target, PacketContainer packet) {
-        try {
-            ProtocolLibrary.getProtocolManager().sendServerPacket(target, packet);
-        } catch (InvocationTargetException ignored) {
-            // will never happen, ProtocolWrapper (the lib this code was from)
-            // ignores this exception as well
         }
     }
 

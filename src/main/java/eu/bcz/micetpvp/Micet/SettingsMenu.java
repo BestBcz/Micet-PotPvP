@@ -2,6 +2,7 @@ package eu.bcz.micetpvp.Micet;
 
 import eu.revils.revilspvp.kt.menu.Button;
 import eu.revils.revilspvp.kt.menu.Menu;
+import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -27,8 +28,8 @@ public class SettingsMenu extends Menu {
 
         buttons.put(11, new SettingItemButton(Material.PAPER,
                 "&b击杀特效",
-                Arrays.asList("&7切换击杀效果", "&c暂未开放"),
-                null));
+                Arrays.asList("&7点击打开击杀特效菜单", "&7所有击杀特效都在此菜单选择"),
+                "killeffect"));
 
         buttons.put(13, new SettingItemButton(Material.BOOK,
                 "&b编辑Kit",
@@ -96,6 +97,12 @@ public class SettingsMenu extends Menu {
         @Override
         public void clicked(Player player, int slot, ClickType clickType, InventoryView view) {
             if (command != null && !command.isEmpty()) {
+                if (command.equalsIgnoreCase("killeffect") && Bukkit.getPluginCommand(command) == null) {
+                    player.closeInventory();
+                    player.sendMessage(ChatColor.RED + "击杀特效插件未安装或未启用。");
+                    return;
+                }
+
                 player.closeInventory();
                 player.performCommand(command);
             }

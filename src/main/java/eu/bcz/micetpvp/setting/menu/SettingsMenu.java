@@ -25,6 +25,10 @@ public final class SettingsMenu extends Menu {
         int index = 0;
 
         for (Setting setting : Setting.values()) {
+            if (setting == Setting.VIEW_OTHERS_LIGHTNING) {
+                continue;
+            }
+
             if (setting.canUpdate(player)) {
                 buttons.put(index++, new SettingButton(setting));
             }
