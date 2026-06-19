@@ -114,12 +114,16 @@ public class BotDuelListener implements Listener, PluginMessageListener {
                     Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> {
                         Player bot = Bukkit.getPlayer(memberUuid);
                         if (bot != null) {
-                            bot.chat("Match ended. GG!");
+                            UUID targetUuid = handler.getBotTarget(memberUuid);
+                            Player target = targetUuid == null ? null : Bukkit.getPlayer(targetUuid);
+                            if (target != null && target.isOnline()) {
+                                bot.chat("/msg " + target.getName() + " Match ended. GG!");
+                            }
                             sendBotDisconnect(bot);
-                            bot.kickPlayer(ChatColor.YELLOW + "Match ended. GG!");
+                            bot.kickPlayer(ChatColor.YELLOW + "Match ended.");
                         }
                         handler.cleanupBotMatch(memberUuid);
-                    }, 100L);
+                    }, 20L);
                 }
             }
         }
