@@ -181,22 +181,22 @@ final class MatchScoreGetter implements BiConsumer<Player, LinkedList<String>> {
     private void renderSpectator(LinkedList<String> scores, Match match) {
         ScoreboardHelper.addSeparator(scores);
         scores.add("&b&lSpectating");
-        scores.add("&fKit&7: &e" + match.getKitType().getDisplayName());
+        scores.add("&fKit&7: &b" + match.getKitType().getDisplayName());
 
         List<MatchTeam> teams = match.getTeams();
         if (teams.size() == 2) {
             MatchTeam team1 = teams.get(0);
             MatchTeam team2 = teams.get(1);
-            scores.add("&fTeam 1 Left&7: &e" + team1.getAliveMembers().size());
-            scores.add("&fTeam 2 Left&7: &e" + team2.getAliveMembers().size());
+            scores.add("&fTeam 1 Left&7: &b" + team1.getAliveMembers().size());
+            scores.add("&fTeam 2 Left&7: &b" + team2.getAliveMembers().size());
         } else {
             int alive = 0;
             for (MatchTeam team : teams)
                 alive += team.getAliveMembers().size();
-            scores.add("&fPlayers Left&7: &e" + alive);
+            scores.add("&fPlayers Left&7: &b" + alive);
         }
 
-        scores.add("&fFight duration&7: &e" + getDuration(match));
+        scores.add("&fFight duration&7: &b" + getDuration(match));
         scores.add("");
         scores.add(ScoreboardHelper.FOOTER);
         ScoreboardHelper.addSeparatorLong(scores);
