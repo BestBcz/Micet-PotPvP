@@ -111,14 +111,15 @@ public class BotDuelListener implements Listener, PluginMessageListener {
                 if (handler.isBotInMatch(memberUuid)) {
                     registerBotRequeueData(memberUuid);
 
+                    Player botAtEnd = Bukkit.getPlayer(memberUuid);
+                    String botName = botAtEnd == null ? "Bot" : botAtEnd.getName();
+                    UUID targetUuid = handler.getBotTarget(memberUuid);
+
                     Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> {
+                        sendBotGoodGame(targetUuid, botName);
+
                         Player bot = Bukkit.getPlayer(memberUuid);
                         if (bot != null) {
-                            UUID targetUuid = handler.getBotTarget(memberUuid);
-                            Player target = targetUuid == null ? null : Bukkit.getPlayer(targetUuid);
-                            if (target != null && target.isOnline()) {
-                                bot.chat("/msg " + target.getName() + " Match ended. GG!");
-                            }
                             sendBotDisconnect(bot);
                             bot.kickPlayer(ChatColor.YELLOW + "Match ended.");
                         }
@@ -127,6 +128,16 @@ public class BotDuelListener implements Listener, PluginMessageListener {
                 }
             }
         }
+    }
+
+    private void sendBotGoodGame(UUID targetUuid, String botName) {
+        Player target = targetUuid == null ? null : Bukkit.getPlayer(targetUuid);
+        if (target == null || !target.isOnline()) {
+            return;
+        }
+
+        String senderName = botName == null || botName.isEmpty() ? "Bot" : botName;
+        target.sendMessage(ChatColor.GRAY + "[" + senderName + " -> You] " + ChatColor.WHITE + "Match ended. GG!");
     }
 
     private void registerBotRequeueData(UUID botUuid) {
