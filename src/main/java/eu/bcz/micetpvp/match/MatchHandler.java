@@ -52,7 +52,8 @@ public final class MatchHandler {
         Bukkit.getPluginManager().registerEvents(new MatchDeathMessageListener(), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new MatchDurationLimitListener(), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new MatchEnderPearlDamageListener(), MicetPvP.getInstance());
-        Bukkit.getPluginManager().registerEvents(new MatchFreezeListener(), MicetPvP.getInstance());
+        Bukkit.getPluginManager().registerEvents(
+                new MatchFreezeListener(MicetPvP.getInstance().getPlayerFreezeHandler()), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new MatchGeneralListener(), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new MatchHardcoreHealingListener(), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new MatchHealthDisplayListener(), MicetPvP.getInstance());

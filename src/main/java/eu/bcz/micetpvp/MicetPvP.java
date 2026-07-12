@@ -15,6 +15,7 @@ import com.mongodb.ServerAddress;
 import com.qrakn.morpheus.Morpheus;
 import com.qrakn.morpheus.game.event.GameEvent;
 import eu.bcz.micetpvp.follow.FollowHandler;
+import eu.bcz.micetpvp.freeze.PlayerFreezeHandler;
 import eu.bcz.micetpvp.kit.KitHandler;
 import eu.bcz.micetpvp.lobby.LobbyHandler;
 import eu.bcz.micetpvp.morpheus.EventTask;
@@ -126,6 +127,8 @@ public final class MicetPvP extends JavaPlugin {
     @Getter
     private MatchHandler matchHandler;
     @Getter
+    private PlayerFreezeHandler playerFreezeHandler;
+    @Getter
     private PartyHandler partyHandler;
     @Getter
     private QueueHandler queueHandler;
@@ -204,6 +207,8 @@ public final class MicetPvP extends JavaPlugin {
         arenaHandler = new ArenaHandler();
         getServer().getPluginManager().registerEvents(new MatchRequeueListener(), this);
 
+        playerFreezeHandler = new PlayerFreezeHandler(this);
+        getServer().getPluginManager().registerEvents(playerFreezeHandler, this);
         matchHandler = new MatchHandler();
         partyHandler = new PartyHandler();
         queueHandler = new QueueHandler();
@@ -267,6 +272,10 @@ public final class MicetPvP extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (playerFreezeHandler != null) {
+            playerFreezeHandler.unfreezeAll();
+        }
+
         eu.bcz.micetpvp.Micet.botduel.BotDuelHandler.getInstance().revokeAllAntiCheatBypasses();
         eu.bcz.micetpvp.Micet.botduel.BotDuelHandler.getInstance().stopPendingCleanupTask();
 
