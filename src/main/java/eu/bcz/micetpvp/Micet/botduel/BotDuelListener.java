@@ -18,6 +18,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerLoginEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.messaging.PluginMessageListener;
 
@@ -31,6 +32,17 @@ public class BotDuelListener implements Listener, PluginMessageListener {
     private static final String SUB_CHANNEL_BOT_REPAIR_MATCH_ENTITIES = "BotRepairMatchEntities";
 
     private final BotDuelHandler handler = BotDuelHandler.getInstance();
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onBotLogin(PlayerLoginEvent event) {
+        Player joiningBot = event.getPlayer();
+        PendingBotDuel pendingDuel = handler.matchPendingDuelByBotName(joiningBot.getName());
+        if (pendingDuel == null) {
+            return;
+        }
+
+        BotSkin.forDifficulty(pendingDuel.getDifficulty()).apply(joiningBot);
+    }
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onBotJoin(PlayerJoinEvent event) {
