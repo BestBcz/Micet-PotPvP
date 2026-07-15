@@ -116,6 +116,8 @@ public final class Match {
     @Getter
     private Map<UUID, UUID> lastHit = Maps.newHashMap();
     @Getter
+    private Map<UUID, UUID> lastDamagers = Maps.newHashMap();
+    @Getter
     private Map<UUID, Integer> combos = Maps.newHashMap();
     @Getter
     private Map<UUID, Integer> totalHits = Maps.newHashMap();
