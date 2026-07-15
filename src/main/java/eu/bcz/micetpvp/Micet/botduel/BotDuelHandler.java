@@ -24,6 +24,7 @@ public class BotDuelHandler {
 
     private static final String GRIM_BYPASS_PERMISSION = "beloti.bypass";
     private static final String FF_BYPASS_PERMISSION = "fairfight.bypass";
+    private static final String VERUS_BYPASS_PERMISSION = "verus.bypass";
     private static final String REQUEST_TOKEN_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     private static final int REQUEST_TOKEN_LENGTH = 4;
     private static final long PENDING_TIMEOUT_MILLIS = 12_000L;
@@ -171,6 +172,7 @@ public class BotDuelHandler {
             PermissionAttachment attachment = bot.addAttachment(MicetPvP.getInstance());
             attachment.setPermission(GRIM_BYPASS_PERMISSION, true);
             attachment.setPermission(FF_BYPASS_PERMISSION, true);
+            attachment.setPermission(VERUS_BYPASS_PERMISSION, true);
             return attachment;
         });
     }

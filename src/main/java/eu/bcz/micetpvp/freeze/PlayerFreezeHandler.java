@@ -5,6 +5,7 @@ import com.comphenix.protocol.ProtocolLibrary;
 import com.comphenix.protocol.events.ListenerPriority;
 import com.comphenix.protocol.events.PacketAdapter;
 import com.comphenix.protocol.events.PacketEvent;
+import com.comphenix.protocol.wrappers.EnumWrappers;
 import eu.bcz.micetpvp.MicetPvP;
 import net.minecraft.server.v1_7_R4.DamageSource;
 import net.minecraft.server.v1_7_R4.EntityBat;
@@ -30,11 +31,11 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.lang.reflect.Field;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Freezes players without teleporting them by mounting them on an invisible,
@@ -45,7 +46,7 @@ public final class PlayerFreezeHandler implements Listener {
     private static final double RIDING_VIEW_HEIGHT_COMPENSATION = 0.75D;
 
     private final MicetPvP plugin;
-    private final Map<UUID, FreezeSession> frozenPlayers = new HashMap<>();
+    private final Map<UUID, FreezeSession> frozenPlayers = new ConcurrentHashMap<>();
     private final Field attachedEntityIdField;
     private final Field attachedVehicleIdField;
 
@@ -74,7 +75,12 @@ public final class PlayerFreezeHandler implements Listener {
                 plugin,
                 ListenerPriority.HIGHEST,
                 PacketType.Play.Server.ATTACH_ENTITY,
-                PacketType.Play.Client.STEER_VEHICLE) {
+                PacketType.Play.Client.STEER_VEHICLE,
+                PacketType.Play.Client.CLIENT_COMMAND,
+                PacketType.Play.Client.CLOSE_WINDOW,
+                PacketType.Play.Client.FLYING,
+                PacketType.Play.Client.POSITION,
+                PacketType.Play.Client.POSITION_LOOK) {
             @Override
             public void onPacketSending(PacketEvent event) {
                 FreezeSession session = frozenPlayers.get(event.getPlayer().getUniqueId());
@@ -88,7 +94,8 @@ public final class PlayerFreezeHandler implements Listener {
                     int attachedEntityId = attachedEntityIdField.getInt(packet);
                     int vehicleEntityId = attachedVehicleIdField.getInt(packet);
                     if (attachedEntityId == event.getPlayer().getEntityId()
-                            && vehicleEntityId != session.mount.getId()) {
+                            && vehicleEntityId != session.mount.getId()
+                            && !session.inventoryDetached) {
                         event.setCancelled(true);
                     }
                 } catch (IllegalAccessException exception) {
@@ -98,6 +105,37 @@ public final class PlayerFreezeHandler implements Listener {
 
             @Override
             public void onPacketReceiving(PacketEvent event) {
+                if (event.getPacketType() == PacketType.Play.Client.CLIENT_COMMAND) {
+                    if (event.getPacket().getClientCommands().size() > 0
+                            && event.getPacket().getClientCommands().read(0)
+                            == EnumWrappers.ClientCommand.OPEN_INVENTORY_ACHIEVEMENT) {
+                        FreezeSession session = frozenPlayers.get(event.getPlayer().getUniqueId());
+                        if (session != null && session.mount != null) {
+                            session.inventoryDetached = true;
+                            Player player = event.getPlayer();
+                            Bukkit.getScheduler().runTask(plugin,
+                                    () -> detachForInventory(player, session));
+                        }
+                    }
+                    return;
+                }
+
+                if (event.getPacketType() == PacketType.Play.Client.CLOSE_WINDOW) {
+                    Player player = event.getPlayer();
+                    Bukkit.getScheduler().runTask(plugin, () -> reattachAfterInventory(player));
+                    return;
+                }
+
+                if (event.getPacketType() == PacketType.Play.Client.FLYING
+                        || event.getPacketType() == PacketType.Play.Client.POSITION
+                        || event.getPacketType() == PacketType.Play.Client.POSITION_LOOK) {
+                    FreezeSession session = frozenPlayers.get(event.getPlayer().getUniqueId());
+                    if (session != null && session.inventoryDetached) {
+                        event.setCancelled(true);
+                    }
+                    return;
+                }
+
                 PacketPlayInSteerVehicle packet =
                         (PacketPlayInSteerVehicle) event.getPacket().getHandle();
                 if (!packet.f()) {
@@ -204,6 +242,7 @@ public final class PlayerFreezeHandler implements Listener {
         }
 
         destroyVirtualMount(player, session, true);
+        session.inventoryDetached = false;
         int generation = ++session.generation;
 
         Bukkit.getScheduler().runTask(plugin, () -> {
@@ -252,7 +291,10 @@ public final class PlayerFreezeHandler implements Listener {
             playerHandle.playerConnection.sendPacket(new PacketPlayOutSpawnEntityLiving(mount));
             playerHandle.playerConnection.sendPacket(
                     new PacketPlayOutEntityMetadata(mount.getId(), mount.getDataWatcher(), true));
-            playerHandle.playerConnection.sendPacket(new PacketPlayOutAttachEntity(0, playerHandle, mount));
+            if (!session.inventoryDetached) {
+                playerHandle.playerConnection.sendPacket(
+                        new PacketPlayOutAttachEntity(0, playerHandle, mount));
+            }
 
             return true;
         } catch (RuntimeException exception) {
@@ -292,7 +334,7 @@ public final class PlayerFreezeHandler implements Listener {
 
     private void reattachIfFrozen(Player player) {
         FreezeSession session = frozenPlayers.get(player.getUniqueId());
-        if (session == null || session.mount == null || !player.isOnline()) {
+        if (session == null || session.mount == null || session.inventoryDetached || !player.isOnline()) {
             return;
         }
 
@@ -301,6 +343,30 @@ public final class PlayerFreezeHandler implements Listener {
             playerHandle.playerConnection.sendPacket(
                     new PacketPlayOutAttachEntity(0, playerHandle, session.mount));
         }
+    }
+
+    private void detachForInventory(Player player, FreezeSession expectedSession) {
+        FreezeSession session = frozenPlayers.get(player.getUniqueId());
+        if (session != expectedSession || session.mount == null
+                || !session.inventoryDetached || !player.isOnline()) {
+            return;
+        }
+
+        EntityPlayer playerHandle = ((CraftPlayer) player).getHandle();
+        if (playerHandle.playerConnection != null) {
+            playerHandle.playerConnection.sendPacket(
+                    new PacketPlayOutAttachEntity(0, playerHandle, null));
+        }
+    }
+
+    private void reattachAfterInventory(Player player) {
+        FreezeSession session = frozenPlayers.get(player.getUniqueId());
+        if (session == null || !session.inventoryDetached) {
+            return;
+        }
+
+        session.inventoryDetached = false;
+        reattachIfFrozen(player);
     }
 
     private boolean canMount(Player player) {
@@ -314,7 +380,8 @@ public final class PlayerFreezeHandler implements Listener {
     }
 
     private static final class FreezeSession {
-        private FrozenMount mount;
+        private volatile FrozenMount mount;
+        private volatile boolean inventoryDetached;
         private int generation;
     }
 
