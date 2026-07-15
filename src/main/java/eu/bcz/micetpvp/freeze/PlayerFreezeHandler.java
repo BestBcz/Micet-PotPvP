@@ -15,6 +15,7 @@ import net.minecraft.server.v1_7_R4.PacketPlayOutAttachEntity;
 import net.minecraft.server.v1_7_R4.PacketPlayOutEntityDestroy;
 import net.minecraft.server.v1_7_R4.PacketPlayOutEntityMetadata;
 import net.minecraft.server.v1_7_R4.PacketPlayOutSpawnEntityLiving;
+import net.minecraft.server.v1_7_R4.PacketPlayInSteerVehicle;
 import net.minecraft.server.v1_7_R4.WorldServer;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -59,18 +60,21 @@ public final class PlayerFreezeHandler implements Listener {
         } catch (ReflectiveOperationException exception) {
             throw new IllegalStateException("Unable to access the 1.7.10 attach-entity packet", exception);
         }
-        registerDetachPacketGuard();
-        Bukkit.getScheduler().runTaskTimer(plugin, this::refreshVirtualMounts, 1L, 1L);
+        registerMountPacketGuards();
     }
 
     /**
-     * A teleport or another plugin can send a detach packet after our regular
-     * scheduler heartbeat in the same tick. Keep those packets from winning
-     * while this handler owns the client-side mount.
+     * Prevents server-side detach packets from removing a freeze, and restores
+     * the client-only mount only when the player actually presses the dismount
+     * key. Repeating attach packets every tick interferes with the 1.7.10
+     * inventory screen after a window click, so mounting is event-driven.
      */
-    private void registerDetachPacketGuard() {
+    private void registerMountPacketGuards() {
         ProtocolLibrary.getProtocolManager().addPacketListener(new PacketAdapter(
-                plugin, ListenerPriority.HIGHEST, PacketType.Play.Server.ATTACH_ENTITY) {
+                plugin,
+                ListenerPriority.HIGHEST,
+                PacketType.Play.Server.ATTACH_ENTITY,
+                PacketType.Play.Client.STEER_VEHICLE) {
             @Override
             public void onPacketSending(PacketEvent event) {
                 FreezeSession session = frozenPlayers.get(event.getPlayer().getUniqueId());
@@ -90,6 +94,18 @@ public final class PlayerFreezeHandler implements Listener {
                 } catch (IllegalAccessException exception) {
                     throw new IllegalStateException("Unable to inspect attach-entity packet", exception);
                 }
+            }
+
+            @Override
+            public void onPacketReceiving(PacketEvent event) {
+                PacketPlayInSteerVehicle packet =
+                        (PacketPlayInSteerVehicle) event.getPacket().getHandle();
+                if (!packet.f()) {
+                    return;
+                }
+
+                Player player = event.getPlayer();
+                Bukkit.getScheduler().runTask(plugin, () -> reattachIfFrozen(player));
             }
         });
     }
@@ -274,43 +290,16 @@ public final class PlayerFreezeHandler implements Listener {
         }
     }
 
-    /**
-     * Reasserts the passenger relationship for as long as the player remains
-     * frozen. This prevents client dismount attempts and other packet updates
-     * from ending the freeze before unfreeze is called.
-     */
-    private void refreshVirtualMounts() {
-        for (Map.Entry<UUID, FreezeSession> entry : new ArrayList<>(frozenPlayers.entrySet())) {
-            Player player = Bukkit.getPlayer(entry.getKey());
-            FreezeSession session = entry.getValue();
+    private void reattachIfFrozen(Player player) {
+        FreezeSession session = frozenPlayers.get(player.getUniqueId());
+        if (session == null || session.mount == null || !player.isOnline()) {
+            return;
+        }
 
-            if (player == null || !player.isOnline()) {
-                frozenPlayers.remove(entry.getKey(), session);
-                continue;
-            }
-
-            FrozenMount mount = session.mount;
-            if (mount == null) {
-                continue;
-            }
-
-            EntityPlayer playerHandle = ((CraftPlayer) player).getHandle();
-            if (mount.dead) {
-                session.mount = null;
-                if (!mount(player, session)) {
-                    frozenPlayers.remove(entry.getKey(), session);
-                }
-                continue;
-            }
-
-            mount.keepAtAnchor();
-
-            if (playerHandle.playerConnection != null) {
-                playerHandle.playerConnection.sendPacket(
-                        new PacketPlayOutEntityMetadata(mount.getId(), mount.getDataWatcher(), true));
-                playerHandle.playerConnection.sendPacket(
-                        new PacketPlayOutAttachEntity(0, playerHandle, mount));
-            }
+        EntityPlayer playerHandle = ((CraftPlayer) player).getHandle();
+        if (playerHandle.playerConnection != null) {
+            playerHandle.playerConnection.sendPacket(
+                    new PacketPlayOutAttachEntity(0, playerHandle, session.mount));
         }
     }
 
