@@ -1,6 +1,7 @@
 package eu.bcz.micetpvp.queue;
 
 import eu.bcz.micetpvp.rematch.RematchItems;
+import eu.bcz.micetpvp.match.PostMatchItems;
 import eu.revils.revilspvp.kt.util.ItemUtils;
 import lombok.experimental.UtilityClass;
 import org.bukkit.DyeColor;
@@ -97,7 +98,12 @@ public final class QueueItems {
 
     private static void applyPostMatchSoloQueueItems(Player player, boolean ranked, int leaveQueueSlot, boolean includeRematchItems) {
         PlayerInventory inventory = player.getInventory();
+        boolean keepReturnToLobbyItem = PostMatchItems.hasReturnToLobbyItem(player);
         leaveQueueSlot = normalizeHotbarSlot(leaveQueueSlot);
+
+        if (keepReturnToLobbyItem && leaveQueueSlot == PostMatchItems.RETURN_TO_LOBBY_SLOT) {
+            leaveQueueSlot = DEFAULT_SOLO_LEAVE_QUEUE_SLOT;
+        }
 
         clearPostMatchActionItems(player, includeRematchItems);
 
@@ -106,6 +112,11 @@ public final class QueueItems {
         }
 
         inventory.setItem(leaveQueueSlot, (ranked ? LEAVE_SOLO_RANKED_QUEUE_ITEM : LEAVE_SOLO_UNRANKED_QUEUE_ITEM).clone());
+
+        if (keepReturnToLobbyItem) {
+            PostMatchItems.applyReturnToLobbyItemInDefaultSlot(player);
+        }
+
         inventory.setHeldItemSlot(leaveQueueSlot);
         player.updateInventory();
     }

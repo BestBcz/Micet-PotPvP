@@ -14,6 +14,11 @@ public enum MatchEndReason {
     ENEMIES_ELIMINATED,
 
     /**
+     * A player voluntarily forfeited, eliminating their team.
+     */
+    FORFEIT,
+
+    /**
      * The match duration exceeded a predefined limit.
      * @see MatchDurationLimitListener
      */

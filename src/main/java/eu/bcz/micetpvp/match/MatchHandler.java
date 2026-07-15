@@ -62,6 +62,7 @@ public final class MatchHandler {
         Bukkit.getPluginManager().registerEvents(new MatchSoupListener(), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new MatchStatsListener(), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new MatchWizardListener(), MicetPvP.getInstance());
+        Bukkit.getPluginManager().registerEvents(new PostMatchReturnItemListener(this), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new SpectatorItemListener(this), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new SpectatorPreventionListener(), MicetPvP.getInstance());
     }

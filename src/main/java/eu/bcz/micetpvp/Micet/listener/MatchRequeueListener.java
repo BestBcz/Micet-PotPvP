@@ -7,6 +7,7 @@ import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchHandler;
 import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.match.MatchTeam;
+import eu.bcz.micetpvp.match.PostMatchItems;
 import eu.bcz.micetpvp.queue.QueueHandler;
 import eu.bcz.micetpvp.queue.QueueItems;
 import eu.bcz.micetpvp.util.InventoryUtils;
@@ -208,6 +209,7 @@ public class MatchRequeueListener extends ItemListener {
         }
 
         QueueItems.clearPostMatchRequeueItems(player);
+        PostMatchItems.clearReturnToLobbyItem(player);
         player.updateInventory();
         BotDuelHandler.getInstance().requestBotDuel(player, data.getKitType(), data.getBotDifficulty());
     }

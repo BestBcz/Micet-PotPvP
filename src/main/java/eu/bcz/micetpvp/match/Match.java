@@ -78,6 +78,7 @@ public final class Match {
     private final List<MatchTeam> teams; // immutable so @Getter is ok
     private final Map<UUID, PostMatchPlayer> postMatchPlayers = new HashMap<>();
     private final Set<UUID> spectators = new HashSet<>();
+    private final transient Set<UUID> returnedToLobbyEarly = new HashSet<>();
 
     @Getter
     private MatchTeam winner;
@@ -368,16 +369,7 @@ public final class Match {
                         continue;
                     }
 
-                    postMatchPlayers.computeIfAbsent(playerUuid,
-                            v -> new PostMatchPlayer(player, kitType, kitType.getHealingMethod(),
-                                    totalHits.getOrDefault(player.getUniqueId(), 0),
-                                    blockedHits.getOrDefault(player.getUniqueId(), 0),
-                                    longestCombo.getOrDefault(player.getUniqueId(), 0),
-                                    missedPots.getOrDefault(player.getUniqueId(), 0),
-                                    thrownHp.getOrDefault(player.getUniqueId(), 0.0D),
-                                    missedHp.getOrDefault(player.getUniqueId(), 0.0D),
-                                    thrownDebuffs.getOrDefault(player.getUniqueId(), 0.0D),
-                                    missedDebuffs.getOrDefault(player.getUniqueId(), 0.0D)));
+                    capturePostMatchPlayer(player);
 
                     if (LunarClientAPI.INSTANCE().isAuthenticated(player)) {
                         LunarClientAPI.INSTANCE().resetTeamMates(player);
@@ -392,18 +384,21 @@ public final class Match {
                         new org.bukkit.scheduler.BukkitRunnable() {
                             @Override
                             public void run() {
-                                if (!player.isOnline()) return;
+                                if (!player.isOnline() || !isWaitingInPostMatch(player)) {
+                                    return;
+                                }
 
                                 try {
                                     // Give Rematch and Requeue items without clearing the post-match inventory.
                                     // These items replace only the slots they are assigned to.
             
+                                    int heldSlot = player.getInventory().getHeldItemSlot();
+
                                     if (allowRematches) { // allowRematches is false for Ranked
                                         // Slot 0 (1st slot): Requeue Item
                                         // Slot 2 (3rd slot): Rematch Item
                                         // If they are holding the Rematch Item slot, swap them.
-            
-                                        int heldSlot = player.getInventory().getHeldItemSlot();
+
                                         int requeueSlot = heldSlot;
                                         int rematchSlot = 2;
             
@@ -416,10 +411,12 @@ public final class Match {
                                                 eu.bcz.micetpvp.queue.QueueItems.REQUEUE_ITEM.clone());
                                         player.getInventory().setItem(rematchSlot,
                                                 eu.bcz.micetpvp.rematch.RematchItems.REQUEST_REMATCH_ITEM.clone());
+                                        PostMatchItems.applyReturnToLobbyItem(player, requeueSlot, rematchSlot);
                                         player.updateInventory();
                                     } else {
                                         // For Ranked or others where Rematch isn't allowed, just give Requeue in hand
                                         player.getInventory().setItemInHand(eu.bcz.micetpvp.queue.QueueItems.REQUEUE_ITEM.clone());
+                                        PostMatchItems.applyReturnToLobbyItem(player, heldSlot);
                                         player.updateInventory();
                                     }
                                 } catch (Exception e) {
@@ -517,6 +514,10 @@ public final class Match {
                     spectateCache.remove(player, this);
                     
                     Player onlinePlayer = Bukkit.getPlayer(player);
+                    if (returnedToLobbyEarly.contains(player)) {
+                        return;
+                    }
+
                     // Only return to lobby if the player is not already in a new match
                     if (onlinePlayer != null && !matchHandler.isPlayingOrSpectatingMatch(onlinePlayer)) {
                         lobbyHandler.returnToLobby(onlinePlayer);
@@ -565,6 +566,10 @@ public final class Match {
     }
 
     private void checkEnded() {
+        checkEnded(MatchEndReason.ENEMIES_ELIMINATED);
+    }
+
+    private void checkEnded(MatchEndReason reason) {
         if (state == MatchState.ENDING || state == MatchState.TERMINATED) {
             return;
         }
@@ -579,7 +584,7 @@ public final class Match {
 
         if (teamsAlive.size() == 1) {
             this.winner = teamsAlive.get(0);
-            endMatch(MatchEndReason.ENEMIES_ELIMINATED);
+            endMatch(reason);
         }
     }
 
@@ -702,8 +707,75 @@ public final class Match {
         team.markDead(player.getUniqueId());
         playingCache.remove(player.getUniqueId());
 
-        postMatchPlayers.put(player.getUniqueId(),
-                new PostMatchPlayer(player, kitType, kitType.getHealingMethod(),
+        capturePostMatchPlayer(player);
+        checkEnded();
+    }
+
+    /**
+     * Eliminates only the player who forfeited. Their team loses only when that
+     * player was its final alive member, matching the normal team-elimination flow.
+     */
+    public boolean forfeit(Player player) {
+        if (state != MatchState.COUNTDOWN && state != MatchState.IN_PROGRESS) {
+            return false;
+        }
+
+        MatchTeam forfeitingTeam = getTeam(player.getUniqueId());
+        if (forfeitingTeam == null) {
+            return false;
+        }
+
+        Map<UUID, Match> playingCache = MicetPvP.getInstance().getMatchHandler().getPlayingMatchCache();
+
+        forfeitingTeam.markDead(player.getUniqueId());
+        playingCache.remove(player.getUniqueId(), this);
+        capturePostMatchPlayer(player);
+
+        checkEnded(MatchEndReason.FORFEIT);
+        return true;
+    }
+
+    /**
+     * Detaches a participant from this match during the post-match waiting phase
+     * and returns them to the lobby without changing the already-decided result.
+     */
+    public boolean returnPostMatchPlayerToLobby(Player player) {
+        if (state != MatchState.ENDING && state != MatchState.TERMINATED) {
+            return false;
+        }
+
+        UUID playerUuid = player.getUniqueId();
+        if (getPreviousTeam(playerUuid) == null) {
+            return false;
+        }
+
+        MatchHandler matchHandler = MicetPvP.getInstance().getMatchHandler();
+        matchHandler.getPlayingMatchCache().remove(playerUuid, this);
+        matchHandler.getSpectatingMatchCache().remove(playerUuid, this);
+        boolean wasSpectating = spectators.remove(playerUuid);
+        returnedToLobbyEarly.add(playerUuid);
+
+        if (wasSpectating) {
+            Bukkit.getPluginManager().callEvent(new MatchSpectatorLeaveEvent(player, this));
+        }
+
+        PostMatchItems.clearReturnToLobbyItem(player);
+        MicetPvP.getInstance().getLobbyHandler().returnToLobby(player);
+        return true;
+    }
+
+    private boolean isWaitingInPostMatch(Player player) {
+        if (state != MatchState.ENDING && state != MatchState.TERMINATED) {
+            return false;
+        }
+
+        Match attachedMatch = MicetPvP.getInstance().getMatchHandler().getMatchPlayingOrSpectating(player);
+        return attachedMatch == this && getPreviousTeam(player.getUniqueId()) != null;
+    }
+
+    private void capturePostMatchPlayer(Player player) {
+        postMatchPlayers.computeIfAbsent(player.getUniqueId(),
+                ignored -> new PostMatchPlayer(player, kitType, kitType.getHealingMethod(),
                         totalHits.getOrDefault(player.getUniqueId(), 0),
                         blockedHits.getOrDefault(player.getUniqueId(), 0),
                         longestCombo.getOrDefault(player.getUniqueId(), 0),
@@ -712,7 +784,6 @@ public final class Match {
                         missedHp.getOrDefault(player.getUniqueId(), 0.0D),
                         thrownDebuffs.getOrDefault(player.getUniqueId(), 0.0D),
                         missedDebuffs.getOrDefault(player.getUniqueId(), 0.0D)));
-        checkEnded();
     }
 
     public MatchTeam getTeam(UUID playerUuid) {

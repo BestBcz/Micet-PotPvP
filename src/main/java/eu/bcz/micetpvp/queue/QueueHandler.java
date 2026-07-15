@@ -5,6 +5,7 @@ import com.google.common.collect.Table;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.match.Match;
+import eu.bcz.micetpvp.match.PostMatchItems;
 import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.nametag.MicetPvPNametagProvider;
 import eu.bcz.micetpvp.party.Party;
@@ -313,7 +314,13 @@ public final class QueueHandler {
     }
 
     private void applyPostMatchRequeueQueueItems(Player player, boolean ranked, int requeueSlot) {
+        boolean keepReturnToLobbyItem = PostMatchItems.hasReturnToLobbyItem(player);
         QueueItems.clearPostMatchRequeueItems(player);
+
+        if (keepReturnToLobbyItem) {
+            PostMatchItems.applyReturnToLobbyItemInDefaultSlot(player);
+        }
+
         player.updateInventory();
 
         Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> {
