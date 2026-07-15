@@ -9,6 +9,7 @@ import eu.bcz.micetpvp.match.MatchHandler;
 import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.match.MatchTeam;
 import eu.bcz.micetpvp.nametag.MicetPvPNametagProvider;
+import eu.bcz.micetpvp.util.KillEffectBridge;
 import eu.revils.revilspvp.kt.util.PlayerUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -43,6 +44,12 @@ public final class MatchGeneralListener implements Listener {
 
         if (match == null) {
             return;
+        }
+
+        // aKilleffect already handles normal player kills through PlayerDeathEvent.
+        // Only fill in deaths where Bukkit could not attribute a direct killer.
+        if (player.getKiller() == null) {
+            playOpponentKillEffect(match, player);
         }
 
         // creates 'proper' player death animation (of the player falling over)
@@ -146,8 +153,7 @@ public final class MatchGeneralListener implements Listener {
                         && shouldProcessVoidDeath(match, player)) {
                     if (to.getBlockY() <= bounds.getLowerY() && bounds.getLowerY() - to.getBlockY() <= 20)
                         return; // let the player fall 10 blocks
-                    match.markDead(player);
-                    match.addSpectator(player, null, true);
+                    eliminateWithoutDeathEvent(match, player);
                 }
 
                 player.teleport(arena.getSpectatorSpawn());
@@ -157,8 +163,7 @@ public final class MatchGeneralListener implements Listener {
                                                                                                                 // they
                                                                                                                 // left
                                                                                                                 // horizontally
-                    match.markDead(player);
-                    match.addSpectator(player, null, true);
+                    eliminateWithoutDeathEvent(match, player);
                     player.teleport(arena.getSpectatorSpawn());
                 }
 
@@ -168,8 +173,7 @@ public final class MatchGeneralListener implements Listener {
                                                                                  // bounds but fell down from the spawn
                                                                                  // point
             if (match.getKitType().getId().equals("SUMO") && shouldProcessVoidDeath(match, player)) {
-                match.markDead(player);
-                match.addSpectator(player, null, true);
+                eliminateWithoutDeathEvent(match, player);
                 player.teleport(arena.getSpectatorSpawn());
             }
         }
@@ -182,6 +186,87 @@ public final class MatchGeneralListener implements Listener {
 
         MatchTeam team = match.getTeam(player.getUniqueId());
         return team != null && team.isAlive(player.getUniqueId()) && !match.isSpectator(player.getUniqueId());
+    }
+
+    private void eliminateWithoutDeathEvent(Match match, Player player) {
+        playOpponentKillEffect(match, player);
+        match.markDead(player);
+        match.addSpectator(player, null, true);
+    }
+
+    private void playOpponentKillEffect(Match match, Player victim) {
+        Player killer = resolveOpponentForKillEffect(match, victim);
+        if (killer != null) {
+            KillEffectBridge.play(victim, killer);
+        }
+    }
+
+    private Player resolveOpponentForKillEffect(Match match, Player victim) {
+        Player directKiller = victim.getKiller();
+        if (isAliveOpponent(match, victim, directKiller)) {
+            return directKiller;
+        }
+
+        UUID lastDamagerUuid = match.getLastDamagers().get(victim.getUniqueId());
+        Player lastDamager = lastDamagerUuid == null ? null : Bukkit.getPlayer(lastDamagerUuid);
+        if (isAliveOpponent(match, victim, lastDamager)) {
+            return lastDamager;
+        }
+
+        MatchTeam victimTeam = match.getTeam(victim.getUniqueId());
+        if (victimTeam == null) {
+            return null;
+        }
+
+        Player onlyOpponent = null;
+        for (MatchTeam team : match.getTeams()) {
+            if (team == victimTeam) {
+                continue;
+            }
+
+            for (UUID opponentUuid : team.getAliveMembers()) {
+                Player opponent = Bukkit.getPlayer(opponentUuid);
+                if (opponent == null) {
+                    continue;
+                }
+
+                if (onlyOpponent != null) {
+                    return null;
+                }
+                onlyOpponent = opponent;
+            }
+        }
+
+        return onlyOpponent;
+    }
+
+    private boolean isAliveOpponent(Match match, Player victim, Player candidate) {
+        if (candidate == null || candidate.equals(victim)) {
+            return false;
+        }
+
+        MatchTeam victimTeam = match.getTeam(victim.getUniqueId());
+        MatchTeam candidateTeam = match.getTeam(candidate.getUniqueId());
+        return victimTeam != null && candidateTeam != null && victimTeam != candidateTeam;
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onFallDamage(EntityDamageEvent event) {
+        if (event.getCause() != EntityDamageEvent.DamageCause.FALL || !(event.getEntity() instanceof Player)) {
+            return;
+        }
+
+        Player player = (Player) event.getEntity();
+        Match match = MicetPvP.getInstance().getMatchHandler().getMatchPlaying(player);
+        if (match == null) {
+            return;
+        }
+
+        String kitId = match.getKitType().getId().toUpperCase();
+        if (kitId.contains("BOXING") || kitId.contains("COMBO")) {
+            event.setCancelled(true);
+            player.setFallDistance(0.0F);
+        }
     }
 
     /**
@@ -222,6 +307,11 @@ public final class MatchGeneralListener implements Listener {
         if (match != null) {
             MatchTeam victimTeam = match.getTeam(victim.getUniqueId());
             MatchTeam damagerTeam = match.getTeam(damager.getUniqueId());
+
+            if (match.getState() == MatchState.IN_PROGRESS
+                    && victimTeam != null && damagerTeam != null && victimTeam != damagerTeam) {
+                match.getLastDamagers().put(victim.getUniqueId(), damager.getUniqueId());
+            }
 
             if (isSpleef && event.getDamager() instanceof Snowball)
                 return;
