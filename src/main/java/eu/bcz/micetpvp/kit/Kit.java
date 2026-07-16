@@ -14,6 +14,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.potion.PotionEffect;
 
 import java.util.List;
+import java.util.Locale;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -51,9 +52,17 @@ public final class Kit {
             return;
         }
 
+        ItemStack[] armorContents = ItemUtils.cloneItems(type.getDefaultArmor());
+        ItemStack[] contents = ItemUtils.cloneItems(inventoryContents);
+
+        if (type.getId().toUpperCase(Locale.ROOT).contains("BOXING")) {
+            makeDamageableItemsUnbreakable(armorContents);
+            makeDamageableItemsUnbreakable(contents);
+        }
+
         // we don't let players actually customize their armor, we just apply default
-        player.getInventory().setArmorContents(ItemUtils.cloneItems(type.getDefaultArmor()));
-        player.getInventory().setContents(ItemUtils.cloneItems(inventoryContents));
+        player.getInventory().setArmorContents(armorContents);
+        player.getInventory().setContents(contents);
 
         List<PotionEffect> defaultPotionEffects = type.getDefaultPotionEffects();
         if (defaultPotionEffects != null) {
@@ -65,6 +74,20 @@ public final class Kit {
         }
 
         Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), player::updateInventory, 1L);
+    }
+
+    private static void makeDamageableItemsUnbreakable(ItemStack[] items) {
+        for (ItemStack item : items) {
+            if (item == null || item.getType().getMaxDurability() <= 0) {
+                continue;
+            }
+
+            ItemMeta meta = item.getItemMeta();
+            if (meta != null) {
+                meta.spigot().setUnbreakable(true);
+                item.setItemMeta(meta);
+            }
+        }
     }
 
     public int countHeals() {
