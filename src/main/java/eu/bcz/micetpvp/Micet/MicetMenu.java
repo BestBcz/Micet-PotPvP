@@ -38,10 +38,10 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
                 null));
 
         buttons.put(20, new MicetButton(Material.GRASS, (byte) 0,
-                "&bEvent &f- &b举办赛事",
+                "&bLeaderboard &f- &b排行榜",
                 Arrays.asList(
                         "&3&m⇒⇒&8&m-------------&3&m⇐⇐",
-                        " &f制作中.",
+                        " &f即将到来",
                         "&3&m⇒⇒&8&m-------------&3&m⇐⇐"),
                 Collections.singletonList("[close]")));
 
