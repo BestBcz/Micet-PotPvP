@@ -37,13 +37,13 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
                         "&3&m⇒⇒&8&m-------------&3&m⇐⇐"),
                 null));
 
-        buttons.put(20, new MicetButton(Material.GRASS, (byte) 0,
+        buttons.put(20, new MicetButton(Material.BEACON, (byte) 0,
                 "&bLeaderboard &f- &b排行榜",
                 Arrays.asList(
                         "&3&m⇒⇒&8&m-------------&3&m⇐⇐",
-                        " &f即将到来",
+                        " &f查看排位分数",
                         "&3&m⇒⇒&8&m-------------&3&m⇐⇐"),
-                Collections.singletonList("[close]")));
+                Collections.singletonList("leaderboard")));
 
         buttons.put(22, new MicetButton(Material.LAVA_BUCKET, (byte) 0,
                 "&bArenaPVP &f- &b竞技场",
