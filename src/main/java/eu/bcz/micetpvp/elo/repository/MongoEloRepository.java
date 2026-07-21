@@ -2,7 +2,9 @@ package eu.bcz.micetpvp.elo.repository;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -19,7 +21,6 @@ import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 
 import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.Maps;
 import com.mongodb.MongoException;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.Sorts;
@@ -33,16 +34,18 @@ public final class MongoEloRepository implements EloRepository {
     
     private static final String MONGO_COLLECTION_NAME = "elo";
 
-    private static Map<String, Map<String, Integer>> cachedFormattedElo = Maps.newHashMap();
+    /**
+     * Fully-built immutable snapshot. Mongo refreshes it asynchronously while
+     * menus and holograms read it from the server thread.
+     */
+    private static volatile Map<String, Map<String, Integer>> cachedFormattedElo = Collections.emptyMap();
     private static MongoEloRepository instance;
 
     public MongoEloRepository() {
         instance = this;
         MongoUtils.getCollection(MONGO_COLLECTION_NAME).createIndex(new Document("players", 1));
 
-        Bukkit.getScheduler().runTaskTimerAsynchronously(MicetPvP.getInstance(), () -> {
-            refreshFormattedElo();
-        }, 5 * 30, 5 * 30);
+        Bukkit.getScheduler().runTaskTimerAsynchronously(MicetPvP.getInstance(), this::refreshFormattedElo, 1L, 5L * 30L);
     }
     
     @Override
@@ -129,15 +132,19 @@ public final class MongoEloRepository implements EloRepository {
     }
 
     private void refreshFormattedElo() {
+        Map<String, Map<String, Integer>> refreshedElo = new HashMap<>();
+
         KitType.getAllTypes().stream().filter(type -> type.isSupportsRanked()).forEach(type -> {
-            Map<String, Integer> topElo = Maps.newLinkedHashMap();
+            Map<String, Integer> topElo = new LinkedHashMap<>();
             mapTop10(type.getId(), topElo);
-            cachedFormattedElo.put(type.getId(), topElo);
+            refreshedElo.put(type.getId(), Collections.unmodifiableMap(topElo));
         });
 
-        Map<String, Integer> topGlobal = Maps.newLinkedHashMap();
+        Map<String, Integer> topGlobal = new LinkedHashMap<>();
         mapTop10("GLOBAL", topGlobal);
-        cachedFormattedElo.put("GLOBAL", topGlobal);
+        refreshedElo.put("GLOBAL", Collections.unmodifiableMap(topGlobal));
+
+        cachedFormattedElo = Collections.unmodifiableMap(refreshedElo);
     }
 
     public void mapTop10(String kitTypeName, Map<String, Integer> toInsert) {

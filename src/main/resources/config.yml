@@ -15,3 +15,15 @@ BackboneRedis:
   Port: 6379
 BotGuide:
   Enabled: true
+
+# Optional HolographicDisplays 2.x ELO boards. Create or move boards in-game
+# with /lbholo setglobal <id> and /lbholo setkit <id> <kit>.
+LeaderboardHolograms:
+  Enabled: true
+  RefreshTicks: 200
+  MaxEntries: 10
+  EntryFormat: "{rank_color}#{rank} &f{name} &7- &a{elo} ELO"
+  EmptyFormat: "&7#{rank} ---"
+  Separator: "&8&m------------------------"
+  Footer: "&7Refresh: &f{refresh_seconds}s"
+  Boards: {}

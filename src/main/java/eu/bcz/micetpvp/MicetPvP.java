@@ -17,6 +17,7 @@ import com.qrakn.morpheus.game.event.GameEvent;
 import eu.bcz.micetpvp.follow.FollowHandler;
 import eu.bcz.micetpvp.freeze.PlayerFreezeHandler;
 import eu.bcz.micetpvp.kit.KitHandler;
+import eu.bcz.micetpvp.leaderboard.LeaderboardHologramHandler;
 import eu.bcz.micetpvp.lobby.LobbyHandler;
 import eu.bcz.micetpvp.morpheus.EventTask;
 import eu.bcz.micetpvp.party.PartyHandler;
@@ -141,6 +142,8 @@ public final class MicetPvP extends JavaPlugin {
     @Getter
     private EloHandler eloHandler;
     @Getter
+    private LeaderboardHologramHandler leaderboardHologramHandler;
+    @Getter
     private PvPClassHandler pvpClassHandler;
     @Getter
     private TournamentHandler tournamentHandler;
@@ -216,6 +219,8 @@ public final class MicetPvP extends JavaPlugin {
         postMatchInvHandler = new PostMatchInvHandler();
         followHandler = new FollowHandler();
         eloHandler = new EloHandler();
+        leaderboardHologramHandler = new LeaderboardHologramHandler(this);
+        leaderboardHologramHandler.enable();
         pvpClassHandler = new PvPClassHandler();
         tournamentHandler = new TournamentHandler();
         misplaceHandler = new MisplaceHandler(this);
@@ -272,6 +277,10 @@ public final class MicetPvP extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (leaderboardHologramHandler != null) {
+            leaderboardHologramHandler.shutdown();
+        }
+
         if (playerFreezeHandler != null) {
             playerFreezeHandler.unfreezeAll();
         }
