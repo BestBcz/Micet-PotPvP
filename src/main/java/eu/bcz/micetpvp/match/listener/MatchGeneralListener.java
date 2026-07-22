@@ -136,6 +136,15 @@ public final class MatchGeneralListener implements Listener {
         }
 
         Arena arena = match.getArena();
+
+        if (match.getKitType().getId().equals("SUMO")
+                && shouldProcessVoidDeath(match, player)
+                && isInEliminationLiquid(to)) {
+            eliminateWithoutDeathEvent(match, player);
+            player.teleport(arena.getSpectatorSpawn());
+            return;
+        }
+
         Cuboid bounds = arena.getBounds();
 
         // pretend the vertical bounds of the arena are 2 blocks lower than they
@@ -186,6 +195,21 @@ public final class MatchGeneralListener implements Listener {
 
         MatchTeam team = match.getTeam(player.getUniqueId());
         return team != null && team.isAlive(player.getUniqueId()) && !match.isSpectator(player.getUniqueId());
+    }
+
+    private boolean isInEliminationLiquid(Location location) {
+        int blockX = location.getBlockX();
+        int blockY = location.getBlockY();
+        int blockZ = location.getBlockZ();
+
+        Material feetMaterial = location.getWorld().getBlockAt(blockX, blockY, blockZ).getType();
+        Material headMaterial = location.getWorld().getBlockAt(blockX, blockY + 1, blockZ).getType();
+        return isWaterOrLava(feetMaterial) || isWaterOrLava(headMaterial);
+    }
+
+    private boolean isWaterOrLava(Material material) {
+        return material == Material.WATER || material == Material.STATIONARY_WATER
+                || material == Material.LAVA || material == Material.STATIONARY_LAVA;
     }
 
     private void eliminateWithoutDeathEvent(Match match, Player player) {
