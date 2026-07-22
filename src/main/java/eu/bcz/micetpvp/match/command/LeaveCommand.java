@@ -10,7 +10,7 @@ import org.bukkit.entity.Player;
 
 public final class LeaveCommand {
 
-    @Command(names = { "spawn", "leave" }, permission = "")
+    @Command(names = { "leave" }, permission = "")
     public static void leave(Player sender) {
         MatchHandler matchHandler = MicetPvP.getInstance().getMatchHandler();
 

@@ -21,7 +21,7 @@ public final class HubCommand {
     private static final Map<UUID, ArrayDeque<Long>> commandUses = new HashMap<>();
     private static long lastCleanupAt;
 
-    @Command(names = { "hub", "lobby", "space", "ff" }, permission = "")
+    @Command(names = { "hub", "lobby", "spawn", "ff" }, permission = "")
     public static void hub(Player sender) {
         if (!tryAcquireUse(sender.getUniqueId())) {
             sender.sendMessage(ChatColor.RED + "You can only use /hub twice per minute."
