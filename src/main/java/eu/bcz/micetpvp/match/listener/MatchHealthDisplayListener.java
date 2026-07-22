@@ -3,6 +3,7 @@ package eu.bcz.micetpvp.match.listener;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchHandler;
+import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.match.MatchTeam;
 import eu.bcz.micetpvp.match.event.MatchSpectatorJoinEvent;
 import eu.bcz.micetpvp.match.event.MatchSpectatorLeaveEvent;
@@ -18,12 +19,17 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerHealthChangeEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
+import org.bukkit.scoreboard.Scoreboard;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * Handles registering and un-registering the Objective that shows the health
@@ -33,6 +39,7 @@ import java.util.List;
 public final class MatchHealthDisplayListener implements Listener {
 
     private static final String OBJECTIVE_NAME = "HealthDisplay";
+    private final Map<UUID, Match> objectiveOwners = new HashMap<>();
 
     @EventHandler
     public void onMatchCountdownStart(MatchStartEvent event) {
@@ -43,9 +50,13 @@ public final class MatchHealthDisplayListener implements Listener {
         }
 
         Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> {
+            if (match.getState() != MatchState.IN_PROGRESS) {
+                return;
+            }
+
             // initialize the objective for all of the recipients (players + spectators)
             for (Player player : getRecipients(match)) {
-                initialize(player);
+                initialize(player, match);
             }
 
             // send the health of the players in the match to all of the recipients
@@ -63,10 +74,9 @@ public final class MatchHealthDisplayListener implements Listener {
             return;
         }
 
-        // clear the objective for all players and spectators
-        for (Player player : getRecipients(match)) {
-            clearAll(player);
-        }
+        // Only clear objectives that are still owned by this match. A rematch may
+        // already have taken ownership before this delayed terminate event arrives.
+        clearAllOwnedBy(match);
     }
 
     @EventHandler(priority = EventPriority.LOW)
@@ -97,7 +107,7 @@ public final class MatchHealthDisplayListener implements Listener {
         }
 
         // initialize the objective and send everyone's health to the spectator who joined
-        initialize(event.getSpectator());
+        initialize(event.getSpectator(), match);
         sendAllTo(event.getSpectator(), match);
     }
 
@@ -108,7 +118,17 @@ public final class MatchHealthDisplayListener implements Listener {
         }
 
         // clear the spectator's health display objective
-        clearAll(event.getSpectator());
+        clearAll(event.getSpectator(), event.getMatch());
+    }
+
+    @EventHandler
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        Player player = event.getPlayer();
+        Match owner = objectiveOwners.get(player.getUniqueId());
+
+        if (owner != null) {
+            clearAll(player, owner);
+        }
     }
 
     @EventHandler
@@ -129,9 +149,9 @@ public final class MatchHealthDisplayListener implements Listener {
     }
 
     private void sendAllTo(Player viewer, Match match) {
-        Objective objective = viewer.getScoreboard().getObjective(DisplaySlot.BELOW_NAME);
+        Objective objective = viewer.getScoreboard().getObjective(OBJECTIVE_NAME);
 
-        if (objective == null) {
+        if (objective == null || objectiveOwners.get(viewer.getUniqueId()) != match) {
             return; // not initialized
         }
 
@@ -159,6 +179,9 @@ public final class MatchHealthDisplayListener implements Listener {
             dField.set(packet, 0);
 
             for (Player viewer : getRecipients(match)) {
+                if (objectiveOwners.get(viewer.getUniqueId()) != match) {
+                    continue;
+                }
                 ((CraftPlayer) viewer).getHandle().playerConnection.sendPacket(packet);
             }
         } catch (Exception e) {
@@ -166,20 +189,72 @@ public final class MatchHealthDisplayListener implements Listener {
         }
     }
 
-    private void initialize(Player player) {
-        if (player.getScoreboard().getObjective(DisplaySlot.BELOW_NAME) == null) {
-            Objective objective = player.getScoreboard().registerNewObjective(OBJECTIVE_NAME, "dummy");
-            objective.setDisplayName(ChatColor.DARK_RED + "❤");
-            objective.setDisplaySlot(DisplaySlot.BELOW_NAME);
+    private void initialize(Player player, Match match) {
+        if (player == null || !player.isOnline()) {
+            return;
+        }
+
+        Scoreboard scoreboard = player.getScoreboard();
+        Objective objective = scoreboard.getObjective(OBJECTIVE_NAME);
+
+        if (objective == null) {
+            objective = scoreboard.registerNewObjective(OBJECTIVE_NAME, "dummy");
+        }
+
+        objective.setDisplayName(ChatColor.DARK_RED + "❤");
+        objective.setDisplaySlot(DisplaySlot.BELOW_NAME);
+        objectiveOwners.put(player.getUniqueId(), match);
+    }
+
+    private void clearAllOwnedBy(Match match) {
+        List<UUID> ownedPlayers = new ArrayList<>();
+
+        for (Map.Entry<UUID, Match> entry : objectiveOwners.entrySet()) {
+            if (entry.getValue() == match) {
+                ownedPlayers.add(entry.getKey());
+            }
+        }
+
+        for (UUID playerUuid : ownedPlayers) {
+            Player player = Bukkit.getPlayer(playerUuid);
+
+            if (player == null || !player.isOnline()) {
+                objectiveOwners.remove(playerUuid, match);
+                continue;
+            }
+
+            clearAll(player, match);
         }
     }
 
-    private void clearAll(Player player) {
-        Objective objective = player.getScoreboard().getObjective(DisplaySlot.BELOW_NAME);
+    private void clearAll(Player player, Match match) {
+        if (player == null || !objectiveOwners.remove(player.getUniqueId(), match)) {
+            return;
+        }
+
+        Scoreboard scoreboard = player.getScoreboard();
+        if (isScoreboardStillInUse(scoreboard)) {
+            return;
+        }
+
+        // Do not unregister an unrelated objective that another plugin placed in
+        // the BELOW_NAME slot.
+        Objective objective = scoreboard.getObjective(OBJECTIVE_NAME);
         if (objective != null) {
             objective.unregister();
         }
-        player.getScoreboard().clearSlot(DisplaySlot.BELOW_NAME);
+    }
+
+    private boolean isScoreboardStillInUse(Scoreboard scoreboard) {
+        for (UUID playerUuid : objectiveOwners.keySet()) {
+            Player owner = Bukkit.getPlayer(playerUuid);
+
+            if (owner != null && owner.isOnline() && owner.getScoreboard() == scoreboard) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void clear(Player viewer, Player target) {
@@ -189,7 +264,11 @@ public final class MatchHealthDisplayListener implements Listener {
     private List<Player> getRecipients(Match match) {
         List<Player> recipients = new ArrayList<>();
         recipients.addAll(getPlayers(match));
-        match.getSpectators().stream().map(Bukkit::getPlayer).forEach(recipients::add);
+
+        for (UUID spectatorUuid : match.getSpectators()) {
+            addOnlinePlayer(recipients, spectatorUuid);
+        }
+
         return recipients;
     }
 
@@ -197,10 +276,20 @@ public final class MatchHealthDisplayListener implements Listener {
         List<Player> players = new ArrayList<>();
 
         for (MatchTeam team : match.getTeams()) {
-            team.getAliveMembers().stream().map(Bukkit::getPlayer).forEach(players::add);
+            for (UUID playerUuid : team.getAliveMembers()) {
+                addOnlinePlayer(players, playerUuid);
+            }
         }
 
         return players;
+    }
+
+    private void addOnlinePlayer(List<Player> players, UUID playerUuid) {
+        Player player = Bukkit.getPlayer(playerUuid);
+
+        if (player != null && player.isOnline()) {
+            players.add(player);
+        }
     }
 
     private int getHealth(Player player) {
