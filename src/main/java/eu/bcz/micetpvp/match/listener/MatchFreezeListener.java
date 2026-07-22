@@ -100,6 +100,7 @@ public final class MatchFreezeListener implements Listener {
 
     private boolean usesStartFreeze(Match match) {
         String kitId = match.getKitType().getId();
-        return "SUMO".equalsIgnoreCase(kitId) || "CAVEUHC".equalsIgnoreCase(kitId);
+        return "SUMO".equalsIgnoreCase(kitId) || "CAVEUHC".equalsIgnoreCase(kitId)
+                || match.getKitType().isBedFight();
     }
 }

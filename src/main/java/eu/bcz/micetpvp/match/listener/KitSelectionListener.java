@@ -167,6 +167,10 @@ public final class KitSelectionListener implements Listener {
         for (Kit kit : kitHandler.getKits(player, kitType)) {
             if (kit.isSelectionItem(clickedItem)) {
                 kit.apply(player);
+                if (match.getBedFightData() != null) {
+                    match.getBedFightData().setRespawnKit(player, kit);
+                    match.getBedFightData().applyTeamColors(player);
+                }
                 player.sendMessage(ChatColor.WHITE + "You equipped your \"" + ChatColor.AQUA + kit.getName() + "\" " +ChatColor.AQUA + kitType.getDisplayName() + ChatColor.WHITE + " kit.");
                 return;
             }
@@ -176,6 +180,10 @@ public final class KitSelectionListener implements Listener {
 
         if (defaultKit.isSelectionItem(clickedItem)) {
             defaultKit.apply(player);
+            if (match.getBedFightData() != null) {
+                match.getBedFightData().setRespawnKit(player, defaultKit);
+                match.getBedFightData().applyTeamColors(player);
+            }
             player.sendMessage(ChatColor.WHITE + "You equipped the default kit for " + ChatColor.AQUA + kitType.getDisplayName() + ChatColor.WHITE + ".");
         }
 

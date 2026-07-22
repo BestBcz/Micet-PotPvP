@@ -176,6 +176,15 @@ public final class KitType {
         return null;
     }
 
+    /**
+     * BedFight is a gameplay mode backed by a normal KitType. Accepting the
+     * common separators keeps existing databases flexible while still making
+     * the mode opt-in by name.
+     */
+    public boolean isBedFight() {
+        return id != null && id.replace("_", "").replace("-", "").equalsIgnoreCase("BedFight");
+    }
+
     public String getColoredDisplayName() {
         return displayColor + displayName;
     }

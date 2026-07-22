@@ -36,7 +36,7 @@ public final class MatchBuildListener implements Listener {
 
         Match match = matchHandler.getMatchPlaying(player);
 
-        if (!match.getKitType().isBuildingAllowed() || match.getState() != MatchState.IN_PROGRESS) {
+        if (!match.allowsBuilding() || match.getState() != MatchState.IN_PROGRESS) {
             event.setCancelled(true);
         } else {
             if (!match.canBeBroken(event.getBlock())) {
@@ -64,7 +64,7 @@ public final class MatchBuildListener implements Listener {
 
         Match match = matchHandler.getMatchPlaying(player);
 
-        if (!match.getKitType().isBuildingAllowed()) {
+        if (!match.allowsBuilding()) {
             event.setCancelled(true);
             return;
         }
@@ -74,7 +74,7 @@ public final class MatchBuildListener implements Listener {
             return;
         }
 
-        if (!canBePlaced(event.getBlock(), match)) {
+        if (!canBePlaced(event.getBlock(), match, player)) {
             player.sendMessage(ChatColor.RED + "You can't build here.");
             event.setCancelled(true);
             player.teleport(player.getLocation()); // teleport them back so they can't block-glitch
@@ -102,12 +102,12 @@ public final class MatchBuildListener implements Listener {
 
         Match match = matchHandler.getMatchPlaying(player);
 
-        if (!match.getKitType().isBuildingAllowed() || match.getState() != MatchState.IN_PROGRESS) {
+        if (!match.allowsBuilding() || match.getState() != MatchState.IN_PROGRESS) {
             event.setCancelled(true);
             return;
         }
 
-        if (!canBePlaced(event.getBlockClicked(), match)) {
+        if (!canBePlaced(event.getBlockClicked(), match, player)) {
             player.sendMessage(ChatColor.RED + "You can't build here.");
             event.setCancelled(true);
         }
@@ -118,7 +118,7 @@ public final class MatchBuildListener implements Listener {
         MatchHandler matchHandler = MicetPvP.getInstance().getMatchHandler();
 
         for (Match match : matchHandler.getHostedMatches()) {
-            if (!match.getArena().getBounds().contains(event.getBlock()) || !match.getKitType().isBuildingAllowed()) {
+            if (!match.getArena().getBounds().contains(event.getBlock()) || !match.allowsBuilding()) {
                 continue;
             }
 
@@ -127,7 +127,12 @@ public final class MatchBuildListener implements Listener {
         }
     }
 
-    private boolean canBePlaced(Block placedBlock, Match match) {
+    private boolean canBePlaced(Block placedBlock, Match match, Player player) {
+        if (match.getKitType().isBedFight()) {
+            return match.getArena().getBounds().contains(placedBlock)
+                    && placedBlock.getY() <= match.getBedFightData().getMaxBuildY(player);
+        }
+
         if (match.getKitType().getId().equals("CAVEUHC")) {
             return match.getArena().getBounds().contains(placedBlock);
         }

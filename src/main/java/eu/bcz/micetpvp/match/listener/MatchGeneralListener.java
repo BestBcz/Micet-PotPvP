@@ -46,6 +46,22 @@ public final class MatchGeneralListener implements Listener {
             return;
         }
 
+        if (match.getBedFightData() != null) {
+            // Direct final kills are handled by aKilleffect's PlayerDeathEvent
+            // listener. Environmental final kills need the existing bridge.
+            if (match.getBedFightData().isFinalDeath(player) && player.getKiller() == null) {
+                playOpponentKillEffect(match, player);
+            }
+
+            match.getBedFightData().handleDeath(event);
+
+            if (match.getState() == MatchState.ENDING) {
+                event.getDrops().removeIf(i -> i.getType() == Material.POTION || i.getType() == Material.GLASS_BOTTLE
+                        || i.getType() == Material.MUSHROOM_SOUP || i.getType() == Material.BOWL);
+            }
+            return;
+        }
+
         // aKilleffect already handles normal player kills through PlayerDeathEvent.
         // Only fill in deaths where Bukkit could not attribute a direct killer.
         if (player.getKiller() == null) {
@@ -137,6 +153,18 @@ public final class MatchGeneralListener implements Listener {
 
         Arena arena = match.getArena();
 
+        if (match.getBedFightData() != null
+                && shouldProcessVoidDeath(match, player)
+                && to.getBlockY() <= match.getBedFightData().getVoidY(player)) {
+            MatchTeam team = match.getTeam(player.getUniqueId());
+            if (team != null && match.getBedFightData().isBedAlive(team)) {
+                match.getBedFightData().handleNonFinalDeath(player, null);
+            } else {
+                player.setHealth(0.0D);
+            }
+            return;
+        }
+
         if (match.getKitType().getId().equals("SUMO")
                 && shouldProcessVoidDeath(match, player)
                 && isInEliminationLiquid(to)) {
@@ -155,6 +183,12 @@ public final class MatchGeneralListener implements Listener {
             // spectators get a nice message, players just get cancelled
             if (match.isSpectator(player.getUniqueId())) {
                 player.teleport(arena.getSpectatorSpawn());
+            } else if (match.getBedFightData() != null) {
+                if (to.getBlockY() < bounds.getLowerY()
+                        && to.getBlockY() > match.getBedFightData().getVoidY(player)) {
+                    return;
+                }
+                event.setCancelled(true);
             } else if (to.getBlockY() >= bounds.getUpperY() || to.getBlockY() <= bounds.getLowerY()) { // if left
                                                                                                        // vertically
 
@@ -287,7 +321,7 @@ public final class MatchGeneralListener implements Listener {
         }
 
         String kitId = match.getKitType().getId().toUpperCase();
-        if (kitId.contains("BOXING") || kitId.contains("COMBO")) {
+        if (kitId.contains("BOXING") || kitId.contains("COMBO") || match.getKitType().isBedFight()) {
             event.setCancelled(true);
             player.setFallDistance(0.0F);
         }

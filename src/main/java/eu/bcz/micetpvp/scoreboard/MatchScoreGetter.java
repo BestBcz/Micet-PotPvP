@@ -34,6 +34,11 @@ final class MatchScoreGetter implements BiConsumer<Player, LinkedList<String>> {
         if (match == null)
             return;
 
+        if (match.getBedFightData() != null) {
+            renderBedFight(scores, match, player);
+            return;
+        }
+
         boolean isParticipant = match.getTeam(player.getUniqueId()) != null;
 
         if (isParticipant) {
@@ -84,6 +89,41 @@ final class MatchScoreGetter implements BiConsumer<Player, LinkedList<String>> {
     }
 
     // --- Layout Implementations ---
+
+    private void renderBedFight(LinkedList<String> scores, Match match, Player player) {
+        MatchTeam blueTeam = match.getTeams().get(0);
+        MatchTeam redTeam = match.getTeams().get(1);
+        MatchTeam viewingTeam = match.getPreviousTeam(player.getUniqueId());
+        MatchTeam firstTeam = viewingTeam == null || viewingTeam == blueTeam ? redTeam : blueTeam;
+        MatchTeam secondTeam = firstTeam == blueTeam ? redTeam : blueTeam;
+
+        ScoreboardHelper.addSeparator(scores);
+        scores.add("&fDuration&7: &b" + getDuration(match));
+        scores.add("");
+        addBedFightPlayer(scores, match, player, firstTeam);
+        addBedFightPlayer(scores, match, player, secondTeam);
+
+        scores.add("");
+        scores.add("&fKills&7: &b" + match.getBedFightData().getKills(player.getUniqueId()));
+        scores.add("");
+        scores.add(ScoreboardHelper.FOOTER);
+        ScoreboardHelper.addSeparatorLong(scores);
+    }
+
+    private void addBedFightPlayer(LinkedList<String> scores, Match match, Player viewer, MatchTeam team) {
+        UUID memberUuid = team.getFirstMember();
+        Player member = Bukkit.getPlayer(memberUuid);
+        String memberName = member != null ? member.getName() : MicetPvP.getInstance().getUuidCache().name(memberUuid);
+        String ping = member != null ? PlayerUtils.getPing(member) + "ms" : "--ms";
+        String bedStatus = match.getBedFightData().isBedAlive(team) ? "&b\u2714" : "&c\u2718";
+        String you = "";
+
+        if (memberUuid.equals(viewer.getUniqueId())) {
+            you = team == match.getTeams().get(0) ? " &9(You)" : " &c(You)";
+        }
+
+        scores.add("&b" + memberName + "&7: &f" + ping + " " + bedStatus + you);
+    }
 
     private void renderDuel(LinkedList<String> scores, Match match, Player player) {
         MatchTeam ourTeam = match.getTeam(player.getUniqueId());

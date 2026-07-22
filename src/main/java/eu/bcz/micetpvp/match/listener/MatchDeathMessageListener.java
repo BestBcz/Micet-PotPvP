@@ -30,6 +30,17 @@ public final class MatchDeathMessageListener implements Listener {
 
         Player killed = event.getEntity();
         Player killer = killed.getKiller();
+        boolean finalKill = match.getBedFightData() != null && match.getBedFightData().isFinalDeath(killed);
+
+        if (match.getBedFightData() != null) {
+            killer = match.getBedFightData().resolveKiller(killed, killer);
+        }
+
+        broadcast(match, killed, killer, finalKill);
+    }
+
+    public static void broadcast(Match match, Player killed, Player killer, boolean finalKill) {
+        String suffix = finalKill ? ChatColor.AQUA.toString() + ChatColor.BOLD + " FINAL KILL!!" : "";
 
         for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
             UUID onlinePlayerUuid = onlinePlayer.getUniqueId();
@@ -46,12 +57,13 @@ public final class MatchDeathMessageListener implements Listener {
             // involved (their name would show up as a spectator, which would be confusing
             // for players)
             if (killer == null || match.isSpectator(killer.getUniqueId())) {
-                onlinePlayer.sendMessage(String.format(NO_KILLER_MESSAGE, killedFormattedName));
+                onlinePlayer.sendMessage(String.format(NO_KILLER_MESSAGE, killedFormattedName) + suffix);
             } else {
                 ChatColor killerNameColor = MicetPvPNametagProvider.getNameColor(killer, onlinePlayer);
                 String killerFormattedName = killerNameColor + killer.getName();
 
-                onlinePlayer.sendMessage(String.format(KILLED_BY_OTHER_MESSAGE, killerFormattedName, killedFormattedName));
+                onlinePlayer.sendMessage(String.format(KILLED_BY_OTHER_MESSAGE, killerFormattedName, killedFormattedName)
+                        + suffix);
             }
         }
     }
