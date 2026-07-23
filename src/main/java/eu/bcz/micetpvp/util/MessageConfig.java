@@ -7,6 +7,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -20,11 +21,11 @@ public class MessageConfig {
         if (!file.exists()) {
             MicetPvP.getInstance().saveResource("messages.yml", false);
         }
-        this.config = YamlConfiguration.loadConfiguration(file);
+        loadConfig();
     }
 
     public void reload() {
-        this.config = YamlConfiguration.loadConfiguration(file);
+        loadConfig();
     }
 
     public void save() {
@@ -49,5 +50,17 @@ public class MessageConfig {
                     .collect(Collectors.toList());
         }
         return null;
+    }
+
+    private void loadConfig() {
+        this.config = YamlConfiguration.loadConfiguration(file);
+
+        try (InputStream defaultsStream = MicetPvP.getInstance().getResource("messages.yml")) {
+            if (defaultsStream != null) {
+                this.config.setDefaults(YamlConfiguration.loadConfiguration(defaultsStream));
+            }
+        } catch (IOException ex) {
+            throw new RuntimeException("Failed to load default messages.yml", ex);
+        }
     }
 }

@@ -36,6 +36,11 @@ public final class MatchBuildListener implements Listener {
 
         Match match = matchHandler.getMatchPlaying(player);
 
+        if (isWaitingForBedFightRespawn(match, player)) {
+            event.setCancelled(true);
+            return;
+        }
+
         if (!match.allowsBuilding() || match.getState() != MatchState.IN_PROGRESS) {
             event.setCancelled(true);
         } else {
@@ -63,6 +68,11 @@ public final class MatchBuildListener implements Listener {
         }
 
         Match match = matchHandler.getMatchPlaying(player);
+
+        if (isWaitingForBedFightRespawn(match, player)) {
+            event.setCancelled(true);
+            return;
+        }
 
         if (!match.allowsBuilding()) {
             event.setCancelled(true);
@@ -102,6 +112,11 @@ public final class MatchBuildListener implements Listener {
 
         Match match = matchHandler.getMatchPlaying(player);
 
+        if (isWaitingForBedFightRespawn(match, player)) {
+            event.setCancelled(true);
+            return;
+        }
+
         if (!match.allowsBuilding() || match.getState() != MatchState.IN_PROGRESS) {
             event.setCancelled(true);
             return;
@@ -125,6 +140,10 @@ public final class MatchBuildListener implements Listener {
             match.recordPlacedBlock(event.getBlock());
             break;
         }
+    }
+
+    private boolean isWaitingForBedFightRespawn(Match match, Player player) {
+        return match.getBedFightData() != null && match.getBedFightData().isRespawning(player);
     }
 
     private boolean canBePlaced(Block placedBlock, Match match, Player player) {

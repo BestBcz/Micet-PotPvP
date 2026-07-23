@@ -129,7 +129,36 @@ public final class ArenaHandler {
     }
 
     public void unregisterSchematic(ArenaSchematic schematic) {
+        Preconditions.checkArgument(getArenas(schematic).isEmpty(),
+                "Cannot unregister a schematic while arena copies still exist.");
         schematics.remove(schematic.getName());
+        arenaInstances.remove(schematic.getName());
+    }
+
+    /**
+     * Unregisters a schematic and persists the change. If saving fails, the
+     * in-memory registration is restored so the running server and disk do not
+     * intentionally diverge.
+     *
+     * @param schematic schematic to unregister
+     * @throws IOException if the updated schematic registry cannot be saved
+     */
+    public void deleteSchematic(ArenaSchematic schematic) throws IOException {
+        Preconditions.checkNotNull(schematic, "schematic");
+        Preconditions.checkArgument(schematics.get(schematic.getName()) == schematic,
+                "Schematic is not registered.");
+
+        unregisterSchematic(schematic);
+
+        try {
+            saveSchematics();
+        } catch (IOException ex) {
+            schematics.put(schematic.getName(), schematic);
+            throw ex;
+        } catch (RuntimeException ex) {
+            schematics.put(schematic.getName(), schematic);
+            throw ex;
+        }
     }
 
     void registerArena(Arena arena) {
@@ -148,6 +177,10 @@ public final class ArenaHandler {
 
         if (copies != null) {
             copies.remove(arena.getCopy());
+
+            if (copies.isEmpty()) {
+                arenaInstances.remove(arena.getSchematic());
+            }
         }
     }
 

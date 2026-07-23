@@ -1,6 +1,10 @@
 package eu.bcz.micetpvp.arena;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.function.Consumer;
 
 import eu.bcz.micetpvp.MicetPvP;
 import org.bukkit.Location;
@@ -42,61 +46,90 @@ public final class ArenaGrid {
     @Getter private boolean busy = false;
 
     public void scaleCopies(ArenaSchematic schematic, int desiredCopies, Runnable callback) {
+        scaleCopies(schematic, desiredCopies, callback, throwable -> {
+            if (throwable instanceof RuntimeException) {
+                throw (RuntimeException) throwable;
+            }
+
+            throw new RuntimeException(throwable);
+        });
+    }
+
+    public void scaleCopies(ArenaSchematic schematic, int desiredCopies, Runnable callback,
+            Consumer<Throwable> failureCallback) {
+        if (desiredCopies < 0) {
+            throw new IllegalArgumentException("Arena copy count cannot be negative.");
+        }
+
         if (busy) {
             throw new IllegalStateException("Grid is busy!");
         }
 
-        busy = true;
-
         ArenaHandler arenaHandler = MicetPvP.getInstance().getArenaHandler();
         int currentCopies = arenaHandler.countArenas(schematic);
 
-        Runnable saveWrapper = () -> {
-            try {
-                arenaHandler.saveArenas();
-            } catch (IOException ex) {
-                throw new RuntimeException(ex);
-            }
-
-            busy = false;
+        if (currentCopies == desiredCopies) {
             callback.run();
-        };
+            return;
+        }
+
+        busy = true;
 
         if (currentCopies > desiredCopies) {
-            deleteArenas(schematic, currentCopies, currentCopies - desiredCopies, saveWrapper);
-        } else if (currentCopies < desiredCopies) {
-            createArenas(schematic, currentCopies, desiredCopies - currentCopies, saveWrapper);
+            int toDelete = currentCopies - desiredCopies;
+            List<Arena> deletionCandidates = new ArrayList<>();
+
+            for (Arena arena : arenaHandler.getArenas(schematic)) {
+                if (!arena.isInUse()) {
+                    deletionCandidates.add(arena);
+                }
+            }
+
+            deletionCandidates.sort(Comparator.comparingInt(Arena::getCopy).reversed());
+
+            if (deletionCandidates.size() < toDelete) {
+                busy = false;
+                throw new IllegalStateException("Not enough unused arena copies can be removed.");
+            }
+
+            deleteArenas(deletionCandidates.subList(0, toDelete), callback, failureCallback);
         } else {
-            saveWrapper.run();
+            createArenas(schematic, desiredCopies - currentCopies, callback, failureCallback);
         }
     }
 
-    private void createArenas(ArenaSchematic schematic, int currentCopies, int toCreate, Runnable callback) {
+    private void createArenas(ArenaSchematic schematic, int toCreate, Runnable callback,
+            Consumer<Throwable> failureCallback) {
         ArenaHandler arenaHandler = MicetPvP.getInstance().getArenaHandler();
 
         new BukkitRunnable() {
 
             int created = 0;
+            int nextCopy = 1;
 
             @Override
             public void run() {
-                int copy = currentCopies + created + 1; // arenas are 1-indexed, not 0
+                while (arenaHandler.getArena(schematic, nextCopy) != null) {
+                    nextCopy++;
+                }
+
+                int copy = nextCopy++; // arenas are 1-indexed, not 0
                 int xStart = STARTING_POINT.getBlockX() + (GRID_SPACING_X * schematic.getGridIndex());
                 int zStart = STARTING_POINT.getBlockZ() + (GRID_SPACING_Z * copy);
 
                 try {
-                    Arena created = createArena(schematic, xStart, zStart, copy);
-                    arenaHandler.registerArena(created);
-                } catch (Exception ex) {
-                    ex.printStackTrace();
-                    callback.run();
+                    Arena createdArena = createArena(schematic, xStart, zStart, copy);
+                    arenaHandler.registerArena(createdArena);
+                } catch (Throwable throwable) {
+                    finishFailure(throwable, failureCallback);
                     cancel();
+                    return;
                 }
 
                 created++;
 
                 if (created == toCreate) {
-                    callback.run();
+                    finishSuccess(callback, failureCallback);
                     cancel();
                 }
             }
@@ -104,7 +137,7 @@ public final class ArenaGrid {
         }.runTaskTimer(MicetPvP.getInstance(), 8L, 8L);
     }
 
-    private void deleteArenas(ArenaSchematic schematic, int currentCopies, int toDelete, Runnable callback) {
+    private void deleteArenas(List<Arena> arenas, Runnable callback, Consumer<Throwable> failureCallback) {
         ArenaHandler arenaHandler = MicetPvP.getInstance().getArenaHandler();
 
         new BukkitRunnable() {
@@ -113,23 +146,50 @@ public final class ArenaGrid {
 
             @Override
             public void run() {
-                int copy = currentCopies - deleted;
-                Arena existing = arenaHandler.getArena(schematic, copy);
+                Arena existing = arenas.get(deleted);
 
-                if (existing != null) {
+                try {
                     WorldEditUtils.clear(existing.getBounds());
                     arenaHandler.unregisterArena(existing);
+                } catch (Throwable throwable) {
+                    finishFailure(throwable, failureCallback);
+                    cancel();
+                    return;
                 }
 
                 deleted++;
 
-                if (deleted == toDelete) {
-                    callback.run();
+                if (deleted == arenas.size()) {
+                    finishSuccess(callback, failureCallback);
                     cancel();
                 }
             }
 
         }.runTaskTimer(MicetPvP.getInstance(), 8L, 8L);
+    }
+
+    private void finishSuccess(Runnable callback, Consumer<Throwable> failureCallback) {
+        try {
+            MicetPvP.getInstance().getArenaHandler().saveArenas();
+        } catch (Throwable throwable) {
+            busy = false;
+            failureCallback.accept(throwable);
+            return;
+        }
+
+        busy = false;
+        callback.run();
+    }
+
+    private void finishFailure(Throwable throwable, Consumer<Throwable> failureCallback) {
+        try {
+            MicetPvP.getInstance().getArenaHandler().saveArenas();
+        } catch (IOException saveException) {
+            throwable.addSuppressed(saveException);
+        }
+
+        busy = false;
+        failureCallback.accept(throwable);
     }
 
     private Arena createArena(ArenaSchematic schematic, int xStart, int zStart, int copy) {

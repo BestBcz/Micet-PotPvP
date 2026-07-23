@@ -7,8 +7,9 @@ import eu.bcz.micetpvp.arena.ArenaSchematic;
 import eu.revils.revilspvp.kt.command.Command;
 import eu.revils.revilspvp.kt.command.data.parameter.Param;
 
-import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
+
+import java.util.logging.Level;
 
 public final class ArenaScaleCommand {
 
@@ -25,12 +26,35 @@ public final class ArenaScaleCommand {
             return;
         }
 
+        if (count < 0) {
+            sender.sendMessage(MicetPvP.getInstance().getMessageConfig().get("admin.arena.scale.invalid-count"));
+            return;
+        }
+
+        if (arenaHandler.getGrid().isBusy()) {
+            sender.sendMessage(MicetPvP.getInstance().getMessageConfig().get("admin.arena.scale.grid-busy"));
+            return;
+        }
+
+        int copiesToRemove = Math.max(arenaHandler.countArenas(schematic) - count, 0);
+        long unusedCopies = arenaHandler.getArenas(schematic).stream().filter(arena -> !arena.isInUse()).count();
+
+        if (unusedCopies < copiesToRemove) {
+            sender.sendMessage(MicetPvP.getInstance().getMessageConfig().get("admin.arena.scale.in-use"));
+            return;
+        }
+
         sender.sendMessage(MicetPvP.getInstance().getMessageConfig().get("admin.arena.scale.starting"));
 
         arenaHandler.getGrid().scaleCopies(schematic, count, () -> {
             sender.sendMessage(MicetPvP.getInstance().getMessageConfig().get("admin.arena.scale.success")
                     .replace("<name>", schematic.getName())
                     .replace("<count>", String.valueOf(count)));
+        }, throwable -> {
+            MicetPvP.getInstance().getLogger().log(Level.SEVERE,
+                    "Failed to scale arena schematic " + schematic.getName(), throwable);
+            sender.sendMessage(MicetPvP.getInstance().getMessageConfig().get("admin.arena.scale.failed")
+                    .replace("<name>", schematic.getName()));
         });
     }
 

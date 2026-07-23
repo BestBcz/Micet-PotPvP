@@ -45,7 +45,7 @@ public final class BedFightMatchData {
 
     public static final int RESPAWN_DELAY_TICKS = 60;
     public static final int VOID_DISTANCE_BELOW_SPAWN = 15;
-    public static final int MAX_BUILD_HEIGHT_ABOVE_SPAWN = 10;
+    public static final int MAX_BUILD_HEIGHT_ABOVE_SPAWN = 8;
     public static final int SPAWN_PROTECTION_TICKS = 10;
 
     private static final int BED_DEFENCE_HORIZONTAL_RADIUS = 3;
@@ -273,7 +273,7 @@ public final class BedFightMatchData {
             return;
         }
 
-        match.removeSpectator(player, false);
+        match.removeSpectator(player, false, false);
         PatchedPlayerUtils.resetInventory(player, GameMode.SURVIVAL);
         player.teleport(getTeamSpawn(team));
 
