@@ -188,9 +188,23 @@ admin:
       exists: '&cArena schematic <name> already exists.'
       no-file: '&cSchematic file not found at <path>.'
       success: '&eArena schematic created successfully.'
+    delete:
+      confirm: '&cThis will delete <count> generated copies and unregister <name>. Run /arena delete <name> confirm to continue. The WorldEdit schematic file will be kept.'
+      grid-busy: '&cThe arena grid is busy. Wait for the current arena operation to finish.'
+      in-use: '&cCannot delete <name>: <count> arena copies are currently in use.'
+      starting: '&eDeleting <count> copies of <name>...'
+      success: '&eDeleted <count> copies and unregistered <name>. The WorldEdit schematic file was kept.'
+      failed: '&cFailed to completely delete <name>. Check the console; the schematic was kept disabled or restored safely.'
     schematic:
       not-found: '&cSchematic <name> not found.'
       list-hint: '&eType /arena listArenas to see available schematics.'
+    scale:
+      starting: '&eScaling arena copies...'
+      success: '&eScaled <name> to <count> copies.'
+      invalid-count: '&cArena copy count cannot be negative.'
+      grid-busy: '&cThe arena grid is busy. Wait for the current arena operation to finish.'
+      in-use: '&cCannot remove that many copies while arenas are in use.'
+      failed: '&cFailed to scale <name>. Check the console for details.'
     repaste:
       no-copies: '&cNo copies of <name> exist.'
       starting: '&eRepasting arenas...'

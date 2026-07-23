@@ -648,14 +648,24 @@ public final class Match {
     }
 
     public void removeSpectator(Player player, boolean returnToLobby) {
+        removeSpectator(player, returnToLobby, true);
+    }
+
+    /**
+     * Removes a spectator while optionally suppressing the normal public leave
+     * message. BedFight uses the silent path when a temporary spectator respawns.
+     */
+    public void removeSpectator(Player player, boolean returnToLobby, boolean announceDeparture) {
         Map<UUID, Match> spectateCache = MicetPvP.getInstance().getMatchHandler().getSpectatingMatchCache();
 
         spectateCache.remove(player.getUniqueId());
         spectators.remove(player.getUniqueId());
         ItemListener.addButtonCooldown(player, 1_500);
 
-        sendSpectatorMessage(player,
-                ChatColor.AQUA + player.getName() + ChatColor.WHITE + " is no longer spectating.");
+        if (announceDeparture) {
+            sendSpectatorMessage(player,
+                    ChatColor.AQUA + player.getName() + ChatColor.WHITE + " is no longer spectating.");
+        }
 
         if (returnToLobby) {
             MicetPvP.getInstance().getLobbyHandler().returnToLobby(player);
