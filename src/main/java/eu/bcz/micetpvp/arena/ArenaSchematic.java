@@ -75,6 +75,11 @@ public final class ArenaSchematic {
      */
     @Getter @Setter private boolean buildUHCOnly = false;
 
+    /**
+     * If this schematic can only be used for BedFight matches.
+     */
+    @Getter @Setter private boolean bedFightOnly = false;
+
     @Getter @Setter private boolean HCFOnly = false;
 
     @Getter @Setter private String eventName = null;

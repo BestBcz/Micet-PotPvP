@@ -72,6 +72,7 @@ public final class ManageSchematicMenu extends Menu {
         buttons.put(24, new BooleanTraitButton<>(schematic, "BuildUHC Only", ArenaSchematic::setBuildUHCOnly, ArenaSchematic::isBuildUHCOnly, save));
         buttons.put(25, new BooleanTraitButton<>(schematic, "HCF Only", ArenaSchematic::setHCFOnly, ArenaSchematic::isHCFOnly, save));
         buttons.put(26, new BooleanTraitButton<>(schematic, "Team Fights Only", ArenaSchematic::setTeamFightsOnly, ArenaSchematic::isTeamFightsOnly, save));
+        buttons.put(28, new BooleanTraitButton<>(schematic, "BedFight Only", ArenaSchematic::setBedFightOnly, ArenaSchematic::isBedFightOnly, save));
         buttons.put(27, new Button() {
             @Override
             public String getName(Player player) {

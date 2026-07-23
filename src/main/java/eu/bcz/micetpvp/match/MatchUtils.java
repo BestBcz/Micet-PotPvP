@@ -35,6 +35,14 @@ public final class MatchUtils {
         inventory.clear();
         inventory.setArmorContents(null);
 
+        // A BedFight participant waiting for their three-second respawn uses the
+        // spectator state for flight/visibility only. They must not receive the
+        // normal spectator menu, visibility toggle, or return-to-lobby items.
+        if (match.getBedFightData() != null && match.getBedFightData().isRespawning(player)) {
+            Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), player::updateInventory, 1L);
+            return;
+        }
+
         // don't give players who die (and cause the match to end)
         // a fire item, they'll be sent back to the lobby in a few seconds anyway
         if (match.getState() != MatchState.ENDING) {

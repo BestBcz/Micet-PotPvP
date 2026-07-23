@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.arena.Arena;
+import eu.bcz.micetpvp.bedfight.BedFightMatchData;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.lobby.LobbyHandler;
 import eu.bcz.micetpvp.postmatchinv.PostMatchPlayer;
@@ -110,6 +111,9 @@ public final class Match {
     // it'll only be populated if the KitType allows building in the first place.
     private final Set<BlockVector> placedBlocks = new HashSet<>();
 
+    @Getter
+    private final transient BedFightMatchData bedFightData;
+
     // we only spectators generate one message (either a join or a leave)
     // per match, to prevent spam. This tracks who has used their one message
     private final transient Set<UUID> spectatorMessagesUsed = new HashSet<>();
@@ -160,6 +164,7 @@ public final class Match {
         this.allowRematches = allowRematches;
 
         saveState();
+        this.bedFightData = kitType.isBedFight() ? new BedFightMatchData(this) : null;
         applyConfig();
     }
 
@@ -176,7 +181,7 @@ public final class Match {
     }
 
     private void saveState() {
-        if (kitType.isBuildingAllowed())
+        if (allowsBuilding())
             this.arena.takeSnapshot();
     }
 
@@ -221,21 +226,7 @@ public final class Match {
 
                 playingCache.put(player.getUniqueId(), this);
 
-                Location spawn = (team == teams.get(0) ? arena.getTeam1Spawn() : arena.getTeam2Spawn()).clone();
-                Vector oldDirection = spawn.getDirection();
-
-                Block block = spawn.getBlock();
-                while (block.getRelative(BlockFace.DOWN).getType() == Material.AIR) {
-                    block = block.getRelative(BlockFace.DOWN);
-                    if (block.getY() <= 0) {
-                        block = spawn.getBlock();
-                        break;
-                    }
-                }
-
-                spawn = block.getLocation();
-                spawn.setDirection(oldDirection);
-                spawn.add(0.5, 0, 0.5);
+                Location spawn = getSpawnLocation(team);
 
                 if (isSpectator(playerUuid)) {
                     player.setAllowFlight(true);
@@ -501,7 +492,7 @@ public final class Match {
         Map<UUID, Match> playingCache = matchHandler.getPlayingMatchCache();
         Map<UUID, Match> spectateCache = matchHandler.getSpectatingMatchCache();
 
-        if (kitType.isBuildingAllowed())
+        if (allowsBuilding())
             arena.restore();
         MicetPvP.getInstance().getArenaHandler().releaseArena(arena);
         matchHandler.removeMatch(this);
@@ -807,6 +798,32 @@ public final class Match {
     }
 
     /**
+     * Resolves the same grounded team spawn used at initial match setup. BedFight
+     * reuses it after the three-second respawn delay.
+     */
+    public Location getSpawnLocation(MatchTeam team) {
+        Location spawn = (team == teams.get(0) ? arena.getTeam1Spawn() : arena.getTeam2Spawn()).clone();
+        Vector oldDirection = spawn.getDirection();
+
+        Block block = spawn.getBlock();
+        while (block.getRelative(BlockFace.DOWN).getType() == Material.AIR) {
+            block = block.getRelative(BlockFace.DOWN);
+            if (block.getY() <= 0) {
+                block = spawn.getBlock();
+                break;
+            }
+        }
+
+        spawn = block.getLocation();
+        spawn.setDirection(oldDirection);
+        return spawn.add(0.5, 0, 0.5);
+    }
+
+    public boolean allowsBuilding() {
+        return kitType.isBuildingAllowed() || kitType.isBedFight();
+    }
+
+    /**
      * Creates a simple, one line description of this match This will include two
      * players (if a 1v1) or player counts and the kit type
      *
@@ -943,6 +960,12 @@ public final class Match {
      * allows building.
      */
     public boolean canBeBroken(Block block) {
+        if (kitType.isBedFight()) {
+            return bedFightData != null && (bedFightData.isBedOrOriginalDefence(block)
+                    || (block.getType() == Material.WOOL
+                    && placedBlocks.contains(block.getLocation().toVector().toBlockVector())));
+        }
+
         return (kitType.getId().equals("SPLEEF") && (block.getType() == Material.SNOW_BLOCK
                 || block.getType() == Material.GRASS || block.getType() == Material.DIRT))
                 || kitType.getId().equals("CAVEUHC")
