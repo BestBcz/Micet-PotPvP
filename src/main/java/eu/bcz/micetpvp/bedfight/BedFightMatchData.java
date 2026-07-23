@@ -210,7 +210,7 @@ public final class BedFightMatchData {
 
         match.addSpectator(player, null, true);
         player.teleport(player.getLocation().add(0, 2, 0));
-        player.sendMessage(ChatColor.YELLOW + "You will respawn in 3 seconds.");
+        player.sendMessage(ChatColor.WHITE + "You will respawn in 3 seconds.");
 
         Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> respawn(player), RESPAWN_DELAY_TICKS);
     }
@@ -230,9 +230,9 @@ public final class BedFightMatchData {
         }
 
         String ownerName = getTeamDisplayName(owner);
-        match.messageAll(ownerName + ChatColor.GRAY + "'s bed was destroyed by "
+        match.messageAll(ownerName + ChatColor.RED + "'s bed was destroyed by "
                 + getTeamChatColor(match.getPreviousTeam(breaker.getUniqueId())) + breaker.getName()
-                + ChatColor.GRAY + ".");
+            );
 
         Set<UUID> notified = new HashSet<>();
         for (MatchTeam team : match.getTeams()) {
@@ -288,7 +288,7 @@ public final class BedFightMatchData {
         player.setAllowFlight(false);
         player.setFlying(false);
         VisibilityUtils.updateVisibility(player);
-        player.sendMessage(ChatColor.GREEN + "You have respawned.");
+        player.sendMessage(ChatColor.AQUA + "You have respawned!");
 
         spawnProtected.add(player.getUniqueId());
         UUID playerUuid = player.getUniqueId();
