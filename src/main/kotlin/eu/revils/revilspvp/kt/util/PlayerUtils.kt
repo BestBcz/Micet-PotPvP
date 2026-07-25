@@ -33,6 +33,7 @@ object PlayerUtils {
     private const val FALLBACK_HORIZONTAL_MOTION = 0.35
     private const val FALLBACK_VERTICAL_MOTION = 0.18
     private const val MAX_PACKET_VELOCITY = 3.9
+    private const val ENTITY_FLAG_ON_FIRE = 0x01
 
     private val CURRENT_TICK_FIELD: Field
     private var STATUS_PACKET_ID_FIELD: Field = PacketPlayOutEntityStatus::class.java.getDeclaredField("a")
@@ -124,6 +125,7 @@ object PlayerUtils {
         val handle = (player as CraftPlayer).handle
         val spawnPacket = PacketPlayOutNamedEntitySpawn(handle as EntityHuman)
         val velocity = deathAnimationVelocity(player, handle, damageEvent)
+        val metadataPacket = deathAnimationMetadata(player, handle, entityId)
         val statusPacket = PacketPlayOutEntityStatus()
 
         try {
@@ -144,6 +146,9 @@ object PlayerUtils {
                 }
 
                 (entity as CraftPlayer).handle.playerConnection.sendPacket(spawnPacket)
+                if (metadataPacket != null) {
+                    entity.handle.playerConnection.sendPacket(metadataPacket)
+                }
                 entity.handle.playerConnection.sendPacket(PacketPlayOutEntityVelocity(entityId, velocity.x, velocity.y, velocity.z))
                 entity.handle.playerConnection.sendPacket(statusPacket)
                 sentTo.add(entity)
@@ -164,6 +169,18 @@ object PlayerUtils {
             e.printStackTrace()
         }
 
+    }
+
+    private fun deathAnimationMetadata(player: Player, handle: EntityPlayer,
+                                       entityId: Int): PacketPlayOutEntityMetadata? {
+        if (player.fireTicks <= 0 && !handle.isBurning) {
+            return null
+        }
+
+        val dataWatcher = DataWatcher(handle.dataWatcher)
+        val entityFlags = dataWatcher.getByte(0).toInt() or ENTITY_FLAG_ON_FIRE
+        dataWatcher.watch(0, entityFlags.toByte())
+        return PacketPlayOutEntityMetadata(entityId, dataWatcher, true)
     }
 
     private fun deathAnimationVelocity(player: Player, handle: EntityPlayer, damageEvent: EntityDamageEvent?): Vector {
