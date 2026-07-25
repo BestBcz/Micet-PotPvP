@@ -149,7 +149,8 @@ public final class MatchBuildListener implements Listener {
     private boolean canBePlaced(Block placedBlock, Match match, Player player) {
         if (match.getKitType().isBedFight()) {
             return match.getArena().getBounds().contains(placedBlock)
-                    && placedBlock.getY() <= match.getBedFightData().getMaxBuildY(player);
+                    && placedBlock.getY() <= match.getBedFightData().getMaxBuildY(player)
+                    && !match.getBedFightData().isSpawnBuildProtected(placedBlock);
         }
 
         if (match.getKitType().getId().equals("CAVEUHC")) {

@@ -972,8 +972,7 @@ public final class Match {
     public boolean canBeBroken(Block block) {
         if (kitType.isBedFight()) {
             return bedFightData != null && (bedFightData.isBedOrOriginalDefence(block)
-                    || (block.getType() == Material.WOOL
-                    && placedBlocks.contains(block.getLocation().toVector().toBlockVector())));
+                    || placedBlocks.contains(block.getLocation().toVector().toBlockVector()));
         }
 
         return (kitType.getId().equals("SPLEEF") && (block.getType() == Material.SNOW_BLOCK

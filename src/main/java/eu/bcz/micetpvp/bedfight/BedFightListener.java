@@ -74,7 +74,7 @@ public final class BedFightListener implements Listener {
         }
 
         event.setCancelled(true);
-        data.handleNonFinalDeath(player, killer);
+        data.handleNonFinalDeath(player, killer, event);
     }
 
     @EventHandler

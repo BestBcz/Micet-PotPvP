@@ -22,6 +22,7 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -89,6 +90,28 @@ public final class BedFightMatchData {
 
     public boolean isSpawnProtected(Player player) {
         return spawnProtected.contains(player.getUniqueId());
+    }
+
+    /**
+     * Keeps the two-block-tall respawn space and the blocks immediately around
+     * it clear. Protecting every team's spawn prevents either side from sealing
+     * an opponent into their respawn point.
+     */
+    public boolean isSpawnBuildProtected(Block block) {
+        for (Location spawn : teamSpawns.values()) {
+            if (spawn.getWorld() != block.getWorld()) {
+                continue;
+            }
+
+            int relativeY = block.getY() - spawn.getBlockY();
+            if (relativeY >= 0 && relativeY <= 1
+                    && Math.abs(block.getX() - spawn.getBlockX()) <= 1
+                    && Math.abs(block.getZ() - spawn.getBlockZ()) <= 1) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public int getKills(UUID playerUuid) {
@@ -188,6 +211,10 @@ public final class BedFightMatchData {
      * a final elimination while preserving the existing spectator respawn flow.
      */
     public void handleNonFinalDeath(Player player, Player suggestedKiller) {
+        handleNonFinalDeath(player, suggestedKiller, null);
+    }
+
+    public void handleNonFinalDeath(Player player, Player suggestedKiller, EntityDamageEvent damageEvent) {
         MatchTeam team = match.getTeam(player.getUniqueId());
         if (team == null || !isBedAlive(team) || respawning.contains(player.getUniqueId())) {
             return;
@@ -196,7 +223,11 @@ public final class BedFightMatchData {
         Player killer = resolveKiller(player, suggestedKiller);
         recordKill(player, killer);
         MatchDeathMessageListener.broadcast(match, player, killer, false);
-        PlayerUtils.animateDeath(player, true);
+        if (damageEvent == null) {
+            PlayerUtils.animateDeath(player, true);
+        } else {
+            PlayerUtils.animateDeath(player, true, damageEvent);
+        }
         beginRespawn(player);
     }
 
@@ -207,9 +238,14 @@ public final class BedFightMatchData {
         }
 
         match.getLastDamagers().remove(player.getUniqueId());
+        player.getInventory().clear();
+        player.getInventory().setArmorContents(null);
+        player.updateInventory();
 
         match.addSpectator(player, null, true);
         player.teleport(player.getLocation().add(0, 2, 0));
+        player.setAllowFlight(true);
+        player.setFlying(true);
         player.sendMessage(ChatColor.WHITE + "You will respawn in 3 seconds.");
 
         Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> respawn(player), RESPAWN_DELAY_TICKS);
@@ -225,7 +261,11 @@ public final class BedFightMatchData {
         if (blocks != null) {
             World world = match.getArena().getBounds().getWorld();
             for (BlockVector vector : blocks) {
-                world.getBlockAt(vector.getBlockX(), vector.getBlockY(), vector.getBlockZ()).setType(Material.AIR);
+                // Suppress physics while clearing each half. Otherwise removing
+                // the first half can make the other half break naturally and
+                // drop a bed item before we reach it.
+                world.getBlockAt(vector.getBlockX(), vector.getBlockY(), vector.getBlockZ())
+                        .setTypeId(Material.AIR.getId(), false);
             }
         }
 
