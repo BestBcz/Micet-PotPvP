@@ -7,7 +7,7 @@ import net.minecraft.server.v1_7_R4.*
 import org.bukkit.Bukkit
 import org.bukkit.GameMode
 import org.bukkit.Location
-import org.bukkit.World
+import org.bukkit.craftbukkit.v1_7_R4.CraftWorld
 import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer
 import org.bukkit.entity.Entity
 import org.bukkit.entity.Player
@@ -20,15 +20,10 @@ import java.lang.reflect.Field
 import java.util.HashSet
 import kotlin.math.abs
 import kotlin.math.floor
-import kotlin.math.max
 
 object PlayerUtils {
 
     private const val DEATH_ANIMATION_TICKS = 18
-    private const val GRAVITY = 0.08
-    private const val AIR_HORIZONTAL_DRAG = 0.91
-    private const val GROUND_HORIZONTAL_DRAG = 0.6
-    private const val VERTICAL_DRAG = 0.98
     private const val MIN_MOTION = 0.003
     private const val FALLBACK_HORIZONTAL_MOTION = 0.35
     private const val FALLBACK_VERTICAL_MOTION = 0.18
@@ -161,7 +156,7 @@ object PlayerUtils {
                 sentTo.add(entity)
             }
 
-            animateFakeDeathEntity(player.location.clone(), entityId, velocity, sentTo)
+            animateFakeDeathEntity(player.location.clone(), entityId, velocity, handle.onGround, sentTo)
 
             if (hideAfter) {
                 Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), {
@@ -223,26 +218,27 @@ object PlayerUtils {
                 .setY(FALLBACK_VERTICAL_MOTION))
     }
 
-    private fun animateFakeDeathEntity(start: Location, entityId: Int, initialVelocity: Vector, viewers: Set<Player>) {
-        if (viewers.isEmpty() || !isMoving(initialVelocity)) {
+    private fun animateFakeDeathEntity(start: Location, entityId: Int, initialVelocity: Vector,
+                                       initiallyOnGround: Boolean, viewers: Set<Player>) {
+        if (viewers.isEmpty()) {
             return
         }
 
-        val world = start.world ?: return
+        val world = start.world as? CraftWorld ?: return
         val yaw = angleToByte(start.yaw)
         val pitch = angleToByte(start.pitch)
+        val physics = CorpsePhysicsEntity(world.handle)
+        physics.setLocation(start.x, start.y, start.z, start.yaw, start.pitch)
+        physics.motX = initialVelocity.x
+        physics.motY = initialVelocity.y
+        physics.motZ = initialVelocity.z
+        physics.onGround = initiallyOnGround
 
         object : BukkitRunnable() {
             private var ticks = 0
-            private var x = start.x
-            private var y = start.y
-            private var z = start.z
-            private var motX = initialVelocity.x
-            private var motY = initialVelocity.y
-            private var motZ = initialVelocity.z
-            private var packetX = packetPosition(x)
-            private var packetY = packetPosition(y)
-            private var packetZ = packetPosition(z)
+            private var packetX = packetPosition(start.x)
+            private var packetY = packetPosition(start.y)
+            private var packetZ = packetPosition(start.z)
 
             override fun run() {
                 if (ticks++ >= DEATH_ANIMATION_TICKS || viewers.none { it.isOnline }) {
@@ -250,40 +246,12 @@ object PlayerUtils {
                     return
                 }
 
-                val wasOnGround = isOnGround(world, x, y, z)
-                if (!wasOnGround) {
-                    motY -= GRAVITY
-                }
-
-                var nextX = x + motX
-                var nextY = y + motY
-                var nextZ = z + motZ
-                var onGround = false
-
-                val groundY = collisionGroundY(world, nextX, nextY, nextZ)
-                if (groundY != null && motY <= 0.0) {
-                    nextY = max(nextY, groundY)
-                    motY = 0.0
-                    onGround = true
-                }
-
-                sendMove(entityId, viewers, nextX, nextY, nextZ, yaw, pitch, onGround)
-
-                x = nextX
-                y = nextY
-                z = nextZ
-                packetX = packetPosition(x)
-                packetY = packetPosition(y)
-                packetZ = packetPosition(z)
-
-                val horizontalDrag = if (onGround) GROUND_HORIZONTAL_DRAG else AIR_HORIZONTAL_DRAG
-                motX *= horizontalDrag
-                motY *= VERTICAL_DRAG
-                motZ *= horizontalDrag
-
-                if (onGround && abs(motX) < MIN_MOTION && abs(motY) < MIN_MOTION && abs(motZ) < MIN_MOTION) {
-                    cancel()
-                }
+                // Reuse Minecraft's EntityLiving movement verbatim. This handles
+                // full collision boxes, steps, slabs, ladders, liquids, gravity
+                // and per-block friction instead of approximating them here.
+                physics.e(0.0F, 0.0F)
+                sendMove(entityId, viewers, physics.locX, physics.locY, physics.locZ,
+                        yaw, pitch, physics.onGround)
             }
 
             private fun sendMove(entityId: Int, viewers: Set<Player>, nextX: Double, nextY: Double, nextZ: Double,
@@ -312,17 +280,19 @@ object PlayerUtils {
         }.runTaskTimer(MicetPvP.getInstance(), 1L, 1L)
     }
 
-    private fun collisionGroundY(world: World, x: Double, y: Double, z: Double): Double? {
-        val block = world.getBlockAt(floor(x).toInt(), floor(y - 0.01).toInt(), floor(z).toInt())
-        if (!block.type.isSolid) {
-            return null
+    /**
+     * A physics-only living entity. It is never added to the world, so it is
+     * invisible to players and plugins; EntityLiving#e is used solely for the
+     * same movement/collision calculation a vanilla corpse receives.
+     */
+    private class CorpsePhysicsEntity(world: net.minecraft.server.v1_7_R4.World) : EntityZombie(world) {
+        override fun makeSound(sound: String, volume: Float, pitch: Float) {
+            // The packet corpse already owns all audiovisual state.
         }
 
-        return block.y + 1.0
-    }
-
-    private fun isOnGround(world: World, x: Double, y: Double, z: Double): Boolean {
-        return collisionGroundY(world, x, y, z) != null
+        override fun damageEntity(source: DamageSource, amount: Float): Boolean {
+            return false
+        }
     }
 
     private fun packetPosition(value: Double): Int {
