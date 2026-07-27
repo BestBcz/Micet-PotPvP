@@ -20,6 +20,7 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerVelocityEvent;
 import eu.revils.revilspvp.kt.util.PlayerUtils;
 
 public final class BedFightListener implements Listener {
@@ -73,8 +74,28 @@ public final class BedFightListener implements Listener {
             killer = PlayerUtils.getDamageSource(((EntityDamageByEntityEvent) event).getDamager());
         }
 
-        event.setCancelled(true);
-        data.handleNonFinalDeath(player, killer, event);
+        if (!data.prepareNonFinalDeath(player, killer, event)) {
+            event.setCancelled(true);
+            return;
+        }
+
+        // Let the server finish this hit so its configured knockback profile,
+        // sprint/enchantment bonus and the victim's existing motion are all
+        // reflected in PlayerVelocityEvent. Keep the damage non-lethal while
+        // that calculation runs; the respawn flow resets health immediately.
+        player.setHealth(player.getMaxHealth());
+        event.setDamage(1.0D);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPendingDeathVelocity(PlayerVelocityEvent event) {
+        Player player = event.getPlayer();
+        Match match = MicetPvP.getInstance().getMatchHandler().getMatchPlaying(player);
+        if (match == null || match.getBedFightData() == null) {
+            return;
+        }
+
+        match.getBedFightData().finishPendingNonFinalDeath(player, event.getVelocity());
     }
 
     @EventHandler

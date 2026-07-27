@@ -28,6 +28,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
 import org.bukkit.util.BlockVector;
+import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -62,6 +63,7 @@ public final class BedFightMatchData {
     private final Set<UUID> respawning = new HashSet<>();
     private final Set<UUID> spawnProtected = new HashSet<>();
     private final Map<UUID, Integer> kills = new HashMap<>();
+    private final Map<UUID, EntityDamageEvent> pendingDeathDamageEvents = new HashMap<>();
 
     public BedFightMatchData(Match match) {
         this.match = match;
@@ -199,6 +201,10 @@ public final class BedFightMatchData {
             return;
         }
 
+        // The inventory is cleared explicitly by enterRespawnState. Keeping it
+        // here only prevents the server from materialising its precomputed
+        // death drops (notably the wooden sword) after this event returns.
+        event.setKeepInventory(true);
         event.getDrops().clear();
         event.setDroppedExp(0);
 
@@ -211,24 +217,59 @@ public final class BedFightMatchData {
      * a final elimination while preserving the existing spectator respawn flow.
      */
     public void handleNonFinalDeath(Player player, Player suggestedKiller) {
-        handleNonFinalDeath(player, suggestedKiller, null);
-    }
-
-    public void handleNonFinalDeath(Player player, Player suggestedKiller, EntityDamageEvent damageEvent) {
         MatchTeam team = match.getTeam(player.getUniqueId());
-        if (team == null || !isBedAlive(team) || respawning.contains(player.getUniqueId())) {
+        if (team == null || !isBedAlive(team) || !respawning.add(player.getUniqueId())) {
             return;
         }
 
         Player killer = resolveKiller(player, suggestedKiller);
         recordKill(player, killer);
         MatchDeathMessageListener.broadcast(match, player, killer, false);
-        if (damageEvent == null) {
-            PlayerUtils.animateDeath(player, true);
-        } else {
-            PlayerUtils.animateDeath(player, true, damageEvent);
+        PlayerUtils.animateDeath(player, true);
+        enterRespawnState(player);
+    }
+
+    /**
+     * Reserves this death without cancelling the damage event. The server can
+     * then calculate the exact configured knockback and expose it through
+     * PlayerVelocityEvent before the temporary spectator state begins.
+     */
+    public boolean prepareNonFinalDeath(Player player, Player suggestedKiller, EntityDamageEvent damageEvent) {
+        MatchTeam team = match.getTeam(player.getUniqueId());
+        UUID playerUuid = player.getUniqueId();
+        if (team == null || !isBedAlive(team) || !respawning.add(playerUuid)) {
+            return false;
         }
-        beginRespawn(player);
+
+        Player killer = resolveKiller(player, suggestedKiller);
+        recordKill(player, killer);
+        MatchDeathMessageListener.broadcast(match, player, killer, false);
+        pendingDeathDamageEvents.put(playerUuid, damageEvent);
+
+        // Environmental damage and knockback-cancelled hits may not emit a
+        // PlayerVelocityEvent. Complete them on the next tick with the best
+        // motion data still available.
+        Bukkit.getScheduler().runTask(MicetPvP.getInstance(),
+                () -> finishPendingNonFinalDeath(player, null));
+        return true;
+    }
+
+    public boolean finishPendingNonFinalDeath(Player player, Vector lethalVelocity) {
+        UUID playerUuid = player.getUniqueId();
+        EntityDamageEvent damageEvent = pendingDeathDamageEvents.remove(playerUuid);
+        if (damageEvent == null) {
+            return false;
+        }
+
+        if (!player.isOnline() || match.getState() != MatchState.IN_PROGRESS) {
+            respawning.remove(playerUuid);
+            return false;
+        }
+
+        PlayerUtils.animateDeath(player, true, damageEvent,
+                lethalVelocity == null ? null : lethalVelocity.clone());
+        enterRespawnState(player);
+        return true;
     }
 
     private void beginRespawn(Player player) {
@@ -237,6 +278,10 @@ public final class BedFightMatchData {
             return;
         }
 
+        enterRespawnState(player);
+    }
+
+    private void enterRespawnState(Player player) {
         match.getLastDamagers().remove(player.getUniqueId());
         player.getInventory().clear();
         player.getInventory().setArmorContents(null);
@@ -299,6 +344,7 @@ public final class BedFightMatchData {
         spawnProtected.clear();
         respawnKits.clear();
         kills.clear();
+        pendingDeathDamageEvents.clear();
     }
 
     private void respawn(Player player) {

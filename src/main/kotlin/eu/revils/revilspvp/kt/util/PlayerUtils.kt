@@ -121,10 +121,17 @@ object PlayerUtils {
 
     @JvmStatic
     fun animateDeath(player: Player, hideAfter: Boolean, damageEvent: EntityDamageEvent?) {
+        animateDeath(player, hideAfter, damageEvent, null)
+    }
+
+    @JvmStatic
+    fun animateDeath(player: Player, hideAfter: Boolean, damageEvent: EntityDamageEvent?,
+                     lethalVelocity: Vector?) {
         val entityId = EntityUtils.fakeEntityId()
         val handle = (player as CraftPlayer).handle
         val spawnPacket = PacketPlayOutNamedEntitySpawn(handle as EntityHuman)
-        val velocity = deathAnimationVelocity(player, handle, damageEvent)
+        val velocity = lethalVelocity?.clone()?.let { clampPacketVelocity(it) }
+                ?: deathAnimationVelocity(player, handle, damageEvent)
         val metadataPacket = deathAnimationMetadata(player, handle, entityId)
         val statusPacket = PacketPlayOutEntityStatus()
 
