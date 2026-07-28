@@ -6,34 +6,25 @@ import eu.revils.revilspvp.kt.protocol.PingAdapter
 import net.minecraft.server.v1_7_R4.*
 import org.bukkit.Bukkit
 import org.bukkit.GameMode
-import org.bukkit.Location
-import org.bukkit.craftbukkit.v1_7_R4.CraftWorld
 import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer
 import org.bukkit.entity.Entity
 import org.bukkit.entity.Player
 import org.bukkit.entity.Projectile
-import org.bukkit.event.entity.EntityDamageByEntityEvent
 import org.bukkit.event.entity.EntityDamageEvent
-import org.bukkit.scheduler.BukkitRunnable
 import org.bukkit.util.Vector
 import java.lang.reflect.Field
 import java.util.HashSet
-import kotlin.math.abs
-import kotlin.math.floor
 
 object PlayerUtils {
 
-    private const val DEATH_ANIMATION_TICKS = 18
-    private const val MIN_MOTION = 0.003
-    private const val FALLBACK_HORIZONTAL_MOTION = 0.35
-    private const val FALLBACK_VERTICAL_MOTION = 0.18
-    private const val MAX_PACKET_VELOCITY = 3.9
     private const val ENTITY_FLAG_ON_FIRE = 0x01
 
     private val CURRENT_TICK_FIELD: Field
     private var STATUS_PACKET_ID_FIELD: Field = PacketPlayOutEntityStatus::class.java.getDeclaredField("a")
     private var STATUS_PACKET_STATUS_FIELD: Field = PacketPlayOutEntityStatus::class.java.getDeclaredField("b")
     private var SPAWN_PACKET_ID_FIELD: Field = PacketPlayOutNamedEntitySpawn::class.java.getDeclaredField("a")
+    private var SPAWN_PACKET_HELD_ITEM_FIELD: Field = PacketPlayOutNamedEntitySpawn::class.java.getDeclaredField("h")
+    private var SPAWN_PACKET_METADATA_FIELD: Field = PacketPlayOutNamedEntitySpawn::class.java.getDeclaredField("i")
 
     init {
         val minecraftServerClass = Reflections.getNMSClass("MinecraftServer")!!
@@ -42,6 +33,8 @@ object PlayerUtils {
         STATUS_PACKET_ID_FIELD.setAccessible(true)
         STATUS_PACKET_STATUS_FIELD.setAccessible(true)
         SPAWN_PACKET_ID_FIELD.setAccessible(true)
+        SPAWN_PACKET_HELD_ITEM_FIELD.setAccessible(true)
+        SPAWN_PACKET_METADATA_FIELD.setAccessible(true)
     }
 
     @JvmOverloads
@@ -125,13 +118,12 @@ object PlayerUtils {
         val entityId = EntityUtils.fakeEntityId()
         val handle = (player as CraftPlayer).handle
         val spawnPacket = PacketPlayOutNamedEntitySpawn(handle as EntityHuman)
-        val velocity = lethalVelocity?.clone()?.let { clampPacketVelocity(it) }
-                ?: deathAnimationVelocity(player, handle, damageEvent)
-        val metadataPacket = deathAnimationMetadata(player, handle, entityId)
+        val velocity = deathAnimationVelocity(player, handle, damageEvent, lethalVelocity)
         val statusPacket = PacketPlayOutEntityStatus()
 
         try {
             SPAWN_PACKET_ID_FIELD.set(spawnPacket, entityId)
+            prepareDeathSpawnPacket(player, handle, spawnPacket)
             STATUS_PACKET_ID_FIELD.set(statusPacket, entityId)
             STATUS_PACKET_STATUS_FIELD.set(statusPacket, 3.toByte())
 
@@ -148,15 +140,11 @@ object PlayerUtils {
                 }
 
                 (entity as CraftPlayer).handle.playerConnection.sendPacket(spawnPacket)
-                if (metadataPacket != null) {
-                    entity.handle.playerConnection.sendPacket(metadataPacket)
-                }
-                entity.handle.playerConnection.sendPacket(PacketPlayOutEntityVelocity(entityId, velocity.x, velocity.y, velocity.z))
+                entity.handle.playerConnection.sendPacket(
+                        PacketPlayOutEntityVelocity(entityId, velocity.x, velocity.y, velocity.z))
                 entity.handle.playerConnection.sendPacket(statusPacket)
                 sentTo.add(entity)
             }
-
-            animateFakeDeathEntity(player.location.clone(), entityId, velocity, handle.onGround, sentTo)
 
             if (hideAfter) {
                 Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), {
@@ -173,148 +161,49 @@ object PlayerUtils {
 
     }
 
-    private fun deathAnimationMetadata(player: Player, handle: EntityPlayer,
-                                       entityId: Int): PacketPlayOutEntityMetadata? {
-        if (player.fireTicks <= 0 && !handle.isBurning) {
-            return null
-        }
+    private fun deathAnimationVelocity(player: Player, handle: EntityPlayer,
+                                       damageEvent: EntityDamageEvent?, lethalVelocity: Vector?): Vector {
+        // For a real death NMS has already applied the lethal hit and handle.mot*
+        // is the exact velocity used by vanilla. BedFight supplies the velocity
+        // captured from PlayerVelocityEvent after the same NMS calculation.
+        val velocity = lethalVelocity?.clone()
+                ?: Vector(handle.motX, handle.motY, handle.motZ)
 
-        val dataWatcher = DataWatcher(handle.dataWatcher)
-        val entityFlags = dataWatcher.getByte(0).toInt() or ENTITY_FLAG_ON_FIRE
-        dataWatcher.watch(0, entityFlags.toByte())
-        return PacketPlayOutEntityMetadata(entityId, dataWatcher, true)
-    }
-
-    private fun deathAnimationVelocity(player: Player, handle: EntityPlayer, damageEvent: EntityDamageEvent?): Vector {
-        val velocity = Vector(handle.motX, handle.motY, handle.motZ)
-
-        if (isMoving(velocity)) {
-            return clampPacketVelocity(velocity)
-        }
-
-        val bukkitVelocity = player.velocity
-        if (isMoving(bukkitVelocity)) {
-            return clampPacketVelocity(bukkitVelocity.clone())
-        }
-
-        if (damageEvent !is EntityDamageByEntityEvent) {
-            return velocity
-        }
-
-        val damager = damageEvent.damager
-        val direction = when (damager) {
-            is Projectile -> damager.velocity.clone()
-            else -> player.location.toVector().subtract(damager.location.toVector())
-        }
-
-        direction.y = 0.0
-
-        if (direction.lengthSquared() < MIN_MOTION * MIN_MOTION) {
-            return velocity
-        }
-
-        return clampPacketVelocity(direction.normalize()
-                .multiply(FALLBACK_HORIZONTAL_MOTION)
-                .setY(FALLBACK_VERTICAL_MOTION))
-    }
-
-    private fun animateFakeDeathEntity(start: Location, entityId: Int, initialVelocity: Vector,
-                                       initiallyOnGround: Boolean, viewers: Set<Player>) {
-        if (viewers.isEmpty()) {
-            return
-        }
-
-        val world = start.world as? CraftWorld ?: return
-        val yaw = angleToByte(start.yaw)
-        val pitch = angleToByte(start.pitch)
-        val physics = CorpsePhysicsEntity(world.handle)
-        physics.setLocation(start.x, start.y, start.z, start.yaw, start.pitch)
-        physics.motX = initialVelocity.x
-        physics.motY = initialVelocity.y
-        physics.motZ = initialVelocity.z
-        physics.onGround = initiallyOnGround
-
-        object : BukkitRunnable() {
-            private var ticks = 0
-            private var packetX = packetPosition(start.x)
-            private var packetY = packetPosition(start.y)
-            private var packetZ = packetPosition(start.z)
-
-            override fun run() {
-                if (ticks++ >= DEATH_ANIMATION_TICKS || viewers.none { it.isOnline }) {
-                    cancel()
-                    return
-                }
-
-                // Reuse Minecraft's EntityLiving movement verbatim. This handles
-                // full collision boxes, steps, slabs, ladders, liquids, gravity
-                // and per-block friction instead of approximating them here.
-                physics.e(0.0F, 0.0F)
-                sendMove(entityId, viewers, physics.locX, physics.locY, physics.locZ,
-                        yaw, pitch, physics.onGround)
+        // Some environmental deaths do not update handle.mot* during the damage
+        // call. Bukkit still exposes the player's falling/liquid motion here.
+        if (velocity.lengthSquared() == 0.0 && damageEvent != null) {
+            val bukkitVelocity = player.velocity
+            if (bukkitVelocity.lengthSquared() > 0.0) {
+                return clampPacketVelocity(bukkitVelocity.clone())
             }
-
-            private fun sendMove(entityId: Int, viewers: Set<Player>, nextX: Double, nextY: Double, nextZ: Double,
-                                 yaw: Byte, pitch: Byte, onGround: Boolean) {
-                val nextPacketX = packetPosition(nextX)
-                val nextPacketY = packetPosition(nextY)
-                val nextPacketZ = packetPosition(nextZ)
-                val deltaX = nextPacketX - packetX
-                val deltaY = nextPacketY - packetY
-                val deltaZ = nextPacketZ - packetZ
-
-                val packet = if (fitsRelativeMove(deltaX) && fitsRelativeMove(deltaY) && fitsRelativeMove(deltaZ)) {
-                    PacketPlayOutRelEntityMoveLook(entityId, deltaX.toByte(), deltaY.toByte(), deltaZ.toByte(), yaw, pitch, onGround)
-                } else {
-                    PacketPlayOutEntityTeleport(entityId, nextPacketX, nextPacketY, nextPacketZ, yaw, pitch, onGround)
-                }
-
-                for (viewer in viewers) {
-                    if (!viewer.isOnline) {
-                        continue
-                    }
-
-                    (viewer as CraftPlayer).handle.playerConnection.sendPacket(packet)
-                }
-            }
-        }.runTaskTimer(MicetPvP.getInstance(), 1L, 1L)
-    }
-
-    /**
-     * A physics-only living entity. It is never added to the world, so it is
-     * invisible to players and plugins; EntityLiving#e is used solely for the
-     * same movement/collision calculation a vanilla corpse receives.
-     */
-    private class CorpsePhysicsEntity(world: net.minecraft.server.v1_7_R4.World) : EntityZombie(world) {
-        override fun makeSound(sound: String, volume: Float, pitch: Float) {
-            // The packet corpse already owns all audiovisual state.
         }
 
-        override fun damageEntity(source: DamageSource, amount: Float): Boolean {
-            return false
+        return clampPacketVelocity(velocity)
+    }
+
+    private fun prepareDeathSpawnPacket(player: Player, handle: EntityPlayer,
+                                        spawnPacket: PacketPlayOutNamedEntitySpawn) {
+        // A BedFight inventory is cleared rather than dropped. Hiding the held
+        // item from the packet also prevents the corpse itself from looking like
+        // it produced a wooden sword on death.
+        SPAWN_PACKET_HELD_ITEM_FIELD.setInt(spawnPacket, 0)
+
+        if (player.fireTicks > 0 || handle.isBurning) {
+            // Write the fire bit into the DataWatcher cloned by the spawn packet
+            // itself. This guarantees the fake player is burning from its very
+            // first client tick, with no separate metadata timing race.
+            val dataWatcher = SPAWN_PACKET_METADATA_FIELD.get(spawnPacket) as DataWatcher
+            val entityFlags = dataWatcher.getByte(0).toInt() or ENTITY_FLAG_ON_FIRE
+            dataWatcher.watch(0, entityFlags.toByte())
         }
-    }
-
-    private fun packetPosition(value: Double): Int {
-        return floor(value * 32.0).toInt()
-    }
-
-    private fun angleToByte(angle: Float): Byte {
-        return floor(angle * 256.0f / 360.0f).toInt().toByte()
-    }
-
-    private fun fitsRelativeMove(delta: Int): Boolean {
-        return delta >= Byte.MIN_VALUE && delta <= Byte.MAX_VALUE
-    }
-
-    private fun isMoving(velocity: Vector): Boolean {
-        return abs(velocity.x) > MIN_MOTION || abs(velocity.y) > MIN_MOTION || abs(velocity.z) > MIN_MOTION
     }
 
     private fun clampPacketVelocity(velocity: Vector): Vector {
-        velocity.x = velocity.x.coerceIn(-MAX_PACKET_VELOCITY, MAX_PACKET_VELOCITY)
-        velocity.y = velocity.y.coerceIn(-MAX_PACKET_VELOCITY, MAX_PACKET_VELOCITY)
-        velocity.z = velocity.z.coerceIn(-MAX_PACKET_VELOCITY, MAX_PACKET_VELOCITY)
+        // PacketPlayOutEntityVelocity uses signed shorts at 8000 units/block.
+        // Vanilla clamps each component to this exact packet-safe range.
+        velocity.x = velocity.x.coerceIn(-3.9, 3.9)
+        velocity.y = velocity.y.coerceIn(-3.9, 3.9)
+        velocity.z = velocity.z.coerceIn(-3.9, 3.9)
         return velocity
     }
 

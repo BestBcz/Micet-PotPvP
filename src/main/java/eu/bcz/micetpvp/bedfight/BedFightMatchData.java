@@ -64,6 +64,7 @@ public final class BedFightMatchData {
     private final Set<UUID> spawnProtected = new HashSet<>();
     private final Map<UUID, Integer> kills = new HashMap<>();
     private final Map<UUID, EntityDamageEvent> pendingDeathDamageEvents = new HashMap<>();
+    private final Map<UUID, Vector> pendingDeathVelocities = new HashMap<>();
 
     public BedFightMatchData(Match match) {
         this.match = match;
@@ -230,9 +231,8 @@ public final class BedFightMatchData {
     }
 
     /**
-     * Reserves this death without cancelling the damage event. The server can
-     * then calculate the exact configured knockback and expose it through
-     * PlayerVelocityEvent before the temporary spectator state begins.
+     * Reserves a BedFight death while allowing NMS to calculate the lethal
+     * hit's normal velocity as a harmless one-damage hit.
      */
     public boolean prepareNonFinalDeath(Player player, Player suggestedKiller, EntityDamageEvent damageEvent) {
         MatchTeam team = match.getTeam(player.getUniqueId());
@@ -246,30 +246,35 @@ public final class BedFightMatchData {
         MatchDeathMessageListener.broadcast(match, player, killer, false);
         pendingDeathDamageEvents.put(playerUuid, damageEvent);
 
-        // Environmental damage and knockback-cancelled hits may not emit a
-        // PlayerVelocityEvent. Complete them on the next tick with the best
-        // motion data still available.
+        // Velocity events are emitted before this task. Deferring the spectator
+        // transition also lets the original damage call finish cleanly.
         Bukkit.getScheduler().runTask(MicetPvP.getInstance(),
-                () -> finishPendingNonFinalDeath(player, null));
+                () -> finishPendingNonFinalDeath(player));
         return true;
     }
 
-    public boolean finishPendingNonFinalDeath(Player player, Vector lethalVelocity) {
+    public void capturePendingDeathVelocity(Player player, Vector velocity) {
+        UUID playerUuid = player.getUniqueId();
+        if (pendingDeathDamageEvents.containsKey(playerUuid)) {
+            pendingDeathVelocities.put(playerUuid, velocity.clone());
+        }
+    }
+
+    private void finishPendingNonFinalDeath(Player player) {
         UUID playerUuid = player.getUniqueId();
         EntityDamageEvent damageEvent = pendingDeathDamageEvents.remove(playerUuid);
+        Vector lethalVelocity = pendingDeathVelocities.remove(playerUuid);
         if (damageEvent == null) {
-            return false;
+            return;
         }
 
         if (!player.isOnline() || match.getState() != MatchState.IN_PROGRESS) {
             respawning.remove(playerUuid);
-            return false;
+            return;
         }
 
-        PlayerUtils.animateDeath(player, true, damageEvent,
-                lethalVelocity == null ? null : lethalVelocity.clone());
+        PlayerUtils.animateDeath(player, true, damageEvent, lethalVelocity);
         enterRespawnState(player);
-        return true;
     }
 
     private void beginRespawn(Player player) {
@@ -345,6 +350,7 @@ public final class BedFightMatchData {
         respawnKits.clear();
         kills.clear();
         pendingDeathDamageEvents.clear();
+        pendingDeathVelocities.clear();
     }
 
     private void respawn(Player player) {

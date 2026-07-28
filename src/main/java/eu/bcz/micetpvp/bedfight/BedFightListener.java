@@ -19,6 +19,7 @@ import org.bukkit.event.block.BlockDamageEvent;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerVelocityEvent;
 import eu.revils.revilspvp.kt.util.PlayerUtils;
@@ -79,10 +80,8 @@ public final class BedFightListener implements Listener {
             return;
         }
 
-        // Let the server finish this hit so its configured knockback profile,
-        // sprint/enchantment bonus and the victim's existing motion are all
-        // reflected in PlayerVelocityEvent. Keep the damage non-lethal while
-        // that calculation runs; the respawn flow resets health immediately.
+        // Keep the hit non-lethal but let NMS calculate its normal knockback.
+        // PlayerVelocityEvent captures the exact result for the fake corpse.
         player.setHealth(player.getMaxHealth());
         event.setDamage(1.0D);
     }
@@ -95,7 +94,28 @@ public final class BedFightListener implements Listener {
             return;
         }
 
-        match.getBedFightData().finishPendingNonFinalDeath(player, event.getVelocity());
+        match.getBedFightData().capturePendingDeathVelocity(player, event.getVelocity());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onNonFinalDeathDrops(PlayerDeathEvent event) {
+        Player player = event.getEntity();
+        Match match = MicetPvP.getInstance().getMatchHandler().getMatchPlayingOrSpectating(player);
+        if (match == null || match.getBedFightData() == null) {
+            return;
+        }
+
+        BedFightMatchData data = match.getBedFightData();
+        MatchTeam team = match.getPreviousTeam(player.getUniqueId());
+        if (!data.isRespawning(player) && !data.isBedAlive(team)) {
+            return;
+        }
+
+        // CraftEventFactory spawns event.getDrops() immediately after all death
+        // listeners return. MONITOR is the final guard before that loop.
+        event.setKeepInventory(true);
+        event.getDrops().clear();
+        event.setDroppedExp(0);
     }
 
     @EventHandler
