@@ -5,11 +5,9 @@ import eu.bcz.micetpvp.kit.Kit;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.match.MatchTeam;
-import eu.bcz.micetpvp.match.listener.MatchDeathMessageListener;
 import eu.bcz.micetpvp.util.PatchedPlayerUtils;
 import eu.bcz.micetpvp.util.VisibilityUtils;
 import eu.revils.revilspvp.kt.util.Cuboid;
-import eu.revils.revilspvp.kt.util.PlayerUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Color;
@@ -22,13 +20,11 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
-import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
 import org.bukkit.util.BlockVector;
-import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -63,8 +59,7 @@ public final class BedFightMatchData {
     private final Set<UUID> respawning = new HashSet<>();
     private final Set<UUID> spawnProtected = new HashSet<>();
     private final Map<UUID, Integer> kills = new HashMap<>();
-    private final Map<UUID, EntityDamageEvent> pendingDeathDamageEvents = new HashMap<>();
-    private final Map<UUID, Vector> pendingDeathVelocities = new HashMap<>();
+    private final Map<UUID, Location> guardedDeathDropLocations = new HashMap<>();
 
     public BedFightMatchData(Match match) {
         this.match = match;
@@ -191,14 +186,13 @@ public final class BedFightMatchData {
     public void handleDeath(PlayerDeathEvent event) {
         Player player = event.getEntity();
         MatchTeam team = match.getTeam(player.getUniqueId());
+        Location deathLocation = player.getLocation().clone();
 
-        PlayerUtils.animateDeath(player, true);
         recordKill(player, resolveKiller(player, player.getKiller()));
 
         if (team == null || !isBedAlive(team)) {
             match.markDead(player);
-            match.addSpectator(player, null, true);
-            player.teleport(player.getLocation().add(0, 2, 0));
+            match.addSpectatorAfterDeathAnimation(player, deathLocation);
             return;
         }
 
@@ -208,97 +202,74 @@ public final class BedFightMatchData {
         event.setKeepInventory(true);
         event.getDrops().clear();
         event.setDroppedExp(0);
+        guardWoodenSwordDeathDrop(player, deathLocation);
 
-        beginRespawn(player);
+        beginRespawn(player, deathLocation);
     }
 
-    /**
-     * BedFight deaths while a bed is alive deliberately avoid PlayerDeathEvent.
-     * This prevents external kill-effect plugins from treating a normal death as
-     * a final elimination while preserving the existing spectator respawn flow.
-     */
-    public void handleNonFinalDeath(Player player, Player suggestedKiller) {
-        MatchTeam team = match.getTeam(player.getUniqueId());
-        if (team == null || !isBedAlive(team) || !respawning.add(player.getUniqueId())) {
-            return;
-        }
-
-        Player killer = resolveKiller(player, suggestedKiller);
-        recordKill(player, killer);
-        MatchDeathMessageListener.broadcast(match, player, killer, false);
-        PlayerUtils.animateDeath(player, true);
-        enterRespawnState(player);
-    }
-
-    /**
-     * Reserves a BedFight death while allowing NMS to calculate the lethal
-     * hit's normal velocity as a harmless one-damage hit.
-     */
-    public boolean prepareNonFinalDeath(Player player, Player suggestedKiller, EntityDamageEvent damageEvent) {
-        MatchTeam team = match.getTeam(player.getUniqueId());
+    private void guardWoodenSwordDeathDrop(Player player, Location deathLocation) {
         UUID playerUuid = player.getUniqueId();
-        if (team == null || !isBedAlive(team) || !respawning.add(playerUuid)) {
-            return false;
-        }
+        Location guardedLocation = deathLocation.clone();
+        guardedDeathDropLocations.put(playerUuid, guardedLocation);
 
-        Player killer = resolveKiller(player, suggestedKiller);
-        recordKill(player, killer);
-        MatchDeathMessageListener.broadcast(match, player, killer, false);
-        pendingDeathDamageEvents.put(playerUuid, damageEvent);
-
-        // Velocity events are emitted before this task. Deferring the spectator
-        // transition also lets the original damage call finish cleanly.
-        Bukkit.getScheduler().runTask(MicetPvP.getInstance(),
-                () -> finishPendingNonFinalDeath(player));
-        return true;
+        // CraftEventFactory materialises death drops immediately after all
+        // PlayerDeathEvent listeners return. Two ticks cover that call and give
+        // the ItemSpawnEvent fallback one tick to remove an externally restored drop.
+        Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(),
+                () -> guardedDeathDropLocations.remove(playerUuid, guardedLocation), 2L);
     }
 
-    public void capturePendingDeathVelocity(Player player, Vector velocity) {
-        UUID playerUuid = player.getUniqueId();
-        if (pendingDeathDamageEvents.containsKey(playerUuid)) {
-            pendingDeathVelocities.put(playerUuid, velocity.clone());
+    public boolean isGuardedWoodenSwordDrop(Location itemLocation) {
+        for (Location deathLocation : guardedDeathDropLocations.values()) {
+            if (deathLocation.getWorld() == itemLocation.getWorld()
+                    && deathLocation.distanceSquared(itemLocation) <= 4.0D) {
+                return true;
+            }
         }
+        return false;
     }
 
-    private void finishPendingNonFinalDeath(Player player) {
-        UUID playerUuid = player.getUniqueId();
-        EntityDamageEvent damageEvent = pendingDeathDamageEvents.remove(playerUuid);
-        Vector lethalVelocity = pendingDeathVelocities.remove(playerUuid);
-        if (damageEvent == null) {
-            return;
-        }
-
-        if (!player.isOnline() || match.getState() != MatchState.IN_PROGRESS) {
-            respawning.remove(playerUuid);
-            return;
-        }
-
-        PlayerUtils.animateDeath(player, true, damageEvent, lethalVelocity);
-        enterRespawnState(player);
-    }
-
-    private void beginRespawn(Player player) {
-
+    private void beginRespawn(Player player, Location deathLocation) {
         if (!respawning.add(player.getUniqueId())) {
             return;
         }
 
-        enterRespawnState(player);
+        player.sendMessage(ChatColor.WHITE + "You will respawn in 3 seconds.");
+        Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(),
+                () -> enterRespawnState(player, deathLocation), Match.VANILLA_DEATH_ANIMATION_TICKS);
     }
 
-    private void enterRespawnState(Player player) {
+    private void enterRespawnState(Player player, Location deathLocation) {
+        if (!player.isOnline()) {
+            respawning.remove(player.getUniqueId());
+            return;
+        }
+
+        if (player.isDead()) {
+            player.spigot().respawn();
+        }
+
+        if (match.getState() != MatchState.IN_PROGRESS) {
+            respawning.remove(player.getUniqueId());
+            if (match.getState() != MatchState.TERMINATED && !match.isSpectator(player.getUniqueId())) {
+                match.addSpectator(player, null, true);
+                player.teleport(deathLocation.clone().add(0.0D, 2.0D, 0.0D));
+            }
+            return;
+        }
+
         match.getLastDamagers().remove(player.getUniqueId());
         player.getInventory().clear();
         player.getInventory().setArmorContents(null);
         player.updateInventory();
 
         match.addSpectator(player, null, true);
-        player.teleport(player.getLocation().add(0, 2, 0));
+        player.teleport(deathLocation.clone().add(0.0D, 2.0D, 0.0D));
         player.setAllowFlight(true);
         player.setFlying(true);
-        player.sendMessage(ChatColor.WHITE + "You will respawn in 3 seconds.");
 
-        Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> respawn(player), RESPAWN_DELAY_TICKS);
+        Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> respawn(player),
+                RESPAWN_DELAY_TICKS - Match.VANILLA_DEATH_ANIMATION_TICKS);
     }
 
     public void destroyBed(Player breaker, MatchTeam owner) {
@@ -349,8 +320,7 @@ public final class BedFightMatchData {
         spawnProtected.clear();
         respawnKits.clear();
         kills.clear();
-        pendingDeathDamageEvents.clear();
-        pendingDeathVelocities.clear();
+        guardedDeathDropLocations.clear();
     }
 
     private void respawn(Player player) {

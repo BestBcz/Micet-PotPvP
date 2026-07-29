@@ -66,6 +66,7 @@ import org.spigotmc.SpigotConfig;
 public final class Match {
 
     private static final int MATCH_END_DELAY_TICKS = 130;
+    public static final long VANILLA_DEATH_ANIMATION_TICKS = 20L;
     public static final int MAX_BLOCKED_HITS = 20;
 
     @Getter
@@ -585,6 +586,32 @@ public final class Match {
 
     public void addSpectator(Player player, Player target) {
         addSpectator(player, target, false);
+    }
+
+    /**
+     * Keeps the real player entity in its vanilla death state long enough for
+     * clients to render the original knockback, collision and fire attachment.
+     * Only after the vanilla 20-tick death animation do we respawn and convert
+     * the player into a match spectator.
+     */
+    public void addSpectatorAfterDeathAnimation(Player player, Location deathLocation) {
+        UUID playerUuid = player.getUniqueId();
+        Location spectatorLocation = deathLocation.clone().add(0.0D, 2.0D, 0.0D);
+
+        Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> {
+            if (!player.isOnline() || state == MatchState.TERMINATED || getPreviousTeam(playerUuid) == null) {
+                return;
+            }
+
+            if (player.isDead()) {
+                player.spigot().respawn();
+            }
+
+            if (!isSpectator(playerUuid)) {
+                addSpectator(player, null, true);
+            }
+            player.teleport(spectatorLocation);
+        }, VANILLA_DEATH_ANIMATION_TICKS);
     }
 
     // fromMatch indicates if they were a player immediately before spectating.

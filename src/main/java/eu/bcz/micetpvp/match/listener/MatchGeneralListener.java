@@ -68,13 +68,9 @@ public final class MatchGeneralListener implements Listener {
             playOpponentKillEffect(match, player);
         }
 
-        // creates 'proper' player death animation (of the player falling over)
-        // which we don't get due to our immediate respawn
-        PlayerUtils.animateDeath(player, true);
-
+        Location deathLocation = player.getLocation().clone();
         match.markDead(player);
-        match.addSpectator(player, null, true);
-        player.teleport(player.getLocation().add(0, 2, 0));
+        match.addSpectatorAfterDeathAnimation(player, deathLocation);
 
         // if we're ending the match we don't drop pots/bowls
         if (match.getState() == MatchState.ENDING) {
@@ -156,12 +152,7 @@ public final class MatchGeneralListener implements Listener {
         if (match.getBedFightData() != null
                 && shouldProcessVoidDeath(match, player)
                 && to.getBlockY() <= match.getBedFightData().getVoidY(player)) {
-            MatchTeam team = match.getTeam(player.getUniqueId());
-            if (team != null && match.getBedFightData().isBedAlive(team)) {
-                match.getBedFightData().handleNonFinalDeath(player, null);
-            } else {
-                player.setHealth(0.0D);
-            }
+            player.setHealth(0.0D);
             return;
         }
 
