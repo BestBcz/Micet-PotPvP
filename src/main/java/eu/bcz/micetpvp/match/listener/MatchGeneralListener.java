@@ -68,9 +68,14 @@ public final class MatchGeneralListener implements Listener {
             playOpponentKillEffect(match, player);
         }
 
-        Location deathLocation = player.getLocation().clone();
+        // The match uses an immediate spectator transition to avoid showing the
+        // death screen and forcing a client-side terrain reload. A packet-only
+        // corpse supplies the smooth visual death independently.
+        PlayerUtils.animateDeath(player, true);
+
         match.markDead(player);
-        match.addSpectatorAfterDeathAnimation(player, deathLocation);
+        match.addSpectator(player, null, true);
+        player.teleport(player.getLocation().add(0, 2, 0));
 
         // if we're ending the match we don't drop pots/bowls
         if (match.getState() == MatchState.ENDING) {
@@ -152,7 +157,12 @@ public final class MatchGeneralListener implements Listener {
         if (match.getBedFightData() != null
                 && shouldProcessVoidDeath(match, player)
                 && to.getBlockY() <= match.getBedFightData().getVoidY(player)) {
-            player.setHealth(0.0D);
+            MatchTeam team = match.getTeam(player.getUniqueId());
+            if (team != null && match.getBedFightData().isBedAlive(team)) {
+                match.getBedFightData().handleNonFinalDeath(player, null);
+            } else {
+                player.setHealth(0.0D);
+            }
             return;
         }
 

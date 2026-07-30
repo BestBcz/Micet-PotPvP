@@ -11,17 +11,17 @@ import eu.bcz.micetpvp.match.event.MatchTerminateEvent;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
-import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockDamageEvent;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
-import org.bukkit.event.entity.ItemSpawnEvent;
-import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerVelocityEvent;
+import eu.revils.revilspvp.kt.util.PlayerUtils;
 
 public final class BedFightListener implements Listener {
 
@@ -58,55 +58,43 @@ public final class BedFightListener implements Listener {
             return;
         }
 
-        // Do not replace lethal hits with a simulated death. Let NMS keep the
-        // real entity so vanilla knockback, environmental motion and fire
-        // rendering remain intact; PlayerDeathEvent starts the respawn flow.
+        // BedFight has no fall damage; MatchGeneralListener cancels it at the
+        // same priority, so it must never be interpreted as a lethal hit here.
+        if (event.getCause() == EntityDamageEvent.DamageCause.FALL) {
+            return;
+        }
+
+        MatchTeam team = match.getTeam(player.getUniqueId());
+        if (team == null || !data.isBedAlive(team) || event.getFinalDamage() < player.getHealth()) {
+            return;
+        }
+
+        Player killer = null;
+        if (event instanceof EntityDamageByEntityEvent) {
+            killer = PlayerUtils.getDamageSource(((EntityDamageByEntityEvent) event).getDamager());
+        }
+
+        if (!data.prepareNonFinalDeath(player, killer, event)) {
+            event.setCancelled(true);
+            return;
+        }
+
+        // Preserve the low-latency fake-death flow, but still let NMS calculate
+        // this hit's configured knockback. The resulting velocity is captured
+        // below and applied to the packet corpse on the following tick.
+        player.setHealth(player.getMaxHealth());
+        event.setDamage(1.0D);
     }
 
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onNonFinalDeathDrops(PlayerDeathEvent event) {
-        Player player = event.getEntity();
-        Match match = MicetPvP.getInstance().getMatchHandler().getMatchPlayingOrSpectating(player);
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPendingDeathVelocity(PlayerVelocityEvent event) {
+        Player player = event.getPlayer();
+        Match match = MicetPvP.getInstance().getMatchHandler().getMatchPlaying(player);
         if (match == null || match.getBedFightData() == null) {
             return;
         }
 
-        BedFightMatchData data = match.getBedFightData();
-        MatchTeam team = match.getPreviousTeam(player.getUniqueId());
-        if (!data.isRespawning(player) && !data.isBedAlive(team)) {
-            return;
-        }
-
-        // CraftEventFactory spawns event.getDrops() immediately after all death
-        // listeners return. MONITOR is the final guard before that loop.
-        event.setKeepInventory(true);
-        event.getDrops().clear();
-        event.setDroppedExp(0);
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onGuardedWoodenSwordSpawn(ItemSpawnEvent event) {
-        Item item = event.getEntity();
-        if (item.getItemStack().getType() != Material.WOOD_SWORD) {
-            return;
-        }
-
-        for (Match match : MicetPvP.getInstance().getMatchHandler().getHostedMatches()) {
-            BedFightMatchData data = match.getBedFightData();
-            if (data == null || !data.isGuardedWoodenSwordDrop(item.getLocation())) {
-                continue;
-            }
-
-            event.setCancelled(true);
-            // A later MONITOR listener should not mutate cancellation state, but
-            // remove once more next tick so the guarantee survives such plugins.
-            org.bukkit.Bukkit.getScheduler().runTask(MicetPvP.getInstance(), () -> {
-                if (item.isValid()) {
-                    item.remove();
-                }
-            });
-            return;
-        }
+        match.getBedFightData().capturePendingDeathVelocity(player, event.getVelocity());
     }
 
     @EventHandler
