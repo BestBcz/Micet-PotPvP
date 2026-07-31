@@ -68,8 +68,9 @@ public final class MatchGeneralListener implements Listener {
             playOpponentKillEffect(match, player);
         }
 
-        // creates 'proper' player death animation (of the player falling over)
-        // which we don't get due to our immediate respawn
+        // The match uses an immediate spectator transition to avoid showing the
+        // death screen and forcing a client-side terrain reload. A packet-only
+        // corpse supplies the smooth visual death independently.
         PlayerUtils.animateDeath(player, true);
 
         match.markDead(player);

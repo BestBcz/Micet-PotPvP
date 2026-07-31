@@ -214,8 +214,8 @@ public final class BedFightMatchData {
 
     /**
      * BedFight deaths while a bed is alive deliberately avoid PlayerDeathEvent.
-     * This prevents external kill-effect plugins from treating a normal death as
-     * a final elimination while preserving the existing spectator respawn flow.
+     * This keeps the existing instant spectator transition and avoids the death
+     * screen/client respawn terrain reload.
      */
     public void handleNonFinalDeath(Player player, Player suggestedKiller) {
         MatchTeam team = match.getTeam(player.getUniqueId());
@@ -231,8 +231,8 @@ public final class BedFightMatchData {
     }
 
     /**
-     * Reserves a BedFight death while allowing NMS to calculate the lethal
-     * hit's normal velocity as a harmless one-damage hit.
+     * Converts a lethal BedFight hit into a harmless hit for the real player,
+     * while retaining its NMS-computed velocity for the fake corpse.
      */
     public boolean prepareNonFinalDeath(Player player, Player suggestedKiller, EntityDamageEvent damageEvent) {
         MatchTeam team = match.getTeam(player.getUniqueId());
@@ -246,8 +246,8 @@ public final class BedFightMatchData {
         MatchDeathMessageListener.broadcast(match, player, killer, false);
         pendingDeathDamageEvents.put(playerUuid, damageEvent);
 
-        // Velocity events are emitted before this task. Deferring the spectator
-        // transition also lets the original damage call finish cleanly.
+        // PlayerVelocityEvent is emitted before this task. Environmental hits
+        // that do not emit it still complete with the player's current motion.
         Bukkit.getScheduler().runTask(MicetPvP.getInstance(),
                 () -> finishPendingNonFinalDeath(player));
         return true;
@@ -278,7 +278,6 @@ public final class BedFightMatchData {
     }
 
     private void beginRespawn(Player player) {
-
         if (!respawning.add(player.getUniqueId())) {
             return;
         }
@@ -288,6 +287,8 @@ public final class BedFightMatchData {
 
     private void enterRespawnState(Player player) {
         match.getLastDamagers().remove(player.getUniqueId());
+        // This is the source-level inventory policy for non-final BedFight
+        // deaths: delete the inventory, never turn it into world drops.
         player.getInventory().clear();
         player.getInventory().setArmorContents(null);
         player.updateInventory();
