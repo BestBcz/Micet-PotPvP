@@ -332,6 +332,21 @@ public final class MatchGeneralListener implements Listener {
         }
     }
 
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onBoxingCactusDamage(EntityDamageEvent event) {
+        // Bukkit reports cactus contact as DamageCause.CONTACT on 1.7.
+        if (event.getCause() != EntityDamageEvent.DamageCause.CONTACT
+                || !(event.getEntity() instanceof Player)) {
+            return;
+        }
+
+        Player player = (Player) event.getEntity();
+        Match match = MicetPvP.getInstance().getMatchHandler().getMatchPlaying(player);
+        if (match != null && match.getKitType().getId().toUpperCase().contains("BOXING")) {
+            event.setCancelled(true);
+        }
+    }
+
     /**
      * Prevents (non-fall) damage between ANY two players not on opposing
      * {@link MatchTeam}s.
