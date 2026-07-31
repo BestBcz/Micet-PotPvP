@@ -6,6 +6,7 @@ import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.match.MatchTeam;
 import eu.bcz.micetpvp.match.listener.MatchDeathMessageListener;
+import eu.bcz.micetpvp.util.EntitySyncUtils;
 import eu.bcz.micetpvp.util.PatchedPlayerUtils;
 import eu.bcz.micetpvp.util.VisibilityUtils;
 import eu.revils.revilspvp.kt.util.Cuboid;
@@ -381,12 +382,26 @@ public final class BedFightMatchData {
         player.setAllowFlight(false);
         player.setFlying(false);
         VisibilityUtils.updateVisibility(player);
+        repairRespawnPosition(player);
         player.sendMessage(ChatColor.AQUA + "You have respawned!");
 
         spawnProtected.add(player.getUniqueId());
         UUID playerUuid = player.getUniqueId();
         Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> spawnProtected.remove(playerUuid),
                 SPAWN_PROTECTION_TICKS);
+    }
+
+    private void repairRespawnPosition(Player player) {
+        EntitySyncUtils.repairMatchTarget(match, player);
+
+        // Repeat after the tracker has processed the game-mode, visibility and
+        // teleport changes from this tick. This prevents a stale spectator
+        // coordinate from becoming the base of subsequent relative movement.
+        Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> {
+            if (player.isOnline() && match.getState() == MatchState.IN_PROGRESS && !isRespawning(player)) {
+                EntitySyncUtils.repairMatchTarget(match, player);
+            }
+        }, 2L);
     }
 
     public Player resolveKiller(Player victim, Player suggestedKiller) {

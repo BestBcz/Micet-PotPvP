@@ -44,6 +44,25 @@ public final class EntitySyncUtils {
         }
     }
 
+    /**
+     * Rebuilds one participant for every player currently viewing the match.
+     * This is used after a temporary spectator returns to play: while hidden,
+     * the entity tracker's cached coordinates may be far from the respawn point.
+     */
+    public static void repairMatchTarget(Match match, Player target) {
+        if (match == null || target == null || !target.isOnline() || target.isDead()
+                || match.isSpectator(target.getUniqueId()) || match.getTeam(target.getUniqueId()) == null) {
+            return;
+        }
+
+        MatchHandler matchHandler = MicetPvP.getInstance().getMatchHandler();
+        for (Player viewer : Bukkit.getOnlinePlayers()) {
+            if (viewer != target && matchHandler.getMatchPlayingOrSpectating(viewer) == match) {
+                repairViewerTarget(viewer, target);
+            }
+        }
+    }
+
     public static void repairViewerTarget(Player viewer, Player target) {
         if (!shouldRepair(viewer, target)) {
             return;
@@ -64,11 +83,12 @@ public final class EntitySyncUtils {
             return;
         }
 
-        if (match.isSpectator(viewer.getUniqueId()) || match.isSpectator(target.getUniqueId())) {
+        if (match.isSpectator(target.getUniqueId())) {
             return;
         }
 
-        if (match.getTeam(viewer.getUniqueId()) == null || match.getTeam(target.getUniqueId()) == null) {
+        if ((!match.isSpectator(viewer.getUniqueId()) && match.getTeam(viewer.getUniqueId()) == null)
+                || match.getTeam(target.getUniqueId()) == null) {
             return;
         }
 
