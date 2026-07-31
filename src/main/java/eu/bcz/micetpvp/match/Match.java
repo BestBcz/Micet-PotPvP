@@ -463,9 +463,16 @@ public final class Match {
             endedAt = new Date();
         }
 
-        this.winningPlayers = winner.getAllMembers();
-        this.losingPlayers = teams.stream().filter(team -> team != winner)
-                .flatMap(team -> team.getAllMembers().stream()).collect(Collectors.toSet());
+        if (winner == null) {
+            // A duration-limit draw has no winner or loser. Empty result sets
+            // prevent statistics listeners from recording a win/loss for either side.
+            this.winningPlayers = ImmutableSet.of();
+            this.losingPlayers = ImmutableSet.of();
+        } else {
+            this.winningPlayers = winner.getAllMembers();
+            this.losingPlayers = teams.stream().filter(team -> team != winner)
+                    .flatMap(team -> team.getAllMembers().stream()).collect(Collectors.toSet());
+        }
 
         Bukkit.getPluginManager().callEvent(new MatchTerminateEvent(this));
 
@@ -474,6 +481,8 @@ public final class Match {
         // for things like Locations) and then edit it
         JsonObject document = MicetPvP.getGson().toJsonTree(this).getAsJsonObject();
 
+        // Draws are stored as -1, which also keeps existing winner >= 0 queries
+        // from treating either team as the winner.
         document.addProperty("winner", teams.indexOf(winner)); // replace the full team with their index in the full
                                                                // list
         document.addProperty("arena", arena.getSchematic()); // replace the full arena with its schematic (website

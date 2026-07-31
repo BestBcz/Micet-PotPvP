@@ -19,7 +19,7 @@ public enum MatchEndReason {
     FORFEIT,
 
     /**
-     * The match duration exceeded a predefined limit.
+     * The match duration exceeded a predefined limit and ended in a draw.
      * @see MatchDurationLimitListener
      */
     DURATION_LIMIT_EXCEEDED

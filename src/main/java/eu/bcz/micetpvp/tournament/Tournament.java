@@ -267,6 +267,12 @@ public class Tournament {
             if (match.getState() != MatchState.TERMINATED)
                 continue;
             MatchTeam winner = match.getWinner();
+            if (winner == null) {
+                // A duration-limit draw must not arbitrarily eliminate either
+                // party. Keeping both active causes them to be paired again.
+                matchIterator.remove();
+                continue;
+            }
             List<MatchTeam> losers = Lists.newArrayList(match.getTeams());
             losers.remove(winner);
             MatchTeam loser = losers.get(0);

@@ -138,8 +138,9 @@ public final class PostMatchInvHandler {
     private void createInvMessages(Match match, Map<UUID, Object[]> invMessages) {
         List<MatchTeam> teams = match.getTeams();
 
-        if (teams.size() != 2) {
-            // matches without 2 teams just get big 'participants' sections
+        if (teams.size() != 2 || match.getWinner() == null) {
+            // Matches without exactly two teams, and draws without a winner,
+            // get neutral participant sections instead of winner/loser sections.
             Object[] generic = PostMatchInvLang.genGenericInvs(teams);
 
             writeSpecInvMessages(match, invMessages, generic);

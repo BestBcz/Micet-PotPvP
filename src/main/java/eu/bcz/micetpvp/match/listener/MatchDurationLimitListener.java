@@ -18,9 +18,10 @@ import java.util.concurrent.TimeUnit;
 
 public final class MatchDurationLimitListener implements Listener {
 
-    private static final int DURATION_LIMIT_SECONDS = (int) TimeUnit.MINUTES.toSeconds(20);
-    private static final String TIME_WARNING_MESSAGE = ChatColor.RED + "The match will forcefully end in %s.";
-    private static final String TIME_EXCEEDED_MESSAGE = ChatColor.RED.toString() + ChatColor.BOLD + "Match time exceeded %s. Ending match...";
+    private static final int DURATION_LIMIT_SECONDS = (int) TimeUnit.HOURS.toSeconds(1);
+    private static final String TIME_WARNING_MESSAGE = ChatColor.RED + "The match will end in a draw in %s.";
+    private static final String TIME_EXCEEDED_MESSAGE = ChatColor.RED.toString() + ChatColor.BOLD
+            + "Match time reached %s. The match ended in a draw.";
 
     @EventHandler
     public void onMatchCountdownEnd(MatchStartEvent event) {
@@ -66,7 +67,7 @@ public final class MatchDurationLimitListener implements Listener {
                 secondsRemaining--;
             }
 
-        }.runTaskTimer(MicetPvP.getInstance(), 20L, 20L);
+        }.runTaskTimer(MicetPvP.getInstance(), 0L, 20L);
     }
 
 }
