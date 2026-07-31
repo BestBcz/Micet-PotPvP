@@ -23,13 +23,13 @@ import kotlin.math.floor
 
 object PlayerUtils {
 
-    private const val DEATH_ANIMATION_TICKS = 18
+    private const val DEATH_MOVEMENT_TICKS = 18
+    private const val DEATH_ENTITY_LIFETIME_TICKS = 20L
     private const val MIN_MOTION = 0.003
     private const val FALLBACK_HORIZONTAL_MOTION = 0.35
     private const val FALLBACK_VERTICAL_MOTION = 0.18
     private const val MAX_PACKET_VELOCITY = 3.9
     private const val CORPSE_VELOCITY_SCALE = 0.5
-    private const val FIRE_Y_OFFSET = 1.5
     private const val ENTITY_FLAG_ON_FIRE = 0x01
     private const val ENTITY_FLAG_INVISIBLE = 0x20
 
@@ -37,6 +37,9 @@ object PlayerUtils {
     private val STATUS_PACKET_ID_FIELD = PacketPlayOutEntityStatus::class.java.getDeclaredField("a")
     private val STATUS_PACKET_STATUS_FIELD = PacketPlayOutEntityStatus::class.java.getDeclaredField("b")
     private val SPAWN_PACKET_ID_FIELD = PacketPlayOutNamedEntitySpawn::class.java.getDeclaredField("a")
+    private val SPAWN_PACKET_X_FIELD = PacketPlayOutNamedEntitySpawn::class.java.getDeclaredField("c")
+    private val SPAWN_PACKET_Y_FIELD = PacketPlayOutNamedEntitySpawn::class.java.getDeclaredField("d")
+    private val SPAWN_PACKET_Z_FIELD = PacketPlayOutNamedEntitySpawn::class.java.getDeclaredField("e")
     private val SPAWN_PACKET_HELD_ITEM_FIELD = PacketPlayOutNamedEntitySpawn::class.java.getDeclaredField("h")
     private val SPAWN_PACKET_METADATA_FIELD = PacketPlayOutNamedEntitySpawn::class.java.getDeclaredField("i")
 
@@ -47,6 +50,9 @@ object PlayerUtils {
         STATUS_PACKET_ID_FIELD.isAccessible = true
         STATUS_PACKET_STATUS_FIELD.isAccessible = true
         SPAWN_PACKET_ID_FIELD.isAccessible = true
+        SPAWN_PACKET_X_FIELD.isAccessible = true
+        SPAWN_PACKET_Y_FIELD.isAccessible = true
+        SPAWN_PACKET_Z_FIELD.isAccessible = true
         SPAWN_PACKET_HELD_ITEM_FIELD.isAccessible = true
         SPAWN_PACKET_METADATA_FIELD.isAccessible = true
     }
@@ -138,7 +144,7 @@ object PlayerUtils {
         val statusPacket = PacketPlayOutEntityStatus()
         val start = player.location.clone()
         val fireCarrier = if (player.fireTicks > 0 || handle.isBurning) {
-            createFireCarrier(start)
+            createFireCarrier(handle, start)
         } else {
             null
         }
@@ -175,18 +181,19 @@ object PlayerUtils {
 
             if (hideAfter) {
                 Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), {
-                    val corpseDestroyPacket = PacketPlayOutEntityDestroy(entityId)
-                    val fireDestroyPacket = fireCarrier?.let { PacketPlayOutEntityDestroy(it.entityId) }
+                    // One packet removes both client-side entities on the same
+                    // tick, matching the vanilla 20-tick death lifetime.
+                    val destroyPacket = if (fireCarrier == null) {
+                        PacketPlayOutEntityDestroy(entityId)
+                    } else {
+                        PacketPlayOutEntityDestroy(entityId, fireCarrier.entityId)
+                    }
                     for (target in sentTo) {
                         if (target.isOnline) {
-                            val connection = (target as CraftPlayer).handle.playerConnection
-                            connection.sendPacket(corpseDestroyPacket)
-                            if (fireDestroyPacket != null) {
-                                connection.sendPacket(fireDestroyPacket)
-                            }
+                            (target as CraftPlayer).handle.playerConnection.sendPacket(destroyPacket)
                         }
                     }
-                }, 40L)
+                }, DEATH_ENTITY_LIFETIME_TICKS)
             }
         } catch (exception: Exception) {
             exception.printStackTrace()
@@ -199,29 +206,29 @@ object PlayerUtils {
         // flow; this removes the same item at its packet source.
         SPAWN_PACKET_HELD_ITEM_FIELD.setInt(spawnPacket, 0)
 
-        // Fire is rendered by a separate invisible carrier so it can be raised
-        // independently without moving the corpse model itself.
+        // Fire is rendered by a separate invisible fake player so it can share
+        // the corpse's exact position without moving the corpse model itself.
         val dataWatcher = SPAWN_PACKET_METADATA_FIELD.get(spawnPacket) as DataWatcher
         val entityFlags = dataWatcher.getByte(0).toInt() and ENTITY_FLAG_ON_FIRE.inv()
         dataWatcher.watch(0, entityFlags.toByte())
     }
 
-    private fun createFireCarrier(start: Location): FireCarrier? {
-        val world = start.world as? CraftWorld ?: return null
-        val carrier = CorpsePhysicsEntity(world.handle)
+    private fun createFireCarrier(handle: EntityPlayer, start: Location): FireCarrier {
         val entityId = EntityUtils.fakeEntityId()
+        val spawnPacket = PacketPlayOutNamedEntitySpawn(handle as EntityHuman)
 
-        carrier.d(entityId)
-        carrier.setLocation(start.x, start.y + FIRE_Y_OFFSET, start.z, start.yaw, start.pitch)
-        carrier.setInvisible(true)
-        carrier.setOnFire(3)
+        SPAWN_PACKET_ID_FIELD.setInt(spawnPacket, entityId)
+        SPAWN_PACKET_X_FIELD.setInt(spawnPacket, packetPosition(start.x))
+        SPAWN_PACKET_Y_FIELD.setInt(spawnPacket, packetPosition(start.y))
+        SPAWN_PACKET_Z_FIELD.setInt(spawnPacket, packetPosition(start.z))
+        SPAWN_PACKET_HELD_ITEM_FIELD.setInt(spawnPacket, 0)
 
-        // setOnFire stores the timer server-side; the explicit flag makes the
-        // packet-only carrier burn immediately without ever ticking in a world.
-        val dataWatcher = carrier.dataWatcher
+        // Use a second fake player so both client entities share the exact same
+        // coordinate quantisation and interpolation. Only its fire is visible.
+        val dataWatcher = SPAWN_PACKET_METADATA_FIELD.get(spawnPacket) as DataWatcher
         val flags = dataWatcher.getByte(0).toInt() or ENTITY_FLAG_ON_FIRE or ENTITY_FLAG_INVISIBLE
         dataWatcher.watch(0, flags.toByte())
-        return FireCarrier(entityId, PacketPlayOutSpawnEntityLiving(carrier))
+        return FireCarrier(entityId, spawnPacket)
     }
 
     private fun deathAnimationVelocity(player: Player, handle: EntityPlayer,
@@ -279,7 +286,7 @@ object PlayerUtils {
             private var packetZ = packetPosition(start.z)
 
             override fun run() {
-                if (ticks++ >= DEATH_ANIMATION_TICKS || viewers.none { it.isOnline }) {
+                if (ticks++ >= DEATH_MOVEMENT_TICKS || viewers.none { it.isOnline }) {
                     cancel()
                     return
                 }
@@ -318,7 +325,7 @@ object PlayerUtils {
                             yaw, pitch, onGround)
                     firePacket = fireEntityId?.let {
                         PacketPlayOutEntityTeleport(it,
-                                nextPacketX, packetPosition(nextY + FIRE_Y_OFFSET), nextPacketZ,
+                                nextPacketX, nextPacketY, nextPacketZ,
                                 yaw, pitch, onGround)
                     }
                 }
@@ -350,7 +357,7 @@ object PlayerUtils {
         }
     }
 
-    private data class FireCarrier(val entityId: Int, val spawnPacket: PacketPlayOutSpawnEntityLiving)
+    private data class FireCarrier(val entityId: Int, val spawnPacket: PacketPlayOutNamedEntitySpawn)
 
     private fun packetPosition(value: Double): Int {
         return floor(value * 32.0).toInt()
