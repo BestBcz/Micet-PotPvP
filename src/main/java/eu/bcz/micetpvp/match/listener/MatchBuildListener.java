@@ -8,6 +8,7 @@ import eu.revils.revilspvp.kt.util.Cuboid;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockState;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -87,7 +88,7 @@ public final class MatchBuildListener implements Listener {
         if (!canBePlaced(event.getBlock(), match, player)) {
             player.sendMessage(ChatColor.RED + "You can't build here.");
             event.setCancelled(true);
-            player.teleport(player.getLocation()); // teleport them back so they can't block-glitch
+            correctGhostBlock(player, event.getBlockReplacedState());
             return;
         }
 
@@ -144,6 +145,15 @@ public final class MatchBuildListener implements Listener {
 
     private boolean isWaitingForBedFightRespawn(Match match, Player player) {
         return match.getBedFightData() != null && match.getBedFightData().isRespawning(player);
+    }
+
+    /**
+     * Immediately restores the block the client replaced optimistically. A
+     * self-teleport used to do this, but teleports also reset player motion and
+     * could therefore be abused to cancel knockback or remain airborne.
+     */
+    private void correctGhostBlock(Player player, BlockState replacedState) {
+        player.sendBlockChange(replacedState.getLocation(), replacedState.getType(), replacedState.getRawData());
     }
 
     private boolean canBePlaced(Block placedBlock, Match match, Player player) {
