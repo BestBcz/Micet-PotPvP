@@ -185,6 +185,14 @@ public final class KitType {
         return id != null && id.replace("_", "").replace("-", "").equalsIgnoreCase("BedFight");
     }
 
+    /**
+     * TopFight is a normal single-life match with mode-specific building,
+     * team wool colors and arena-boundary elimination rules.
+     */
+    public boolean isTopFight() {
+        return id != null && id.replace("_", "").replace("-", "").equalsIgnoreCase("TopFight");
+    }
+
     public String getColoredDisplayName() {
         return displayColor + displayName;
     }

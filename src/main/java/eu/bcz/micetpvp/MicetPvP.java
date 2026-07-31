@@ -289,7 +289,7 @@ public final class MicetPvP extends JavaPlugin {
         eu.bcz.micetpvp.Micet.botduel.BotDuelHandler.getInstance().stopPendingCleanupTask();
 
         for (Match match : this.matchHandler.getHostedMatches()) {
-            if (match.getKitType().isBuildingAllowed())
+            if (match.allowsBuilding())
                 match.getArena().restore();
         }
 

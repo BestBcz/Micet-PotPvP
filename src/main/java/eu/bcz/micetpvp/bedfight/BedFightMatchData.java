@@ -5,6 +5,7 @@ import eu.bcz.micetpvp.kit.Kit;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.match.MatchTeam;
+import eu.bcz.micetpvp.match.TeamKitColorUtils;
 import eu.bcz.micetpvp.match.listener.MatchDeathMessageListener;
 import eu.bcz.micetpvp.util.EntitySyncUtils;
 import eu.bcz.micetpvp.util.PatchedPlayerUtils;
@@ -13,8 +14,6 @@ import eu.revils.revilspvp.kt.util.Cuboid;
 import eu.revils.revilspvp.kt.util.PlayerUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
-import org.bukkit.Color;
-import org.bukkit.DyeColor;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -25,9 +24,6 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.inventory.meta.LeatherArmorMeta;
 import org.bukkit.util.BlockVector;
 import org.bukkit.util.Vector;
 
@@ -166,27 +162,7 @@ public final class BedFightMatchData {
     }
 
     public void applyTeamColors(Player player) {
-        MatchTeam team = match.getPreviousTeam(player.getUniqueId());
-        if (team == null) {
-            return;
-        }
-
-        boolean blue = match.getTeams().get(0) == team;
-        Color leatherColor = blue ? Color.BLUE : Color.RED;
-        byte woolData = (blue ? DyeColor.BLUE : DyeColor.RED).getWoolData();
-
-        ItemStack[] armor = player.getInventory().getArmorContents();
-        for (ItemStack item : armor) {
-            colorItem(item, leatherColor, woolData);
-        }
-        player.getInventory().setArmorContents(armor);
-
-        ItemStack[] contents = player.getInventory().getContents();
-        for (ItemStack item : contents) {
-            colorItem(item, leatherColor, woolData);
-        }
-        player.getInventory().setContents(contents);
-        player.updateInventory();
+        TeamKitColorUtils.applyWoolAndLeatherColors(match, player);
     }
 
     public void handleDeath(PlayerDeathEvent event) {
@@ -531,23 +507,6 @@ public final class BedFightMatchData {
             spawn = teamSpawns.get(match.getTeams().get(0));
         }
         return spawn.clone();
-    }
-
-    private void colorItem(ItemStack item, Color leatherColor, byte woolData) {
-        if (item == null) {
-            return;
-        }
-
-        if (item.getType() == Material.WOOL) {
-            item.setDurability(woolData);
-        }
-
-        ItemMeta meta = item.getItemMeta();
-        if (meta instanceof LeatherArmorMeta) {
-            LeatherArmorMeta leatherMeta = (LeatherArmorMeta) meta;
-            leatherMeta.setColor(leatherColor);
-            item.setItemMeta(leatherMeta);
-        }
     }
 
     private BlockVector vectorOf(Block block) {

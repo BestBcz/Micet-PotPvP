@@ -14,6 +14,7 @@ import eu.bcz.micetpvp.arena.Arena;
 import eu.bcz.micetpvp.arena.ArenaHandler;
 import eu.bcz.micetpvp.arena.ArenaSchematic;
 import eu.bcz.micetpvp.bedfight.BedFightListener;
+import eu.bcz.micetpvp.topfight.TopFightListener;
 import eu.bcz.micetpvp.match.listener.*;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -56,6 +57,7 @@ public final class MatchHandler {
         Bukkit.getPluginManager().registerEvents(
                 new MatchFreezeListener(MicetPvP.getInstance().getPlayerFreezeHandler()), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new BedFightListener(), MicetPvP.getInstance());
+        Bukkit.getPluginManager().registerEvents(new TopFightListener(), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new MatchGeneralListener(), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new MatchHardcoreHealingListener(), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new MatchHealthDisplayListener(), MicetPvP.getInstance());
@@ -72,6 +74,9 @@ public final class MatchHandler {
     public Match startMatch(List<MatchTeam> teams, KitType kitType, boolean ranked, boolean allowRematches) {
         if (kitType.isBedFight() && teams.size() != 2) {
             throw new IllegalArgumentException("BedFight requires exactly two teams.");
+        }
+        if (kitType.isTopFight() && teams.size() != 2) {
+            throw new IllegalArgumentException("TopFight requires exactly two teams.");
         }
 
         boolean anyOps = false;
@@ -160,6 +165,7 @@ public final class MatchHandler {
         String kitId = kitType.getId();
 
         if (kitType.isBedFight()) return schematic.isBedFightOnly();
+        if (kitType.isTopFight()) return schematic.isTopFightOnly();
         if (kitId.equals("CAVEUHC")) return schematic.isCaveUHCOnly();
         if (kitId.equals("BUILDUHC")) return schematic.isBuildUHCOnly();
         if (kitId.equals("SPLEEF")) return schematic.isSpleefOnly();
@@ -173,6 +179,7 @@ public final class MatchHandler {
         if (schematic.isSumoOnly()) return kitId.equals("SUMO");
         if (schematic.isHCFOnly()) return kitId.equals("HCF");
         if (schematic.isBedFightOnly()) return kitType.isBedFight();
+        if (schematic.isTopFightOnly()) return kitType.isTopFight();
 
         return true;
     }

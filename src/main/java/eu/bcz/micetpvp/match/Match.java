@@ -13,6 +13,7 @@ import java.util.stream.Collectors;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.arena.Arena;
 import eu.bcz.micetpvp.bedfight.BedFightMatchData;
+import eu.bcz.micetpvp.topfight.TopFightMatchData;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.lobby.LobbyHandler;
 import eu.bcz.micetpvp.postmatchinv.PostMatchPlayer;
@@ -114,6 +115,9 @@ public final class Match {
     @Getter
     private final transient BedFightMatchData bedFightData;
 
+    @Getter
+    private final transient TopFightMatchData topFightData;
+
     // we only spectators generate one message (either a join or a leave)
     // per match, to prevent spam. This tracks who has used their one message
     private final transient Set<UUID> spectatorMessagesUsed = new HashSet<>();
@@ -165,6 +169,7 @@ public final class Match {
 
         saveState();
         this.bedFightData = kitType.isBedFight() ? new BedFightMatchData(this) : null;
+        this.topFightData = kitType.isTopFight() ? new TopFightMatchData(this) : null;
         applyConfig();
     }
 
@@ -830,7 +835,7 @@ public final class Match {
     }
 
     public boolean allowsBuilding() {
-        return kitType.isBuildingAllowed() || kitType.isBedFight();
+        return kitType.isBuildingAllowed() || kitType.isBedFight() || kitType.isTopFight();
     }
 
     /**

@@ -80,6 +80,11 @@ public final class ArenaSchematic {
      */
     @Getter @Setter private boolean bedFightOnly = false;
 
+    /**
+     * If this schematic can only be used for TopFight matches.
+     */
+    @Getter @Setter private boolean topFightOnly = false;
+
     @Getter @Setter private boolean HCFOnly = false;
 
     @Getter @Setter private String eventName = null;

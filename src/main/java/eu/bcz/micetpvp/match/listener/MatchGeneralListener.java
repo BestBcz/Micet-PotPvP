@@ -184,6 +184,10 @@ public final class MatchGeneralListener implements Listener {
             // spectators get a nice message, players just get cancelled
             if (match.isSpectator(player.getUniqueId())) {
                 player.teleport(arena.getSpectatorSpawn());
+            } else if (match.getKitType().isTopFight() && shouldProcessVoidDeath(match, player)) {
+                eliminateWithoutDeathEvent(match, player);
+                player.teleport(arena.getSpectatorSpawn());
+                return;
             } else if (match.getBedFightData() != null) {
                 if (to.getBlockY() < bounds.getLowerY()
                         && to.getBlockY() > match.getBedFightData().getVoidY(player)) {
