@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
+import eu.bcz.micetpvp.match.BoxingRules;
 import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.match.MatchTeam;
 
@@ -27,6 +28,11 @@ public class MatchStatsListener implements Listener {
 
     private static final int BOXING_HIT_DELAY_MILLIS = 500; //10 tick
     private final Map<String, Long> boxingLastHitAt = new HashMap<>();
+    private final MatchHealthDisplayListener healthDisplayListener;
+
+    public MatchStatsListener(MatchHealthDisplayListener healthDisplayListener) {
+        this.healthDisplayListener = healthDisplayListener;
+    }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBlockHitLimit(EntityDamageByEntityEvent event) {
@@ -68,7 +74,7 @@ public class MatchStatsListener implements Listener {
             return;
 
         boolean isBoxing = damagerMatch.getState() == MatchState.IN_PROGRESS
-                && damagerMatch.getKitType().getId().toUpperCase().contains("BOXING");
+                && BoxingRules.isBoxing(damagerMatch);
 
         if (isBoxing && isBoxingHitOnCooldown(damagerMatch, damager, damaged)) {
             return;
@@ -103,8 +109,12 @@ public class MatchStatsListener implements Listener {
             MatchTeam victimTeam = damagerMatch.getTeam(damaged.getUniqueId());
             MatchTeam damagerTeam = damagerMatch.getTeam(damager.getUniqueId());
 
+            if (victimTeam != null && victimTeam != damagerTeam) {
+                healthDisplayListener.refreshBoxingDisplay(damaged, damagerMatch);
+            }
+
             if (victimTeam != null && victimTeam != damagerTeam
-                    && totalHits.getOrDefault(damager.getUniqueId(), 0) >= 100) {
+                    && totalHits.getOrDefault(damager.getUniqueId(), 0) >= BoxingRules.HIT_LIMIT) {
                 // Keep boxing end behavior consistent with normal death flow
                 // (death animation, event chain, and spectator conversion).
                 damaged.setHealth(0.0D);

@@ -15,6 +15,7 @@ import org.bukkit.entity.Player;
 import com.google.common.collect.ImmutableMap;
 
 import eu.bcz.micetpvp.MicetPvP;
+import eu.bcz.micetpvp.match.BoxingRules;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchHandler;
 import eu.bcz.micetpvp.match.MatchState;
@@ -144,8 +145,8 @@ final class MatchScoreGetter implements BiConsumer<Player, LinkedList<String>> {
         if (isBoxing) {
             int yourHits = match.getTotalHits().getOrDefault(player.getUniqueId(), 0);
             int theirHits = match.getTotalHits().getOrDefault(otherTeam.getFirstMember(), 0);
-            scores.add("&bYou" + "&7:" + "&f " +yourHits  + "&f/100 Hits" );
-            scores.add("&b"+ opponentName + "&7:" + "&f" + theirHits + "&f/100 Hits");
+            scores.add("&bYou" + "&7:" + "&f " + yourHits + "&f/" + BoxingRules.HIT_LIMIT + " Hits");
+            scores.add("&b" + opponentName + "&7:" + "&f" + theirHits + "&f/" + BoxingRules.HIT_LIMIT + " Hits");
             scores.add("");
         }
         if (opponent != null) {

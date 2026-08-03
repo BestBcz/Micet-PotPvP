@@ -60,11 +60,12 @@ public final class MatchHandler {
         Bukkit.getPluginManager().registerEvents(new TopFightListener(), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new MatchGeneralListener(), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new MatchHardcoreHealingListener(), MicetPvP.getInstance());
-        Bukkit.getPluginManager().registerEvents(new MatchHealthDisplayListener(), MicetPvP.getInstance());
+        MatchHealthDisplayListener healthDisplayListener = new MatchHealthDisplayListener();
+        Bukkit.getPluginManager().registerEvents(healthDisplayListener, MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new MatchPartySpectateListener(), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new MatchRodListener(), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new MatchSoupListener(), MicetPvP.getInstance());
-        Bukkit.getPluginManager().registerEvents(new MatchStatsListener(), MicetPvP.getInstance());
+        Bukkit.getPluginManager().registerEvents(new MatchStatsListener(healthDisplayListener), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new MatchWizardListener(), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new PostMatchReturnItemListener(this), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new SpectatorItemListener(this), MicetPvP.getInstance());

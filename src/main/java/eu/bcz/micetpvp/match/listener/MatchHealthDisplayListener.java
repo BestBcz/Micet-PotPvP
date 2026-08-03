@@ -1,6 +1,7 @@
 package eu.bcz.micetpvp.match.listener;
 
 import eu.bcz.micetpvp.MicetPvP;
+import eu.bcz.micetpvp.match.BoxingRules;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchHandler;
 import eu.bcz.micetpvp.match.MatchState;
@@ -45,7 +46,7 @@ public final class MatchHealthDisplayListener implements Listener {
     public void onMatchCountdownStart(MatchStartEvent event) {
         Match match = event.getMatch();
 
-        if (!match.getKitType().isHealthShown()) {
+        if (!usesHealthDisplay(match)) {
             return;
         }
 
@@ -70,7 +71,7 @@ public final class MatchHealthDisplayListener implements Listener {
     public void onMatchTerminate(MatchTerminateEvent event) {
         Match match = event.getMatch();
 
-        if (!match.getKitType().isHealthShown()) {
+        if (!usesHealthDisplay(match)) {
             return;
         }
 
@@ -91,7 +92,7 @@ public final class MatchHealthDisplayListener implements Listener {
         Match match = matchHandler.getMatchPlaying(player);
 
         // remove the dead player's scores
-        if (match.getKitType().isHealthShown()) {
+        if (usesHealthDisplay(match)) {
             for (Player viewer : getRecipients(match)) {
                 clear(viewer, player);
             }
@@ -102,7 +103,7 @@ public final class MatchHealthDisplayListener implements Listener {
     public void onSpectatorJoin(MatchSpectatorJoinEvent event) {
         Match match = event.getMatch();
 
-        if (!match.getKitType().isHealthShown()) {
+        if (!usesHealthDisplay(match)) {
             return;
         }
 
@@ -113,7 +114,7 @@ public final class MatchHealthDisplayListener implements Listener {
 
     @EventHandler
     public void onSpectatorLeave(MatchSpectatorLeaveEvent event) {
-        if (!event.getMatch().getKitType().isHealthShown()) {
+        if (!usesHealthDisplay(event.getMatch())) {
             return;
         }
 
@@ -143,7 +144,13 @@ public final class MatchHealthDisplayListener implements Listener {
         Match match = matchHandler.getMatchPlaying(player);
 
         // send the health change to everyone
-        if (match.getKitType().isHealthShown()) {
+        if (usesHealthDisplay(match)) {
+            sendToAll(player, match);
+        }
+    }
+
+    void refreshBoxingDisplay(Player player, Match match) {
+        if (BoxingRules.isBoxing(match)) {
             sendToAll(player, match);
         }
     }
@@ -160,7 +167,7 @@ public final class MatchHealthDisplayListener implements Listener {
                 PacketPlayOutScoreboardScore packet = new PacketPlayOutScoreboardScore();
                 aField.set(packet, target.getDisguisedName());
                 bField.set(packet, OBJECTIVE_NAME);
-                cField.set(packet, getHealth(target));
+                cField.set(packet, getDisplayScore(target, match));
                 dField.set(packet, 0);
 
                 ((CraftPlayer) viewer).getHandle().playerConnection.sendPacket(packet);
@@ -175,7 +182,7 @@ public final class MatchHealthDisplayListener implements Listener {
             PacketPlayOutScoreboardScore packet = new PacketPlayOutScoreboardScore();
             aField.set(packet, target.getDisguisedName());
             bField.set(packet, OBJECTIVE_NAME);
-            cField.set(packet, getHealth(target));
+            cField.set(packet, getDisplayScore(target, match));
             dField.set(packet, 0);
 
             for (Player viewer : getRecipients(match)) {
@@ -294,6 +301,18 @@ public final class MatchHealthDisplayListener implements Listener {
 
     private int getHealth(Player player) {
         return (int) Math.ceil(player.getHealth() + ((CraftPlayer) player).getHandle().getAbsorptionHearts());
+    }
+
+    private int getDisplayScore(Player player, Match match) {
+        if (BoxingRules.isBoxing(match)) {
+            return BoxingRules.getHitsRemaining(match, player.getUniqueId());
+        }
+
+        return getHealth(player);
+    }
+
+    private boolean usesHealthDisplay(Match match) {
+        return BoxingRules.isBoxing(match) || match.getKitType().isHealthShown();
     }
 
     private static Field aField = null;
