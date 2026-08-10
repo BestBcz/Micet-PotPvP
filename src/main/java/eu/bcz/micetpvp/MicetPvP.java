@@ -239,6 +239,14 @@ public final class MicetPvP extends JavaPlugin {
 
         FrozenScoreboardHandler.setConfiguration(MicetPvPScoreboardConfiguration.create());
         FrozenNametagHandler.registerProvider(new MicetPvPNametagProvider());
+        if (Bukkit.getPluginManager().getPlugin("AquaCore") != null) {
+            try {
+                getServer().getPluginManager().registerEvents(
+                        new eu.bcz.micetpvp.nametag.AquaManagedTagNametagListener(), this);
+            } catch (LinkageError error) {
+                getLogger().warning("AquaCore tag event API is incompatible; immediate nametag refresh is disabled.");
+            }
+        }
 
         // menu api
         getServer().getPluginManager().registerEvents(new ButtonListeners(), this);

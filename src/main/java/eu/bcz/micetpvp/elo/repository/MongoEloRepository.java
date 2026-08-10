@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import eu.bcz.micetpvp.MicetPvP;
@@ -24,6 +23,7 @@ import com.google.common.collect.ImmutableMap;
 import com.mongodb.MongoException;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.Sorts;
+import org.bukkit.plugin.Plugin;
 
 import eu.bcz.micetpvp.elo.EloHandler;
 import eu.bcz.micetpvp.kittype.KitType;
@@ -40,6 +40,10 @@ public final class MongoEloRepository implements EloRepository {
      */
     private static volatile Map<String, Map<String, Integer>> cachedFormattedElo = Collections.emptyMap();
     private static MongoEloRepository instance;
+    private volatile boolean aquaCoreWarningShown;
+
+    private static final String MANAGED_TAG_SOURCE = "micet-global-elo";
+    private static final String MANAGED_TAG_NAME = "top";
 
     public MongoEloRepository() {
         instance = this;
@@ -132,34 +136,106 @@ public final class MongoEloRepository implements EloRepository {
     }
 
     private void refreshFormattedElo() {
-        Map<String, Map<String, Integer>> refreshedElo = new HashMap<>();
+        try {
+            Map<String, Map<String, Integer>> refreshedElo = new HashMap<>();
 
-        KitType.getAllTypes().stream().filter(type -> type.isSupportsRanked()).forEach(type -> {
-            Map<String, Integer> topElo = new LinkedHashMap<>();
-            mapTop10(type.getId(), topElo);
-            refreshedElo.put(type.getId(), Collections.unmodifiableMap(topElo));
-        });
+            for (KitType type : KitType.getAllTypes()) {
+                if (!type.isSupportsRanked()) {
+                    continue;
+                }
+                refreshedElo.put(type.getId(), toFormattedMap(loadTopEntries(type.getId())));
+            }
 
-        Map<String, Integer> topGlobal = new LinkedHashMap<>();
-        mapTop10("GLOBAL", topGlobal);
-        refreshedElo.put("GLOBAL", Collections.unmodifiableMap(topGlobal));
+            List<LeaderboardEntry> globalEntries = loadTopEntries("GLOBAL");
+            refreshedElo.put("GLOBAL", toFormattedMap(globalEntries));
 
-        cachedFormattedElo = Collections.unmodifiableMap(refreshedElo);
+            // Publish both consumers from the same successfully-built snapshot.
+            cachedFormattedElo = Collections.unmodifiableMap(refreshedElo);
+            publishGlobalTop3(globalEntries);
+        } catch (Exception exception) {
+            MicetPvP.getInstance().getLogger().warning(
+                    "Could not refresh ELO leaderboard; keeping the previous leaderboard and Top3 tag snapshot.");
+            exception.printStackTrace();
+        }
     }
 
     public void mapTop10(String kitTypeName, Map<String, Integer> toInsert) {
-        try {
-            MongoUtils.getCollection(MONGO_COLLECTION_NAME).find().sort(Sorts.descending(kitTypeName)).limit(10).forEach(new Consumer<Document>() {
-                @Override
-                public void accept(Document document) {
-                    Object eloNumber = document.get(kitTypeName);
-                    int elo = eloNumber != null && eloNumber instanceof Number ? ((Number) eloNumber).intValue() : EloHandler.DEFAULT_ELO;
-                    toInsert.put(PatchedPlayerUtils.getFormattedName(UUID.fromString((String) document.get("players", ArrayList.class).get(0))), elo);
-                }
-            });
+        toInsert.putAll(toFormattedMap(loadTopEntries(kitTypeName)));
+    }
 
-        } catch (Exception exception) {
-            exception.printStackTrace();
+    private List<LeaderboardEntry> loadTopEntries(String eloField) {
+        List<LeaderboardEntry> entries = new ArrayList<>();
+        for (Document document : MongoUtils.getCollection(MONGO_COLLECTION_NAME).find()
+                .sort(Sorts.orderBy(Sorts.descending(eloField), Sorts.ascending("_id"))).limit(10)) {
+            List players = document.get("players", ArrayList.class);
+            if (players == null || players.isEmpty()) {
+                continue;
+            }
+            UUID uuid = UUID.fromString(String.valueOf(players.get(0)));
+            Object eloNumber = document.get(eloField);
+            int elo = eloNumber instanceof Number ? ((Number) eloNumber).intValue() : EloHandler.DEFAULT_ELO;
+            String playerName = document.getString("lastUsername");
+            if (playerName == null || playerName.trim().isEmpty()) {
+                playerName = MicetPvP.getInstance().getUuidCache().name(uuid);
+            }
+            if (playerName == null || playerName.trim().isEmpty()) {
+                playerName = uuid.toString();
+            }
+            entries.add(new LeaderboardEntry(uuid, playerName,
+                    PatchedPlayerUtils.getFormattedName(uuid), elo));
+        }
+        return entries;
+    }
+
+    private Map<String, Integer> toFormattedMap(List<LeaderboardEntry> entries) {
+        Map<String, Integer> formatted = new LinkedHashMap<>();
+        for (LeaderboardEntry entry : entries) {
+            formatted.put(entry.formattedName, entry.elo);
+        }
+        return Collections.unmodifiableMap(formatted);
+    }
+
+    private void publishGlobalTop3(List<LeaderboardEntry> globalEntries) {
+        try {
+            Plugin aquaCore = Bukkit.getPluginManager().getPlugin("AquaCore");
+            if (aquaCore == null || !aquaCore.isEnabled()
+                    || !me.activated.core.plugin.AquaCoreAPI.isRegistered()) {
+                warnAquaCore("AquaCore is unavailable; Global Top3 tag synchronization is disabled.");
+                return;
+            }
+
+            Map<UUID, String> top3 = new LinkedHashMap<>();
+            for (int i = 0; i < Math.min(3, globalEntries.size()); i++) {
+                LeaderboardEntry entry = globalEntries.get(i);
+                top3.put(entry.uuid, entry.playerName);
+            }
+            me.activated.core.plugin.AquaCoreAPI.INSTANCE.publishManagedTagSnapshot(
+                    MANAGED_TAG_SOURCE, MANAGED_TAG_NAME, top3);
+            aquaCoreWarningShown = false;
+        } catch (LinkageError | RuntimeException exception) {
+            warnAquaCore("AquaCore managed-tag API is incompatible; Global Top3 tag synchronization is disabled: "
+                    + exception.getMessage());
+        }
+    }
+
+    private void warnAquaCore(String message) {
+        if (!aquaCoreWarningShown) {
+            MicetPvP.getInstance().getLogger().warning(message);
+            aquaCoreWarningShown = true;
+        }
+    }
+
+    private static final class LeaderboardEntry {
+        private final UUID uuid;
+        private final String playerName;
+        private final String formattedName;
+        private final int elo;
+
+        private LeaderboardEntry(UUID uuid, String playerName, String formattedName, int elo) {
+            this.uuid = uuid;
+            this.playerName = playerName;
+            this.formattedName = formattedName;
+            this.elo = elo;
         }
     }
 }
