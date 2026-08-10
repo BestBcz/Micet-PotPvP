@@ -61,6 +61,7 @@ party:
     click-tooltip: '&aClick to invite'
 
   join:
+    already-in-party: '&cYou are already in a party. You must leave your current party first.'
     target-not-in-party: '&c<player> is not in a party.'
     no-invite: '&cYou don''t have an invitation to this party.'
     password-required: 
@@ -114,6 +115,20 @@ match:
   no-longer-available: '&cThis match is no longer available for spectating.'
   status:
     not-playing: '&c<player> is not in a match.'
+  leave:
+    playing-error: '&cYou cannot do this while playing in a match.'
+    teleporting: '&bTeleporting you to spawn...'
+  map:
+    not-in-match: '&cYou are not in a match.'
+    format: '&ePlaying on copy &b<copy>&e of &b<schematic>&e.'
+  spectate:
+    self-error: '&cYou cannot spectate yourself.'
+    cooldown: '&cPlease wait before using this command again.'
+    target-not-in-match: '&c<player> is not in a match.'
+    bypass-message: '&eBypassing spectator toggle for <player>...'
+    no-spectators: '&c<player> does not allow spectators.'
+    not-all-allowed: '&cNot all players in that 1v1 have spectators enabled.'
+    already-spectating: '&cYou are already spectating this match.'
 
 # Duel Messages
 duel:
@@ -127,6 +142,36 @@ duel:
   click-to-accept: '&8(&7Click Here&8) &7or type &3/duel accept <sender>&7 to accept the invite'
   click-here-button: '&8(&7Click Here&8)'
   click-tooltip: '&7Click here to accept'
+  start-error: '&cThere was an error starting the match, please contact an admin.'
+  accept:
+    self-error: '&cYou cannot accept a duel from yourself!'
+    no-invite: '&cYou don''t have a duel invite from <player>.'
+    party-no-invite: '&cYour party doesn''t have a duel invite from <player>''s party.'
+
+# Help Messages
+help:
+  header:
+    - '&3&m---&8&m------------------------------------------&3&m---'
+  lobby:
+    - '&bCommon Commands:'
+    - ' &7▪ &b/duel <player> &7- Challenge a player to a duel'
+    - ' &7▪ &b/party invite <player> &7- Invite a player to a party'
+    - ''
+    - '&bOther Commands:'
+    - ' &7▪ &b/party help &7- Information on party commands'
+    - ' &7▪ &b/report <player> <reason> &7- Report a player for violating the rules'
+    - ' &7▪ &b/request <message> &7- Request assistance from a staff member'
+  match:
+    - '&bCommon Commands:'
+    - ' &7▪ &b/spectate <player> &7- Spectate a player in a match'
+    - ' &7▪ &b/report <player> <reason> &7- Report a player for violating the rules'
+    - ' &7▪ &b/request <message> &7- Request assistance from a staff member'
+  footer:
+    - ''
+    - '&bServer Information:'
+    - ' &7▪ &bMicet &7- &fREV2'
+    - ' &7▪ &bQQ群 &7- &f1076097032'
+    - '&3&m---&8&m------------------------------------------&3&m---'
 
 # Stats Messages
 stats:
@@ -160,6 +205,27 @@ admin:
   
   setspawn:
     success: '&eSpawn location set.'
+
+  elo-convert:
+    progress: '&eConverting: &d<current>&7/&d<total>'
+    error: '&cAn error occurred.'
+
+  pstatus:
+    header: '&c<player>:'
+    in-match: '&7In match: &f<value>'
+    in-match-nc: '&7In match (NC): &f<value>'
+    spectating: '&7Spectating match: &f<value>'
+    spectating-nc: '&7Spectating match (NC): &f<value>'
+    any-match: '&7In or spectating match: &f<value>'
+    any-match-nc: '&7In or spectating match (NC): &f<value>'
+    in-lobby: '&7In lobby: &f<value>'
+    in-queue: '&7In queue: &f<value>'
+    in-party: '&7In party: &f<value>'
+    in-tournament: '&7In tournament: &f<value>'
+    following: '&7Following: &f<value>'
+
+  silent-mode-enabled: '&bSilent mode has been enabled.'
+  silent-mode-disabled: '&cSilent mode has been disabled.'
 
   kittype:
     create:
@@ -221,6 +287,8 @@ admin:
 # General Messages
 general:
   ping-format: '&e<player>''s ping: &d<ping>ms'
+  fly-mode-enabled: '&eYou have &b&lENABLED&e your fly mode.'
+  inventory-updated: '&bUpdated your inventory.'
 
 # Follow Messages
 follow:
@@ -229,6 +297,18 @@ follow:
   no-spectators: '&c<player> does not allow spectators.'
   target-playing: '&c<player> is currently playing a game.'
   not-following: '&cYou are not following anyone.'
+
+# Event Messages
+event:
+  not-in-game: '&cYou are not in a game.'
+  force-end: '&bSuccessfully stopped the ongoing event.'
+
+# Setting Messages
+setting:
+  no-permission: '&cYou do not have permission to change this setting.'
+  toggle-duels:
+    enabled: '&bToggled duel requests on.'
+    disabled: '&cToggled duel requests off.'
 
 # ShowMeTheDoor Messages
 showmethedoor:
