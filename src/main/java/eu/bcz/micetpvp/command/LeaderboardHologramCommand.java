@@ -21,6 +21,7 @@ public final class LeaderboardHologramCommand {
         sender.sendMessage(ChatColor.AQUA + "Leaderboard hologram commands:");
         sender.sendMessage(ChatColor.GRAY + "/lbholo setglobal <id>" + ChatColor.WHITE + " - create/move Global Top 10 here");
         sender.sendMessage(ChatColor.GRAY + "/lbholo setkit <id> <kit>" + ChatColor.WHITE + " - create/move Kit Top 10 here");
+        sender.sendMessage(ChatColor.GRAY + "/lbholo setrotating <id>" + ChatColor.WHITE + " - create/move a shared rotating Kit Top 10 here");
         sender.sendMessage(ChatColor.GRAY + "/lbholo remove <id>" + ChatColor.WHITE + " - remove a board");
         sender.sendMessage(ChatColor.GRAY + "/lbholo list" + ChatColor.WHITE + " - list active boards");
         sender.sendMessage(ChatColor.GRAY + "/lbholo reload" + ChatColor.WHITE + " - reload boards from config");
@@ -53,6 +54,22 @@ public final class LeaderboardHologramCommand {
             handler.saveKitBoard(id, kitType, placementLocation(sender));
             sender.sendMessage(ChatColor.GREEN + "Created " + kitType.getDisplayName()
                     + " ELO hologram '" + id + "' near your location.");
+        } catch (IllegalArgumentException | IllegalStateException exception) {
+            sender.sendMessage(ChatColor.RED + exception.getMessage());
+        }
+    }
+
+    @Command(names = { "leaderboardhologram setrotating", "lbholo setrotating" }, permission = "op")
+    public static void setRotating(Player sender, @Param(name = "id") String id) {
+        LeaderboardHologramHandler handler = requireHandler(sender);
+        if (handler == null || !validateId(sender, id)) {
+            return;
+        }
+
+        try {
+            handler.saveRotatingBoard(id, placementLocation(sender));
+            sender.sendMessage(ChatColor.GREEN + "Created rotating ELO hologram '" + id
+                    + "' near your location.");
         } catch (IllegalArgumentException | IllegalStateException exception) {
             sender.sendMessage(ChatColor.RED + exception.getMessage());
         }

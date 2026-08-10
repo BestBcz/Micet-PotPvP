@@ -17,13 +17,16 @@ BotGuide:
   Enabled: true
 
 # Optional HolographicDisplays 2.x ELO boards. Create or move boards in-game
-# with /lbholo setglobal <id> and /lbholo setkit <id> <kit>.
+# with /lbholo setglobal <id>, /lbholo setkit <id> <kit>, or
+# /lbholo setrotating <id>. ROTATING boards restart from their StartKit.
 LeaderboardHolograms:
   Enabled: true
   RefreshTicks: 200
+  SwitchCooldownTicks: 10
   MaxEntries: 10
   EntryFormat: "{rank_color}#{rank} &f{name} &7- &a{elo} ELO"
   EmptyFormat: "&7#{rank} ---"
   Separator: "&8&m------------------------"
   Footer: "&7Refresh: &f{refresh_seconds}s"
+  SwitchHint: "&7Left-click: Previous &8| &7Right-click: Next"
   Boards: {}

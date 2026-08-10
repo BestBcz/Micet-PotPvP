@@ -1,5 +1,12 @@
 package eu.bcz.micetpvp.leaderboard;
 
+import com.comphenix.protocol.PacketType;
+import com.comphenix.protocol.ProtocolLibrary;
+import com.comphenix.protocol.events.ListenerPriority;
+import com.comphenix.protocol.events.PacketAdapter;
+import com.comphenix.protocol.events.PacketEvent;
+import com.comphenix.protocol.events.PacketListener;
+import com.comphenix.protocol.wrappers.EnumWrappers.EntityUseAction;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.kittype.KitType;
 import org.bukkit.Bukkit;
@@ -7,17 +14,27 @@ import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.HandlerList;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.regex.Pattern;
 
 /**
@@ -25,7 +42,7 @@ import java.util.regex.Pattern;
  * Practice jar must remain loadable when HolographicDisplays is not installed,
  * and the HolographicDisplays API jar must never be shaded into this plugin.
  */
-public final class LeaderboardHologramHandler {
+public final class LeaderboardHologramHandler implements Listener {
 
     private static final String ROOT = "LeaderboardHolograms";
     private static final String BOARDS_PATH = ROOT + ".Boards";
@@ -35,18 +52,26 @@ public final class LeaderboardHologramHandler {
     private static final String DEFAULT_EMPTY_FORMAT = "&7#{rank} ---";
     private static final String DEFAULT_SEPARATOR = "&8&m------------------------";
     private static final String DEFAULT_FOOTER = "&7Refresh: &f{refresh_seconds}s";
+    private static final String DEFAULT_ROTATING_TITLE = "&b&l{kit} &7- &fTop 10";
+    private static final String DEFAULT_SWITCH_HINT = "&7Left-click: Previous &8| &7Right-click: Next";
+    private static final long CLICK_ACTION_TTL_NANOS = 1_000_000_000L;
+    private static final long NANOS_PER_TICK = 50_000_000L;
 
     private final MicetPvP plugin;
     private final Map<String, ActiveBoard> activeBoards = new LinkedHashMap<>();
+    private final ConcurrentMap<UUID, PendingClick> pendingClicks = new ConcurrentHashMap<>();
 
     private HolographicDisplaysBridge bridge;
     private BukkitTask refreshTask;
+    private PacketListener interactionPacketListener;
     private int refreshTicks;
+    private int switchCooldownTicks;
     private int maxEntries;
     private String entryFormat;
     private String emptyFormat;
     private String separator;
     private String footer;
+    private String switchHint;
 
     public LeaderboardHologramHandler(MicetPvP plugin) {
         this.plugin = plugin;
@@ -74,29 +99,43 @@ public final class LeaderboardHologramHandler {
         plugin.getLogger().info("Hooked HolographicDisplays "
                 + holographicDisplays.getDescription().getVersion() + patchStatus + ".");
 
+        if (!bridge.isTouchSupported()) {
+            plugin.getLogger().warning("HolographicDisplays touch API is unavailable; rotating leaderboard holograms are disabled.");
+        }
+
         reloadFromConfig();
     }
 
     public void reloadFromConfig() {
         stopRefreshTask();
         deleteActiveBoards();
+        pendingClicks.clear();
 
         if (bridge == null || !plugin.getConfig().getBoolean(ROOT + ".Enabled", true)) {
+            unregisterInteractionListeners();
             return;
         }
 
         refreshTicks = Math.max(20, plugin.getConfig().getInt(ROOT + ".RefreshTicks", 200));
+        switchCooldownTicks = Math.max(0, plugin.getConfig().getInt(ROOT + ".SwitchCooldownTicks", 10));
         maxEntries = Math.max(1, Math.min(10, plugin.getConfig().getInt(ROOT + ".MaxEntries", 10)));
         entryFormat = plugin.getConfig().getString(ROOT + ".EntryFormat", DEFAULT_ENTRY_FORMAT);
         emptyFormat = plugin.getConfig().getString(ROOT + ".EmptyFormat", DEFAULT_EMPTY_FORMAT);
         separator = plugin.getConfig().getString(ROOT + ".Separator", DEFAULT_SEPARATOR);
         footer = plugin.getConfig().getString(ROOT + ".Footer", DEFAULT_FOOTER);
+        switchHint = plugin.getConfig().getString(ROOT + ".SwitchHint", DEFAULT_SWITCH_HINT);
 
         ConfigurationSection boardsSection = plugin.getConfig().getConfigurationSection(BOARDS_PATH);
         if (boardsSection != null) {
             for (String id : boardsSection.getKeys(false)) {
                 loadBoard(id, boardsSection.getConfigurationSection(id));
             }
+        }
+
+        if (hasActiveRotatingBoard()) {
+            registerInteractionListeners();
+        } else {
+            unregisterInteractionListeners();
         }
 
         if (!activeBoards.isEmpty()) {
@@ -108,6 +147,8 @@ public final class LeaderboardHologramHandler {
     public void shutdown() {
         stopRefreshTask();
         deleteActiveBoards();
+        unregisterInteractionListeners();
+        pendingClicks.clear();
         bridge = null;
     }
 
@@ -119,6 +160,10 @@ public final class LeaderboardHologramHandler {
         return refreshTask != null;
     }
 
+    public boolean isTouchAvailable() {
+        return bridge != null && bridge.isTouchSupported();
+    }
+
     public void saveGlobalBoard(String id, Location location) {
         saveBoard(id, BoardType.GLOBAL, null, location);
     }
@@ -128,6 +173,19 @@ public final class LeaderboardHologramHandler {
             throw new IllegalArgumentException("This kit does not support ranked ELO.");
         }
         saveBoard(id, BoardType.KIT, kitType, location);
+    }
+
+    public void saveRotatingBoard(String id, Location location) {
+        if (!isTouchAvailable()) {
+            throw new IllegalStateException("HolographicDisplays touch API is not available.");
+        }
+
+        List<KitType> rankedKits = getRankedKitTypes();
+        if (rankedKits.isEmpty()) {
+            throw new IllegalStateException("No kits currently support ranked ELO.");
+        }
+
+        saveBoard(id, BoardType.ROTATING, rankedKits.get(0), location);
     }
 
     public boolean removeBoard(String id) {
@@ -144,7 +202,14 @@ public final class LeaderboardHologramHandler {
     public Collection<String> getBoardDescriptions() {
         List<String> descriptions = new ArrayList<>();
         for (ActiveBoard board : activeBoards.values()) {
-            String source = board.type == BoardType.GLOBAL ? "GLOBAL" : board.kitType.getId();
+            String source;
+            if (board.type == BoardType.GLOBAL) {
+                source = "GLOBAL";
+            } else if (board.type == BoardType.ROTATING) {
+                source = "ROTATING (current: " + board.currentKitType.getId() + ")";
+            } else {
+                source = board.kitType.getId();
+            }
             Location location = board.location;
             descriptions.add(board.id + " -> " + source + " @ " + location.getWorld().getName()
                     + " (" + formatCoordinate(location.getX()) + ", "
@@ -174,12 +239,12 @@ public final class LeaderboardHologramHandler {
         plugin.getConfig().set(path, null);
         ConfigurationSection section = plugin.getConfig().createSection(path);
         section.set("Type", type.name());
-        if (kitType != null) {
+        if (type == BoardType.KIT) {
             section.set("Kit", kitType.getId());
+        } else if (type == BoardType.ROTATING) {
+            section.set("StartKit", kitType.getId());
         }
-        section.set("Title", type == BoardType.GLOBAL
-                ? "&b&lGlobal ELO &7- &fTop 10"
-                : "&b&l" + kitType.getDisplayName() + " &7- &fTop 10");
+        section.set("Title", defaultTitle(type, kitType));
         section.set("World", location.getWorld().getName());
         section.set("X", location.getX());
         section.set("Y", location.getY());
@@ -202,11 +267,32 @@ public final class LeaderboardHologramHandler {
         }
 
         KitType kitType = null;
+        KitType currentKitType = null;
         if (type == BoardType.KIT) {
             kitType = KitType.byId(section.getString("Kit", ""));
             if (kitType == null || !kitType.isSupportsRanked()) {
                 warnInvalidBoard(id, "unknown or non-ranked Kit");
                 return;
+            }
+        } else if (type == BoardType.ROTATING) {
+            if (!bridge.isTouchSupported()) {
+                warnInvalidBoard(id, "HolographicDisplays touch API is unavailable");
+                return;
+            }
+
+            List<KitType> rankedKits = getRankedKitTypes();
+            if (rankedKits.isEmpty()) {
+                warnInvalidBoard(id, "no Kits support ranked ELO");
+                return;
+            }
+
+            String startKitId = section.getString("StartKit", "");
+            currentKitType = findKitById(rankedKits, startKitId);
+            if (currentKitType == null) {
+                if (!startKitId.isEmpty()) {
+                    warnInvalidStartKit(id, startKitId, rankedKits.get(0));
+                }
+                currentKitType = rankedKits.get(0);
             }
         }
 
@@ -220,16 +306,22 @@ public final class LeaderboardHologramHandler {
                 section.getDouble("X"),
                 section.getDouble("Y"),
                 section.getDouble("Z"));
-        String title = section.getString("Title", type == BoardType.GLOBAL
-                ? "&b&lGlobal ELO &7- &fTop 10"
-                : "&b&l" + kitType.getDisplayName() + " &7- &fTop 10");
+        String title = section.getString("Title", defaultTitle(type,
+                type == BoardType.ROTATING ? currentKitType : kitType));
 
         Object hologram = null;
         try {
             hologram = bridge.createHologram(plugin, location);
-            ActiveBoard board = new ActiveBoard(id, type, kitType, location, title, hologram);
+            ActiveBoard board = new ActiveBoard(id, type, kitType, currentKitType, location, title, hologram);
+            if (type == BoardType.ROTATING) {
+                board.touchHandler = bridge.createTouchHandler(player -> handleBoardTouch(board, player));
+            }
             for (String line : buildLines(board)) {
-                board.textLines.add(bridge.appendTextLine(hologram, line));
+                Object textLine = bridge.appendTextLine(hologram, line);
+                if (board.touchHandler != null) {
+                    bridge.setTouchHandler(textLine, board.touchHandler);
+                }
+                board.textLines.add(textLine);
                 board.lastLines.add(line);
             }
             activeBoards.put(id, board);
@@ -247,32 +339,40 @@ public final class LeaderboardHologramHandler {
 
     private void refreshBoards() {
         for (ActiveBoard board : activeBoards.values()) {
-            List<String> newLines = buildLines(board);
-            for (int index = 0; index < newLines.size(); index++) {
-                String newLine = newLines.get(index);
-                if (newLine.equals(board.lastLines.get(index))) {
-                    continue;
-                }
+            refreshBoard(board);
+        }
+    }
 
-                try {
-                    bridge.setText(board.textLines.get(index), newLine);
-                    board.lastLines.set(index, newLine);
-                } catch (ReflectiveOperationException exception) {
-                    plugin.getLogger().warning("Could not update leaderboard hologram '" + board.id + "': "
-                            + rootMessage(exception));
-                    break;
-                }
+    private void refreshBoard(ActiveBoard board) {
+        List<String> newLines = buildLines(board);
+        for (int index = 0; index < newLines.size(); index++) {
+            String newLine = newLines.get(index);
+            if (newLine.equals(board.lastLines.get(index))) {
+                continue;
+            }
+
+            try {
+                bridge.setText(board.textLines.get(index), newLine);
+                board.lastLines.set(index, newLine);
+            } catch (ReflectiveOperationException exception) {
+                plugin.getLogger().warning("Could not update leaderboard hologram '" + board.id + "': "
+                        + rootMessage(exception));
+                break;
             }
         }
     }
 
     private List<String> buildLines(ActiveBoard board) {
-        List<String> lines = new ArrayList<>(maxEntries + 3);
-        lines.add(color(board.title));
+        List<String> lines = new ArrayList<>(maxEntries + (board.type == BoardType.ROTATING ? 4 : 3));
+        String renderedTitle = board.title;
+        if (board.type == BoardType.ROTATING) {
+            renderedTitle = renderedTitle.replace("{kit}", board.currentKitType.getDisplayName());
+        }
+        lines.add(color(renderedTitle));
         lines.add(color(separator));
 
-        Map<String, Integer> ranking = plugin.getEloHandler().topElo(
-                board.type == BoardType.GLOBAL ? null : board.kitType);
+        KitType rankingKit = board.type == BoardType.ROTATING ? board.currentKitType : board.kitType;
+        Map<String, Integer> ranking = plugin.getEloHandler().topElo(rankingKit);
         List<Map.Entry<String, Integer>> entries = new ArrayList<>(ranking.entrySet());
 
         for (int index = 0; index < maxEntries; index++) {
@@ -294,7 +394,134 @@ public final class LeaderboardHologramHandler {
         }
 
         lines.add(color(footer.replace("{refresh_seconds}", String.valueOf(Math.max(1, refreshTicks / 20)))));
+        if (board.type == BoardType.ROTATING) {
+            lines.add(color(switchHint));
+        }
         return lines;
+    }
+
+    private void registerInteractionListeners() {
+        if (interactionPacketListener != null) {
+            return;
+        }
+
+        interactionPacketListener = new PacketAdapter(plugin, ListenerPriority.LOWEST,
+                PacketType.Play.Client.USE_ENTITY) {
+            @Override
+            public void onPacketReceiving(PacketEvent event) {
+                EntityUseAction action = event.getPacket().getEntityUseActions().readSafely(0);
+                ClickDirection direction;
+                if (action == EntityUseAction.ATTACK) {
+                    direction = ClickDirection.PREVIOUS;
+                } else if (action == EntityUseAction.INTERACT || action == EntityUseAction.INTERACT_AT) {
+                    direction = ClickDirection.NEXT;
+                } else {
+                    return;
+                }
+
+                pendingClicks.put(event.getPlayer().getUniqueId(),
+                        new PendingClick(direction, System.nanoTime()));
+            }
+        };
+
+        ProtocolLibrary.getProtocolManager().addPacketListener(interactionPacketListener);
+        Bukkit.getPluginManager().registerEvents(this, plugin);
+    }
+
+    private boolean hasActiveRotatingBoard() {
+        for (ActiveBoard board : activeBoards.values()) {
+            if (board.type == BoardType.ROTATING) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void unregisterInteractionListeners() {
+        if (interactionPacketListener != null) {
+            ProtocolLibrary.getProtocolManager().removePacketListener(interactionPacketListener);
+            interactionPacketListener = null;
+        }
+        HandlerList.unregisterAll(this);
+    }
+
+    @EventHandler
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        pendingClicks.remove(event.getPlayer().getUniqueId());
+    }
+
+    private void handleBoardTouch(ActiveBoard board, Player player) {
+        PendingClick pendingClick = pendingClicks.remove(player.getUniqueId());
+        if (pendingClick == null || System.nanoTime() - pendingClick.createdAtNanos > CLICK_ACTION_TTL_NANOS) {
+            return;
+        }
+
+        Runnable switchTask = () -> switchBoard(board, pendingClick.direction);
+        if (Bukkit.isPrimaryThread()) {
+            switchTask.run();
+        } else {
+            Bukkit.getScheduler().runTask(plugin, switchTask);
+        }
+    }
+
+    private void switchBoard(ActiveBoard board, ClickDirection direction) {
+        if (board.type != BoardType.ROTATING || activeBoards.get(board.id) != board) {
+            return;
+        }
+
+        long now = System.nanoTime();
+        long cooldownNanos = switchCooldownTicks * NANOS_PER_TICK;
+        if (cooldownNanos > 0 && now - board.lastSwitchNanos < cooldownNanos) {
+            return;
+        }
+
+        List<KitType> rankedKits = getRankedKitTypes();
+        if (rankedKits.size() < 2) {
+            return;
+        }
+
+        int currentIndex = indexOfKit(rankedKits, board.currentKitType);
+        if (currentIndex < 0) {
+            currentIndex = 0;
+        }
+
+        int offset = direction == ClickDirection.PREVIOUS ? -1 : 1;
+        int nextIndex = Math.floorMod(currentIndex + offset, rankedKits.size());
+        board.currentKitType = rankedKits.get(nextIndex);
+        board.lastSwitchNanos = now;
+        refreshBoard(board);
+    }
+
+    private static List<KitType> getRankedKitTypes() {
+        List<KitType> rankedKits = new ArrayList<>();
+        for (KitType kitType : KitType.getAllTypes()) {
+            if (kitType.isSupportsRanked()) {
+                rankedKits.add(kitType);
+            }
+        }
+        rankedKits.sort(Comparator.comparingInt(KitType::getSort));
+        return rankedKits;
+    }
+
+    private static KitType findKitById(List<KitType> kitTypes, String id) {
+        if (id == null) {
+            return null;
+        }
+        for (KitType kitType : kitTypes) {
+            if (kitType.getId().equalsIgnoreCase(id)) {
+                return kitType;
+            }
+        }
+        return null;
+    }
+
+    private static int indexOfKit(List<KitType> kitTypes, KitType target) {
+        for (int index = 0; index < kitTypes.size(); index++) {
+            if (kitTypes.get(index).getId().equalsIgnoreCase(target.getId())) {
+                return index;
+            }
+        }
+        return -1;
     }
 
     private void stopRefreshTask() {
@@ -322,6 +549,21 @@ public final class LeaderboardHologramHandler {
         plugin.getLogger().warning("Skipping leaderboard hologram '" + id + "': " + reason + ".");
     }
 
+    private void warnInvalidStartKit(String id, String startKitId, KitType fallback) {
+        plugin.getLogger().warning("Leaderboard hologram '" + id + "' has invalid StartKit '"
+                + startKitId + "'; using '" + fallback.getId() + "'.");
+    }
+
+    private static String defaultTitle(BoardType type, KitType kitType) {
+        if (type == BoardType.GLOBAL) {
+            return "&b&lGlobal ELO &7- &fTop 10";
+        }
+        if (type == BoardType.ROTATING) {
+            return DEFAULT_ROTATING_TITLE;
+        }
+        return "&b&l" + kitType.getDisplayName() + " &7- &fTop 10";
+    }
+
     private static String color(String text) {
         return ChatColor.translateAlternateColorCodes('&', text == null ? "" : text);
     }
@@ -347,28 +589,53 @@ public final class LeaderboardHologramHandler {
 
     private enum BoardType {
         GLOBAL,
-        KIT
+        KIT,
+        ROTATING
+    }
+
+    private enum ClickDirection {
+        PREVIOUS,
+        NEXT
+    }
+
+    private static final class PendingClick {
+        private final ClickDirection direction;
+        private final long createdAtNanos;
+
+        private PendingClick(ClickDirection direction, long createdAtNanos) {
+            this.direction = direction;
+            this.createdAtNanos = createdAtNanos;
+        }
     }
 
     private static final class ActiveBoard {
         private final String id;
         private final BoardType type;
         private final KitType kitType;
+        private KitType currentKitType;
         private final Location location;
         private final String title;
         private final Object hologram;
         private final List<Object> textLines = new ArrayList<>();
         private final List<String> lastLines = new ArrayList<>();
+        private Object touchHandler;
+        private long lastSwitchNanos;
 
-        private ActiveBoard(String id, BoardType type, KitType kitType, Location location,
+        private ActiveBoard(String id, BoardType type, KitType kitType, KitType currentKitType, Location location,
                             String title, Object hologram) {
             this.id = id;
             this.type = type;
             this.kitType = kitType;
+            this.currentKitType = currentKitType;
             this.location = location;
             this.title = title;
             this.hologram = hologram;
         }
+    }
+
+    @FunctionalInterface
+    private interface TouchCallback {
+        void onTouch(Player player);
     }
 
     private static final class HolographicDisplaysBridge {
@@ -376,6 +643,8 @@ public final class LeaderboardHologramHandler {
         private final Method appendTextLine;
         private final Method setText;
         private final Method deleteHologram;
+        private final Class<?> touchHandlerClass;
+        private final Method setTouchHandler;
 
         private HolographicDisplaysBridge(Plugin holographicDisplays) throws ReflectiveOperationException {
             ClassLoader classLoader = holographicDisplays.getClass().getClassLoader();
@@ -390,6 +659,21 @@ public final class LeaderboardHologramHandler {
             appendTextLine = hologramClass.getMethod("appendTextLine", String.class);
             setText = textLineClass.getMethod("setText", String.class);
             deleteHologram = hologramClass.getMethod("delete");
+
+            Class<?> resolvedTouchHandler = null;
+            Method resolvedSetTouchHandler = null;
+            try {
+                resolvedTouchHandler = Class.forName(
+                        "com.gmail.filoghost.holographicdisplays.api.handler.TouchHandler", true, classLoader);
+                resolvedSetTouchHandler = textLineClass.getMethod("setTouchHandler", resolvedTouchHandler);
+            } catch (ClassNotFoundException | NoSuchMethodException ignored) {
+            }
+            touchHandlerClass = resolvedTouchHandler;
+            setTouchHandler = resolvedSetTouchHandler;
+        }
+
+        private boolean isTouchSupported() {
+            return touchHandlerClass != null && setTouchHandler != null;
         }
 
         private Object createHologram(Plugin owner, Location location) throws ReflectiveOperationException {
@@ -402,6 +686,34 @@ public final class LeaderboardHologramHandler {
 
         private void setText(Object textLine, String text) throws ReflectiveOperationException {
             setText.invoke(textLine, text);
+        }
+
+        private Object createTouchHandler(TouchCallback callback) {
+            if (!isTouchSupported()) {
+                throw new IllegalStateException("HolographicDisplays touch API is unavailable.");
+            }
+            return Proxy.newProxyInstance(touchHandlerClass.getClassLoader(),
+                    new Class<?>[] { touchHandlerClass }, (proxy, method, args) -> {
+                        if ("onTouch".equals(method.getName()) && args != null && args.length == 1
+                                && args[0] instanceof Player) {
+                            callback.onTouch((Player) args[0]);
+                            return null;
+                        }
+                        if ("toString".equals(method.getName())) {
+                            return "MicetPvPLeaderboardTouchHandler";
+                        }
+                        if ("hashCode".equals(method.getName())) {
+                            return System.identityHashCode(proxy);
+                        }
+                        if ("equals".equals(method.getName())) {
+                            return proxy == args[0];
+                        }
+                        return null;
+                    });
+        }
+
+        private void setTouchHandler(Object textLine, Object touchHandler) throws ReflectiveOperationException {
+            setTouchHandler.invoke(textLine, touchHandler);
         }
 
         private void deleteHologram(Object hologram) throws ReflectiveOperationException {
