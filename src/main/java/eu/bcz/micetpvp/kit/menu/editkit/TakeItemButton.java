@@ -3,6 +3,7 @@ package eu.bcz.micetpvp.kit.menu.editkit;
 import com.google.common.base.Preconditions;
 
 import eu.bcz.micetpvp.MicetPvP;
+import eu.bcz.micetpvp.util.ItemUtils;
 import eu.revils.revilspvp.kt.menu.Button;
 
 import org.bukkit.Bukkit;
@@ -45,7 +46,9 @@ final class TakeItemButton extends Button {
 
     @Override
     public boolean shouldCancel(Player player, int slot, ClickType clickType) {
-        return false;
+        // Defense in depth for legacy KitTypes that still contain a menu
+        // placeholder in their editorItems array.
+        return ItemUtils.isMenuPlaceholder(item);
     }
 
 }

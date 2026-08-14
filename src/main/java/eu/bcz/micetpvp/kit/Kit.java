@@ -24,7 +24,7 @@ public final class Kit {
     @Getter @Setter private String name;
     @Getter @Setter private int slot; // starts at 1, not 0
     @Getter @Setter private KitType type;
-    @Getter @Setter private ItemStack[] inventoryContents;
+    @Getter private ItemStack[] inventoryContents;
 
     public static Kit ofDefaultKitCustomName(KitType kitType, String name) {
         return ofDefaultKit(kitType, name, 0);
@@ -43,6 +43,10 @@ public final class Kit {
         kit.setInventoryContents(ItemUtils.cloneItems(kitType.getDefaultInventory()));
 
         return kit;
+    }
+
+    public void setInventoryContents(ItemStack[] inventoryContents) {
+        this.inventoryContents = ItemUtils.removeMenuPlaceholders(inventoryContents);
     }
 
     public void apply(Player player) {

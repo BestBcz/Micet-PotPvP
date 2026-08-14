@@ -123,7 +123,19 @@ public final class KitHandler {
             Type listKit = new TypeToken<List<Kit>>() {
             }.getType();
 
-            kitData.put(playerUuid, MicetPvP.getGson().fromJson(JSON.serialize(kits), listKit));
+            List<Kit> loadedKits = MicetPvP.getGson().fromJson(JSON.serialize(kits), listKit);
+
+            // Older data may contain the menu API's black glass filler because
+            // it used to be saved as a selectable editor item. Remove it from
+            // every loaded kit so it cannot be carried into matches or saved
+            // back into the database on the next edit.
+            for (Kit kit : loadedKits) {
+                if (kit != null) {
+                    kit.setInventoryContents(kit.getInventoryContents());
+                }
+            }
+
+            kitData.put(playerUuid, loadedKits);
         }
     }
 

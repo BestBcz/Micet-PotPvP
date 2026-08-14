@@ -2,6 +2,7 @@ package eu.bcz.micetpvp.util;
 
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.potion.Potion;
 import org.bukkit.potion.PotionType;
 
@@ -88,6 +89,43 @@ public final class ItemUtils {
         }
 
         return clone;
+    }
+
+    /**
+     * Identifies the black glass item used by the menu API to fill empty slots.
+     *
+     * The material and data value alone are not enough because black stained
+     * glass can be a legitimate gameplay item. Menu placeholders also have the
+     * single-space display name and no lore, which gives us an exact signature
+     * for both current placeholders and ones already persisted to MongoDB.
+     */
+    public static boolean isMenuPlaceholder(ItemStack item) {
+        if (item == null || item.getType() != Material.STAINED_GLASS_PANE || item.getDurability() != 15) {
+            return false;
+        }
+
+        ItemMeta meta = item.getItemMeta();
+
+        return meta != null
+                && meta.hasDisplayName()
+                && " ".equals(meta.getDisplayName())
+                && (!meta.hasLore() || meta.getLore() == null || meta.getLore().isEmpty());
+    }
+
+    /**
+     * Clones an item array while turning leaked menu placeholders back into
+     * empty slots.
+     */
+    public static ItemStack[] removeMenuPlaceholders(ItemStack[] items) {
+        ItemStack[] sanitized = cloneItems(items);
+
+        for (int i = 0; i < sanitized.length; i++) {
+            if (isMenuPlaceholder(sanitized[i])) {
+                sanitized[i] = null;
+            }
+        }
+
+        return sanitized;
     }
 
 }

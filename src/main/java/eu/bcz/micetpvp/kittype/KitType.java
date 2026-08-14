@@ -198,6 +198,9 @@ public final class KitType {
     }
 
     public void saveAsync() {
+        // Never persist the menu API's decorative filler as an editor item.
+        editorItems = ItemUtils.removeMenuPlaceholders(editorItems);
+
         Bukkit.getScheduler().runTaskAsynchronously(MicetPvP.getInstance(), () -> {
             MongoCollection<Document> collection = MongoUtils.getCollection(MONGO_COLLECTION_NAME);
             Document kitTypeDoc = Document.parse(MicetPvP.plainGson.toJson(this));
@@ -231,11 +234,11 @@ public final class KitType {
     }
 
     public ItemStack[] getEditorItems() {
-        return ItemUtils.cloneItems(editorItems);
+        return ItemUtils.removeMenuPlaceholders(editorItems);
     }
 
     public void setEditorItems(ItemStack[] editorItems) {
-        this.editorItems = ItemUtils.cloneItems(editorItems);
+        this.editorItems = ItemUtils.removeMenuPlaceholders(editorItems);
     }
 
     public void setDefaultArmor(ItemStack[] defaultArmor) {
