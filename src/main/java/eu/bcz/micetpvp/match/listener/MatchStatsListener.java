@@ -11,17 +11,22 @@ import eu.bcz.micetpvp.match.MatchTeam;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.match.Match;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.entity.ThrownPotion;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageModifier;
 import org.bukkit.event.entity.PotionSplashEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.projectiles.ProjectileSource;
 
 public class MatchStatsListener implements Listener {
@@ -34,31 +39,30 @@ public class MatchStatsListener implements Listener {
         this.healthDisplayListener = healthDisplayListener;
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onBlockHitLimit(EntityDamageByEntityEvent event) {
-        if (!(event.getEntity() instanceof Player) || !(event.getDamager() instanceof Player)) {
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onBlockAttempt(PlayerInteractEvent event) {
+        Action action = event.getAction();
+        if (action != Action.RIGHT_CLICK_AIR && action != Action.RIGHT_CLICK_BLOCK) {
             return;
         }
 
-        Player damager = (Player) event.getDamager();
-        Player damaged = (Player) event.getEntity();
-
-        if (!damaged.isBlocking() || !hasBlockingDamageReduction(event)) {
+        Material material = event.getMaterial();
+        if (material == null || !material.name().endsWith("_SWORD")) {
             return;
         }
 
-        Match match = MicetPvP.getInstance().getMatchHandler().getMatchPlaying(damager);
-        if (match == null) {
+        Player player = event.getPlayer();
+        Match match = MicetPvP.getInstance().getMatchHandler().getMatchPlaying(player);
+        if (match == null || match.getState() != MatchState.IN_PROGRESS
+                || match.hasBlockHitReductionAvailable(player.getUniqueId())) {
             return;
         }
 
-        MatchTeam victimTeam = match.getTeam(damaged.getUniqueId());
-        MatchTeam damagerTeam = match.getTeam(damager.getUniqueId());
-
-        if (victimTeam != null && victimTeam != damagerTeam
-                && !match.hasBlockHitReductionAvailable(damaged.getUniqueId())) {
-            event.setDamage(DamageModifier.BLOCKING, 0.0D);
-        }
+        // Prevent the blocking state before the next damage event is created.
+        // Removing only DamageModifier.BLOCKING afterwards leaves armor and
+        // enchantment modifiers calculated from the already-halved damage.
+        event.setUseItemInHand(Event.Result.DENY);
+        stopBlocking(player);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -103,6 +107,10 @@ public class MatchStatsListener implements Listener {
 
         if (damaged.isBlocking() && hasBlockingDamageReduction(event)) {
             damagerMatch.recordBlockedHit(damaged.getUniqueId());
+
+            if (!damagerMatch.hasBlockHitReductionAvailable(damaged.getUniqueId())) {
+                stopBlocking(damaged);
+            }
         }
 
         if (isBoxing) {
@@ -231,6 +239,10 @@ public class MatchStatsListener implements Listener {
         } catch (IllegalArgumentException ignored) {
             return false;
         }
+    }
+
+    private void stopBlocking(Player player) {
+        ((CraftPlayer) player).getHandle().bB();
     }
 
     private boolean isHealthPotion(ThrownPotion potion) {
