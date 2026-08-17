@@ -4,6 +4,7 @@ import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.Micet.botduel.BotDifficulty;
 import eu.bcz.micetpvp.Micet.botduel.BotDuelHandler;
 import eu.bcz.micetpvp.Micet.botduel.SelectBotDifficultyMenu;
+import eu.bcz.micetpvp.Micet.botduel.SelectBotLatencyMenu;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.kittype.menu.select.SelectKitTypeMenu;
 import eu.revils.revilspvp.kt.command.Command;
@@ -38,12 +39,15 @@ public final class BotDuelCommand {
             sender.closeInventory();
             new SelectBotDifficultyMenu(kitType, difficulty -> {
                 sender.closeInventory();
-                requestBotDuel(sender, kitType, difficulty);
+                new SelectBotLatencyMenu(kitType, difficulty, latencyMillis -> {
+                    sender.closeInventory();
+                    requestBotDuel(sender, kitType, difficulty, latencyMillis);
+                }).openMenu(sender);
             }).openMenu(sender);
         }, false, "Select a kit for Bot Duel...", KitType::isBotDuelEnabled).openMenu(sender);
     }
 
-    private static void requestBotDuel(Player sender, KitType kitType, BotDifficulty difficulty) {
-        BotDuelHandler.getInstance().requestBotDuel(sender, kitType, difficulty);
+    private static void requestBotDuel(Player sender, KitType kitType, BotDifficulty difficulty, int latencyMillis) {
+        BotDuelHandler.getInstance().requestBotDuel(sender, kitType, difficulty, latencyMillis);
     }
 }

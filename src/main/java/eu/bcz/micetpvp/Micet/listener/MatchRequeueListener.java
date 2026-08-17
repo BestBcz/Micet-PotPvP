@@ -75,8 +75,8 @@ public class MatchRequeueListener extends ItemListener {
         requeueDataMap.put(uuid, new RequeueData(kitType, ranked, REQUEUE_TIMEOUT_SECONDS));
     }
 
-    public static void pushBotDuelData(UUID uuid, KitType kitType, BotDifficulty difficulty) {
-        requeueDataMap.put(uuid, new RequeueData(kitType, difficulty, REQUEUE_TIMEOUT_SECONDS));
+    public static void pushBotDuelData(UUID uuid, KitType kitType, BotDifficulty difficulty, int botLatencyMillis) {
+        requeueDataMap.put(uuid, new RequeueData(kitType, difficulty, botLatencyMillis, REQUEUE_TIMEOUT_SECONDS));
     }
     
     public static void removeData(UUID uuid) {
@@ -88,20 +88,23 @@ public class MatchRequeueListener extends ItemListener {
         private final KitType kitType;
         private final boolean ranked;
         private final BotDifficulty botDifficulty;
+        private final int botLatencyMillis;
         private final Instant expiresAt;
         
         public RequeueData(KitType kitType, boolean ranked, int durationSeconds) {
-            this(kitType, ranked, null, durationSeconds);
+            this(kitType, ranked, null, 0, durationSeconds);
         }
 
-        public RequeueData(KitType kitType, BotDifficulty botDifficulty, int durationSeconds) {
-            this(kitType, false, botDifficulty, durationSeconds);
+        public RequeueData(KitType kitType, BotDifficulty botDifficulty, int botLatencyMillis, int durationSeconds) {
+            this(kitType, false, botDifficulty, botLatencyMillis, durationSeconds);
         }
 
-        private RequeueData(KitType kitType, boolean ranked, BotDifficulty botDifficulty, int durationSeconds) {
+        private RequeueData(KitType kitType, boolean ranked, BotDifficulty botDifficulty, int botLatencyMillis,
+                int durationSeconds) {
             this.kitType = kitType;
             this.ranked = ranked;
             this.botDifficulty = botDifficulty;
+            this.botLatencyMillis = botLatencyMillis;
             this.expiresAt = Instant.now().plusSeconds(durationSeconds);
         }
 
@@ -211,6 +214,11 @@ public class MatchRequeueListener extends ItemListener {
         QueueItems.clearPostMatchRequeueItems(player);
         PostMatchItems.clearReturnToLobbyItem(player);
         player.updateInventory();
-        BotDuelHandler.getInstance().requestBotDuel(player, data.getKitType(), data.getBotDifficulty());
+        BotDuelHandler.getInstance().requestBotDuel(
+                player,
+                data.getKitType(),
+                data.getBotDifficulty(),
+                data.getBotLatencyMillis()
+        );
     }
 }

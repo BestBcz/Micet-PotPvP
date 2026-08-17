@@ -166,7 +166,8 @@ public class BotDuelListener implements Listener, PluginMessageListener {
         MatchRequeueListener.pushBotDuelData(
                 activeDuel.getPlayerUuid(),
                 kitType,
-                activeDuel.getDifficulty()
+                activeDuel.getDifficulty(),
+                activeDuel.getLatencyMillis()
         );
     }
 

@@ -45,11 +45,13 @@ public class BotDuelHandler {
         return instance;
     }
 
-    public PendingBotDuel registerPendingDuel(UUID playerUuid, String kitTypeId, BotDifficulty difficulty) {
+    public PendingBotDuel registerPendingDuel(UUID playerUuid, String kitTypeId, BotDifficulty difficulty,
+            int latencyMillis) {
         PendingBotDuel pendingDuel = new PendingBotDuel(
                 playerUuid,
                 kitTypeId,
                 difficulty,
+                latencyMillis,
                 generateRequestToken()
         );
         pendingBotDuels.put(playerUuid, pendingDuel);
@@ -69,6 +71,11 @@ public class BotDuelHandler {
     }
 
     public PendingBotDuel requestBotDuel(Player player, KitType kitType, BotDifficulty difficulty) {
+        return requestBotDuel(player, kitType, difficulty, 0);
+    }
+
+    public PendingBotDuel requestBotDuel(Player player, KitType kitType, BotDifficulty difficulty,
+            int latencyMillis) {
         if (player == null || !player.isOnline()) {
             return null;
         }
@@ -83,6 +90,11 @@ public class BotDuelHandler {
             return null;
         }
 
+        if (latencyMillis < 0) {
+            player.sendMessage(ChatColor.RED + "Bot latency cannot be negative.");
+            return null;
+        }
+
         if (hasPendingDuel(player.getUniqueId())) {
             player.sendMessage(ChatColor.RED + "You already have a pending bot duel request. Please wait...");
             return null;
@@ -91,7 +103,8 @@ public class BotDuelHandler {
         PendingBotDuel pendingDuel = registerPendingDuel(
                 player.getUniqueId(),
                 kitType.getId(),
-                difficulty
+                difficulty,
+                latencyMillis
         );
 
         try {
@@ -102,12 +115,16 @@ public class BotDuelHandler {
             out.writeUTF(kitType.getId());
             out.writeUTF(difficulty.getId());
             out.writeUTF(pendingDuel.getRequestToken());
+            out.writeInt(latencyMillis);
 
             player.sendPluginMessage(MicetPvP.getInstance(), "MineralBot", out.toByteArray());
             player.sendMessage(ChatColor.AQUA + "Requesting bot duel... ("
                     + ChatColor.stripColor(kitType.getDisplayName())
                     + ", "
                     + difficulty.getFormattedName()
+                    + ", "
+                    + latencyMillis
+                    + "ms"
                     + ChatColor.AQUA
                     + ")");
             player.sendMessage(ChatColor.GRAY + "A "
