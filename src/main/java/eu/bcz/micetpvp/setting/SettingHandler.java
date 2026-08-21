@@ -28,7 +28,19 @@ public final class SettingHandler {
     public SettingHandler() {
         Bukkit.getPluginManager().registerEvents(new SettingLoadListener(), MicetPvP.getInstance());
 
-        settingRepository = new MongoSettingRepository();
+        MongoSettingRepository mongoSettingRepository = new MongoSettingRepository();
+        settingRepository = mongoSettingRepository;
+
+        try {
+            long migratedPlayers = mongoSettingRepository.migrateTournamentMessagesDefaultOff();
+            if (migratedPlayers >= 0L) {
+                MicetPvP.getInstance().getLogger().info("Disabled tournament messages for "
+                        + migratedPlayers + " existing player setting records.");
+            }
+        } catch (IOException ex) {
+            MicetPvP.getInstance().getLogger().severe("Failed to disable tournament messages for existing players.");
+            ex.printStackTrace();
+        }
     }
 
     /**

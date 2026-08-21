@@ -10,8 +10,10 @@ import eu.bcz.micetpvp.match.MatchTeam;
 
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.match.Match;
+import eu.bcz.micetpvp.setting.Setting;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.Sound;
 import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -107,6 +109,10 @@ public class MatchStatsListener implements Listener {
 
         if (damaged.isBlocking() && hasBlockingDamageReduction(event)) {
             damagerMatch.recordBlockedHit(damaged.getUniqueId());
+
+            if (MicetPvP.getInstance().getSettingHandler().getSetting(damaged, Setting.BLOCK_HIT_SOUND)) {
+                damaged.playSound(damaged.getLocation(), Sound.ANVIL_LAND, 1.0F, 1.0F);
+            }
 
             if (!damagerMatch.hasBlockHitReductionAvailable(damaged.getUniqueId())) {
                 stopBlocking(damaged);

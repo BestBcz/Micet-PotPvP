@@ -9,6 +9,7 @@ import eu.bcz.micetpvp.util.MongoUtils;
 import org.bson.Document;
 
 import java.io.IOException;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -16,6 +17,46 @@ import java.util.UUID;
 public final class MongoSettingRepository implements SettingRepository {
 
     private static final String MONGO_COLLECTION_NAME = "playerSettings";
+    private static final String MIGRATION_COLLECTION_NAME = "micetPvPMigrations";
+    private static final String TOURNAMENT_MESSAGES_DEFAULT_OFF_MIGRATION =
+            "tournament-messages-default-off-v1";
+
+    /**
+     * Disables both tournament message settings for records created before their
+     * defaults changed to false. The migration marker prevents later restarts from
+     * overwriting choices players make after this migration has run.
+     *
+     * @return number of existing player setting records covered, or -1 if this
+     *         migration was already completed
+     */
+    public long migrateTournamentMessagesDefaultOff() throws IOException {
+        MongoCollection<Document> migrationsCollection = MongoUtils.getCollection(MIGRATION_COLLECTION_NAME);
+
+        try {
+            Document migrationQuery = new Document("_id", TOURNAMENT_MESSAGES_DEFAULT_OFF_MIGRATION);
+            Document existingMigration = migrationsCollection.find(migrationQuery).first();
+
+            if (existingMigration != null && Boolean.TRUE.equals(existingMigration.getBoolean("completed"))) {
+                return -1L;
+            }
+
+            Document tournamentSettings = new Document(
+                    "settings." + Setting.SEE_TOURNAMENT_JOIN_MESSAGE.name(), false)
+                    .append("settings." + Setting.SEE_TOURNAMENT_ELIMINATION_MESSAGES.name(), false);
+
+            long matchedCount = MongoUtils.getCollection(MONGO_COLLECTION_NAME)
+                    .updateMany(new Document(), new Document("$set", tournamentSettings))
+                    .getMatchedCount();
+
+            Document completedMigration = new Document("$set", new Document("completed", true)
+                    .append("completedAt", new Date()));
+            migrationsCollection.updateOne(migrationQuery, completedMigration, MongoUtils.UPSERT_OPTIONS);
+
+            return matchedCount;
+        } catch (MongoException ex) {
+            throw new IOException(ex);
+        }
+    }
 
     @Override
     public Map<Setting, Boolean> loadSettings(UUID playerUuid) throws IOException {

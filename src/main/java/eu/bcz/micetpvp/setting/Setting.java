@@ -105,6 +105,18 @@ public enum Setting {
             false,
             null // no permission required
     ),
+    BLOCK_HIT_SOUND(
+            ChatColor.WHITE + "★ " + ChatColor.AQUA.toString() + ChatColor.BOLD + "Block Hit Sound" + ChatColor.WHITE + " ★",
+            ImmutableList.of(
+                    ChatColor.GRAY + " If enabled, an anvil sound will play",
+                    ChatColor.GRAY + " when you successfully block a hit."
+            ),
+            Material.ANVIL,
+            ChatColor.GREEN + "Play block hit sound",
+            ChatColor.RED + "Don't play block hit sound",
+            false,
+            null // no permission required
+    ),
     SEE_TOURNAMENT_JOIN_MESSAGE(
             ChatColor.WHITE + "★ " + ChatColor.AQUA.toString() + ChatColor.BOLD + "Tournament Join Messages" + ChatColor.WHITE + " ★",
             ImmutableList.of(
@@ -116,7 +128,7 @@ public enum Setting {
             Material.IRON_DOOR,
             ChatColor.GREEN + "Tournament join messages are shown",
             ChatColor.RED + "Tournament join messages are hidden",
-            true,
+            false,
             null // no permission required
     ),
     SEE_TOURNAMENT_ELIMINATION_MESSAGES(
