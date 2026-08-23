@@ -96,6 +96,18 @@ public final class QueueItems {
         applyPostMatchSoloQueueItems(player, ranked, leaveQueueSlot, false);
     }
 
+    /**
+     * Checks whether an item is one of the action buttons used while a player is
+     * waiting for a finished match to terminate.
+     */
+    public static boolean isPostMatchActionItem(ItemStack stack) {
+        return stack != null && (stack.isSimilar(REQUEUE_ITEM)
+                || stack.isSimilar(LEAVE_SOLO_UNRANKED_QUEUE_ITEM)
+                || stack.isSimilar(LEAVE_SOLO_RANKED_QUEUE_ITEM)
+                || stack.isSimilar(PostMatchItems.RETURN_TO_LOBBY_ITEM)
+                || isRematchItem(stack));
+    }
+
     private static void applyPostMatchSoloQueueItems(Player player, boolean ranked, int leaveQueueSlot, boolean includeRematchItems) {
         PlayerInventory inventory = player.getInventory();
         boolean keepReturnToLobbyItem = PostMatchItems.hasReturnToLobbyItem(player);

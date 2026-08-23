@@ -9,6 +9,7 @@ import eu.bcz.micetpvp.match.MatchHandler;
 import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.match.MatchTeam;
 import eu.bcz.micetpvp.nametag.MicetPvPNametagProvider;
+import eu.bcz.micetpvp.queue.QueueItems;
 import eu.bcz.micetpvp.util.KillEffectBridge;
 import eu.revils.revilspvp.kt.util.PlayerUtils;
 import org.bukkit.Bukkit;
@@ -419,11 +420,20 @@ public final class MatchGeneralListener implements Listener {
         MatchHandler matchHandler = MicetPvP.getInstance().getMatchHandler();
         Player player = event.getPlayer();
 
-        if (!matchHandler.isPlayingMatch(player)) {
+        Match match = matchHandler.getMatchPlaying(player);
+
+        if (match == null) {
             return;
         }
 
         ItemStack itemStack = event.getItemDrop().getItemStack();
+
+        if ((match.getState() == MatchState.ENDING || match.getState() == MatchState.TERMINATED)
+                && QueueItems.isPostMatchActionItem(itemStack)) {
+            event.setCancelled(true);
+            return;
+        }
+
         Material itemType = itemStack.getType();
         String itemTypeName = itemType.name().toLowerCase();
         int heldSlot = player.getInventory().getHeldItemSlot();
