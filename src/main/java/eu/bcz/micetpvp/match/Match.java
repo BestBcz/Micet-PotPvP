@@ -197,9 +197,13 @@ public final class Match {
                 if (!team.isAlive(playerUuid))
                     continue;
 
-                if (Bukkit.getPlayer(playerUuid) == null) {
+                Player player = Bukkit.getPlayer(playerUuid);
+                if (player == null || !player.isOnline()) {
                     MicetPvP.getInstance().getLogger()
                             .warning("Match start aborted: Player " + playerUuid + " offline/null.");
+
+                    // The arena was allocated before this second-line validation.
+                    MicetPvP.getInstance().getArenaHandler().releaseArena(arena);
                     MicetPvP.getInstance().getMatchHandler().removeMatch(this);
 
                     // Notify any online players

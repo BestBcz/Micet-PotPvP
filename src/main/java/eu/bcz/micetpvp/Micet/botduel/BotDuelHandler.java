@@ -256,7 +256,7 @@ public class BotDuelHandler {
                 return true;
             }
 
-            player.sendMessage(ChatColor.RED + "Failed to start bot duel. No arenas available.");
+            player.sendMessage(ChatColor.RED + "Failed to start bot duel. A participant is offline or no arenas are available.");
             return false;
         } catch (IllegalArgumentException e) {
             player.sendMessage(ChatColor.RED + "Failed to start bot duel: " + e.getMessage());

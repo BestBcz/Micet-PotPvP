@@ -1,6 +1,7 @@
 package eu.bcz.micetpvp.match;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -80,11 +81,29 @@ public final class MatchHandler {
             throw new IllegalArgumentException("TopFight requires exactly two teams.");
         }
 
-        boolean anyOps = false;
+        // Validate all participants before touching match caches or allocating an arena.
+        // Keeping the player references also prevents a null lookup during this startup pass.
+        Map<UUID, Player> onlinePlayers = new HashMap<>();
 
         for (MatchTeam team : teams) {
             for (UUID member : team.getAllMembers()) {
                 Player memberPlayer = Bukkit.getPlayer(member);
+
+                if (memberPlayer == null || !memberPlayer.isOnline()) {
+                    MicetPvP.getInstance().getLogger().warning(
+                            "Failed to start match: participant " + member + " is no longer online.");
+                    return null;
+                }
+
+                onlinePlayers.put(member, memberPlayer);
+            }
+        }
+
+        boolean anyOps = false;
+
+        for (MatchTeam team : teams) {
+            for (UUID member : team.getAllMembers()) {
+                Player memberPlayer = onlinePlayers.get(member);
 
                 if (!anyOps && memberPlayer.isOp()) {
                     anyOps = true;
