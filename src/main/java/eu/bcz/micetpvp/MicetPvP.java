@@ -85,6 +85,7 @@ import eu.bcz.micetpvp.rematch.RematchHandler;
 import eu.bcz.micetpvp.scoreboard.MicetPvPScoreboardConfiguration;
 import eu.bcz.micetpvp.setting.SettingHandler;
 import eu.bcz.micetpvp.statistics.StatisticsHandler;
+import eu.bcz.micetpvp.util.AutomaticRestartHandler;
 import org.spigotmc.SpigotConfig;
 
 public final class MicetPvP extends JavaPlugin {
@@ -252,6 +253,7 @@ public final class MicetPvP extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new ButtonListeners(), this);
 
         setupHourEvents();
+        new AutomaticRestartHandler(this).start();
 
         getServer().getScheduler().runTaskTimerAsynchronously(this, cache, 20L, 20L);
 
