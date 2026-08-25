@@ -2,6 +2,7 @@ package eu.bcz.micetpvp.Micet.botduel;
 
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.kittype.KitType;
+import eu.revils.revilspvp.kt.util.Callback;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
@@ -30,9 +31,15 @@ public final class BotLatencyInputListener implements Listener {
     }
 
     public void beginInput(Player player, KitType kitType, BotDifficulty difficulty) {
-        awaitingInput.put(player.getUniqueId(), new BotDuelSelection(kitType, difficulty));
+        beginInput(player, kitType, difficulty, latencyMillis ->
+                BotDuelHandler.getInstance().requestBotDuel(player, kitType, difficulty, latencyMillis));
+    }
+
+    public void beginInput(Player player, KitType kitType, BotDifficulty difficulty,
+            Callback<Integer> callback) {
+        awaitingInput.put(player.getUniqueId(), new BotDuelSelection(callback));
         player.sendMessage(ChatColor.AQUA + "Enter the bot latency in milliseconds (0-"
-                + MAX_LATENCY_MILLIS + "), or type " + ChatColor.YELLOW + "cancel"
+                + MAX_LATENCY_MILLIS + "), or type " + ChatColor.WHITE + "cancel"
                 + ChatColor.AQUA + ".");
     }
 
@@ -63,7 +70,7 @@ public final class BotLatencyInputListener implements Listener {
 
         if ("cancel".equalsIgnoreCase(input)) {
             awaitingInput.remove(playerUuid);
-            player.sendMessage(ChatColor.YELLOW + "Custom bot latency selection cancelled.");
+            player.sendMessage(ChatColor.GRAY + "Custom bot latency selection cancelled.");
             return;
         }
 
@@ -81,12 +88,7 @@ public final class BotLatencyInputListener implements Listener {
         }
 
         awaitingInput.remove(playerUuid);
-        BotDuelHandler.getInstance().requestBotDuel(
-                player,
-                selection.kitType,
-                selection.difficulty,
-                latencyMillis
-        );
+        selection.callback.callback(latencyMillis);
     }
 
     private void sendInvalidInputMessage(Player player) {
@@ -96,12 +98,10 @@ public final class BotLatencyInputListener implements Listener {
 
     private static final class BotDuelSelection {
 
-        private final KitType kitType;
-        private final BotDifficulty difficulty;
+        private final Callback<Integer> callback;
 
-        private BotDuelSelection(KitType kitType, BotDifficulty difficulty) {
-            this.kitType = kitType;
-            this.difficulty = difficulty;
+        private BotDuelSelection(Callback<Integer> callback) {
+            this.callback = callback;
         }
     }
 }

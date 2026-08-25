@@ -16,12 +16,12 @@ party:
   not-leader: '&cYou are not the leader of this party.'
   created: '&bYou have created a new party!'
   already-in-party: '&bYou are already in a party!'
-  invited-you: '&3<sender> &7invited you to join.'
-  accept-button: '&8[&7Accept&8]'
-  info-button: '&8[Info]'
-  accept-tooltip: '&8Click to join party'
-  members-tooltip-header: '&9Members (<count>):'
-  invited-player: '&eInvited <player> to the party.'
+  invited-you: '&b<sender> &7invited you to join.'
+  accept-button: '&7[&fAccept&7]'
+  info-button: '&7[&fInfo&7]'
+  accept-tooltip: '&7Click to join party'
+  members-tooltip-header: '&bMembers &7(&f<count>&7):'
+  invited-player: '&bInvited &f<player> &bto the party.'
   already-in-party-target: '&cThat player is already in a party.'
   joined: '&bYou have joined the party.'
   joined-broadcast: '&b<player> has joined the party.'
@@ -31,7 +31,7 @@ party:
   kicked: '&cYou have been kicked from the party.'
   kicked-broadcast: '&c<player> has been kicked from the party.'
   help:
-    - '&3&m---&8&m------------------------------------------&3&m---'
+    - '&b&m---&7&m------------------------------------------&b&m---'
     - ' &b/Party create &7- 创建一个组队'
     - ' &b/Party invite <player> &7- 邀请玩家进入队伍'
     - ' &b/Party join &7- 加入组队'
@@ -42,8 +42,10 @@ party:
     - ' &b/Party chat &7- 组队聊天'
     - ' &b/Party promote &7- 转让组队'
     - ' &b/Party settings &7- 打开组队菜单'
-    - ' &b/Party fight &7- 战斗'
-    - '&3&m---&8&m------------------------------------------&3&m---'
+    - ' &b/Party teamsplit &7- 开始分队对战'
+    - ' &b/Party ffa &7- 开始队伍 FFA'
+    - ' &b/Party botfight &7- 开始队伍人机对战'
+    - '&b&m---&7&m------------------------------------------&b&m---'
   
   # New messages from extraction
   invite:
@@ -54,11 +56,11 @@ party:
     target-already-in-party: '&c<player> is already in another party.'
     limit-reached: '&cYour party has reached the <limit> player limit.'
     no-invites-sent: '&cNo invites to send.'
-    sent-multiple: '&eSent <count> invite(s).'
-    request-sent: '&bYou have requested to invite <player>.'
-    request-received: '&e<player> wants you to invite <target>.'
-    click-to-invite: '&aClick here to send the invitation'
-    click-tooltip: '&aClick to invite'
+    sent-multiple: '&bSent &f<count> &binvite(s).'
+    request-sent: '&bYou have requested to invite &f<player>&b.'
+    request-received: '&f<player> &7wants you to invite &f<target>&7.'
+    click-to-invite: '&bClick here to send the invitation'
+    click-tooltip: '&bClick to invite'
 
   join:
     already-in-party: '&cYou are already in a party. You must leave your current party first.'
@@ -66,15 +68,15 @@ party:
     no-invite: '&cYou don''t have an invitation to this party.'
     password-required: 
       - '&cYou need the password or an invitation to join this party.'
-      - '&7To join with a password, use &e/party join <party> <password>'
+      - '&7To join with a password, use &b/party join <party> <password>'
     invalid-password: '&cInvalid password.'
 
   info:
-    header: '&c<player>''s Party &f[<status>&7 - &f<members>&7/&f<max>&6]'
-    status-open: '&cOpen'
-    status-invite: '&cInvite-Only'
+    header: '&b<player>''s Party &7[<status>&7 - &f<members>&7/&f<max>&7]'
+    status-open: '&bOpen'
+    status-invite: '&fInvite-Only'
     status-password: '&cPassword Protected'
-    password-hover: '&c[Hover to Show]'
+    password-hover: '&7[&fHover to Show&7]'
     leader-entry: ' &7▪ &bLeader&7: &f<leader>'
     members-entry: ' &7▪ &bMembers &f(<count>): &f<members>'
   
@@ -90,15 +92,15 @@ party:
   
   status:
     already-locked: '&cYour party is already locked.'
-    now-locked: '&bYour party is now &clocked&e.'
+    now-locked: '&bYour party is now &clocked&b.'
     already-open: '&cYour party is already open.'
-    now-open: '&bYour party is now &aopen&e.'
-    password-set: '&eYour party''s password is now &b<password>&e.'
+    now-open: '&bYour party is now &fopen&b.'
+    password-set: '&bYour party''s password is now &f<password>&b.'
 
   chat:
     prefix-leader: '&b&l[P] '
-    prefix-member: '&d&l[P] '
-    format: '<prefix><player>: &d<message>'
+    prefix-member: '&b&l[P] '
+    format: '<prefix>&f<player>&7: &f<message>'
     cooldown: '&cWait a bit before sending another message.'
     not-in-party: '&cYou aren''t in a party!'
 

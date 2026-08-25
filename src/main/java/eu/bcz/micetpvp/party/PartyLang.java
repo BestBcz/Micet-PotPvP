@@ -109,16 +109,16 @@ public final class PartyLang {
             previewComponent.setText(leaderName);
         }
 
-        previewComponent.setColor(ChatColor.BLUE);
+        previewComponent.setColor(ChatColor.AQUA);
         return previewComponent;
     }
 
     public static HoverEvent hoverablePreviewTooltip(Party party) {
-        ComponentBuilder builder = new ComponentBuilder("Members (").color(ChatColor.BLUE);
+        ComponentBuilder builder = new ComponentBuilder("Members (").color(ChatColor.AQUA);
         String size = "" + party.getMembers().size();
 
-        builder.append(size).color(ChatColor.GOLD);
-        builder.append("):").color(ChatColor.BLUE);
+        builder.append(size).color(ChatColor.WHITE);
+        builder.append("):").color(ChatColor.AQUA);
 
         for (String member : getMemberPreviewNames(party)) {
             builder.append("\n");
@@ -141,7 +141,7 @@ public final class PartyLang {
             UUID member = members.remove(0);
             String suffix = party.isLeader(member) ? "*" : "";
 
-            displayNames.add(ChatColor.YELLOW + MicetPvP.getInstance().getUuidCache().name(member) + suffix);
+            displayNames.add(ChatColor.WHITE + MicetPvP.getInstance().getUuidCache().name(member) + suffix);
         }
 
         if (!members.isEmpty()) {

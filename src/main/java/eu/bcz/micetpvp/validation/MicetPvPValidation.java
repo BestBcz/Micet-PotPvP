@@ -339,6 +339,11 @@ public final class MicetPvPValidation {
     }
 
     public static boolean canStartTeamSplit(Party party, Player initiator) {
+        if (party.getMembers().size() < 2) {
+            initiator.sendMessage(ChatColor.RED + "You need at least two party members to start a party game.");
+            return false;
+        }
+
         if (isInQueue(party)) {
             initiator.sendMessage(CANNOT_DO_THIS_WHILE_QUEUED);
             return false;
@@ -358,6 +363,11 @@ public final class MicetPvPValidation {
     }
 
     public static boolean canStartFfa(Party party, Player initiator) {
+        if (party.getMembers().size() < 2) {
+            initiator.sendMessage(ChatColor.RED + "You need at least two party members to start a party game.");
+            return false;
+        }
+
         if (isInQueue(party)) {
             initiator.sendMessage(CANNOT_DO_THIS_WHILE_QUEUED);
             return false;

@@ -61,8 +61,8 @@ public final class QueueInviteListener implements Listener {
 
         TextComponent inviteMessage = new TextComponent("");
         inviteMessage.addExtra(new TextComponent(ChatColor.translateAlternateColorCodes('&',
-                "&3\u6a21\u5f0f&f" + QueueHandler.getCleanKitDisplayName(entry.getQueue().getKitType())
-                        + "&3\u76ee\u524d\u6709\u4eba\u6b63\u5728\u5339\u914d\u4e2d\uff0c\u70b9\u51fb\u6b64\u5904")));
+                "&7\u6a21\u5f0f\uff1a&b" + QueueHandler.getCleanKitDisplayName(entry.getQueue().getKitType())
+                        + " &7\u5f53\u524d\u6709\u4eba\u6b63\u5728\u5339\u914d\uff0c&f\u70b9\u51fb ")));
 
         TextComponent joinButton = new TextComponent(ChatColor.translateAlternateColorCodes('&', "&b&l[\u7acb\u5373\u52a0\u5165]"));
         joinButton.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,
@@ -70,7 +70,7 @@ public final class QueueInviteListener implements Listener {
                         + (entry.getQueue().isRanked() ? "ranked" : "unranked")));
         joinButton.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
                 new BaseComponent[] {
-                        new TextComponent(ChatColor.AQUA + "\u70b9\u51fb\u52a0\u5165\u8fd9\u4e2a\u961f\u5217")
+                        new TextComponent(ChatColor.GRAY + "\u70b9\u51fb\u52a0\u5165" + ChatColor.AQUA + "\u8fd9\u4e2a\u961f\u5217")
                 }));
         inviteMessage.addExtra(joinButton);
 

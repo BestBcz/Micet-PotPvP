@@ -29,7 +29,7 @@ final class OddManOutButton extends Button {
     @Override
     public String getName(Player player) {
         if (oddManOut) {
-            return ChatColor.GREEN.toString() + ChatColor.BOLD + "Have a random player sit out";
+            return ChatColor.AQUA.toString() + ChatColor.BOLD + "Add a bot to balance teams";
         } else {
             return ChatColor.RED.toString() + ChatColor.BOLD + "Continue with uneven teams";
         }
@@ -47,7 +47,7 @@ final class OddManOutButton extends Button {
 
     @Override
     public byte getDamageValue(Player player) {
-        return (oddManOut ? DyeColor.GREEN : DyeColor.RED).getWoolData();
+        return (oddManOut ? DyeColor.LIGHT_BLUE : DyeColor.RED).getWoolData();
     }
 
     @Override

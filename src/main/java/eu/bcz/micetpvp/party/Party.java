@@ -156,7 +156,7 @@ public final class Party {
         PartyInvite invite = new PartyInvite(this, target.getUniqueId());
 
         target.spigot().sendMessage(PartyLang.inviteAcceptPrompt(this));
-        message(ChatColor.GREEN + target.getName() + ChatColor.AQUA + " has been invited to join your party.");
+        message(ChatColor.WHITE + target.getName() + ChatColor.AQUA + " has been invited to join your party.");
 
         invites.add(invite);
         Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> invites.remove(invite), PartyHandler.INVITE_EXPIRATION_SECONDS * 20);
@@ -182,9 +182,9 @@ public final class Party {
         }
 
         Player leaderBukkit = Bukkit.getPlayer(leader);
-        player.sendMessage(ChatColor.AQUA + "You have joined " + ChatColor.GREEN + leaderBukkit.getName() + ChatColor.AQUA + "'s party.");
+        player.sendMessage(ChatColor.AQUA + "You have joined " + ChatColor.WHITE + leaderBukkit.getName() + ChatColor.AQUA + "'s party.");
 
-        message(ChatColor.GREEN + player.getName() + ChatColor.AQUA + " has joined your party.");
+        message(ChatColor.WHITE + player.getName() + ChatColor.AQUA + " has joined your party.");
 
         members.add(player.getUniqueId());
         MicetPvP.getInstance().getPartyHandler().updatePartyCache(player.getUniqueId(), this);
@@ -213,11 +213,11 @@ public final class Party {
             Player newLeader = Bukkit.getPlayer(membersArray[ThreadLocalRandom.current().nextInt(membersArray.length)]);
 
             this.leader = newLeader.getUniqueId();
-            message(ChatColor.GREEN + newLeader.getName() + ChatColor.AQUA + " has been randomly promoted to leader of your party.");
+            message(ChatColor.WHITE + newLeader.getName() + ChatColor.AQUA + " has been randomly promoted to leader of your party.");
         }
 
         player.sendMessage(ChatColor.RED + "You have left your party.");
-        message(ChatColor.GREEN + player.getName() + ChatColor.RED + " has left your party.");
+        message(ChatColor.WHITE + player.getName() + ChatColor.RED + " has left your party.");
 
         VisibilityUtils.updateVisibility(player);
         forEachOnline(VisibilityUtils::updateVisibility);
@@ -231,7 +231,7 @@ public final class Party {
     public void setLeader(Player player) {
         this.leader = player.getUniqueId();
 
-        message(ChatColor.WHITE + player.getName() + ChatColor.RED + " has been promoted to leader of your party.");
+        message(ChatColor.WHITE + player.getName() + ChatColor.AQUA + " has been promoted to leader of your party.");
         resetInventoriesDelayed();
     }
 

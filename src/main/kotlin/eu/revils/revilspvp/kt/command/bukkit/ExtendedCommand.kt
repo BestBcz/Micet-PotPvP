@@ -83,6 +83,44 @@ class ExtendedCommand(val node: CommandNode, private val plugin: JavaPlugin) : C
             return listOf()
         }
 
+        // Resolve command nodes directly for the sub-command portion first. The
+        // legacy argument processor mutates its input while walking the command
+        // tree, which made root commands such as `/party <sub-command>` return an
+        // empty list on some trailing-space/partial-input combinations.
+        val normalizedLine = cmdLine.replace("${plugin.name.toLowerCase()}:", "").trimStart('/')
+        val firstSpace = normalizedLine.indexOf(' ')
+        if (firstSpace >= 0) {
+            val rootLabel = normalizedLine.substring(0, firstSpace)
+            val argumentLine = normalizedLine.substring(firstSpace + 1)
+            val hasTrailingSpace = normalizedLine.endsWith(" ")
+            val enteredArguments = argumentLine.trim().let {
+                if (it.isEmpty()) emptyList() else it.split(Regex("\\s+"))
+            }
+            val completedArguments = if (hasTrailingSpace) enteredArguments else enteredArguments.dropLast(1)
+            val partialArgument = if (hasTrailingSpace) "" else enteredArguments.lastOrNull() ?: ""
+
+            var commandNode = node.getCommand(rootLabel) ?: node
+            var resolved = true
+            for (argument in completedArguments) {
+                val child = commandNode.getCommand(argument)
+                if (child == null) {
+                    resolved = false
+                    break
+                }
+                commandNode = child
+            }
+
+            if (resolved && commandNode.hasCommands() && commandNode.canUse(sender)) {
+                val subCommands = commandNode.children.values
+                        .filter { it.name != null && it.canUse(sender) && StringUtils.startsWithIgnoreCase(it.name, partialArgument) }
+                        .mapNotNull { it.name }
+                        .distinct()
+                if (subCommands.isNotEmpty()) {
+                    return subCommands
+                }
+            }
+        }
+
         val rawArgs = cmdLine.replace("${plugin.name.toLowerCase()}:", "").split(" ")
 
         if (rawArgs.isEmpty()) {

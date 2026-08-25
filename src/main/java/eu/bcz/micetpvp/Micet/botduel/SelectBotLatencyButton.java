@@ -37,7 +37,7 @@ final class SelectBotLatencyButton extends Button {
     @Override
     public String getName(Player player) {
         if (latencyMillis == null) {
-            return ChatColor.LIGHT_PURPLE + "Custom Latency";
+            return ChatColor.AQUA + "Custom Latency";
         }
         return ChatColor.AQUA.toString() + latencyMillis + "ms";
     }
@@ -72,7 +72,7 @@ final class SelectBotLatencyButton extends Button {
         player.closeInventory();
 
         if (latencyMillis == null) {
-            BotLatencyInputListener.getInstance().beginInput(player, kitType, difficulty);
+            BotLatencyInputListener.getInstance().beginInput(player, kitType, difficulty, callback);
             return;
         }
 

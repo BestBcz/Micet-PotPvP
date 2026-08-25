@@ -2,6 +2,7 @@ package eu.bcz.micetpvp.party.command;
 
 import eu.bcz.micetpvp.MicetPvPLang;
 import eu.bcz.micetpvp.MicetPvP;
+import eu.bcz.micetpvp.Micet.botduel.BotDuelHandler;
 import eu.bcz.micetpvp.party.Party;
 import eu.revils.revilspvp.kt.command.Command;
 import eu.revils.revilspvp.kt.command.data.parameter.Param;
@@ -25,6 +26,8 @@ public final class PartyLeaderCommand {
         } else if (sender == target) {
             sender.sendMessage(MicetPvP.getInstance().getMessageConfig().get("party.promote.self"));
         } else {
+            BotDuelHandler.getInstance().cancelPendingForParticipant(sender.getUniqueId(),
+                    ChatColor.RED + "Bot match setup was cancelled because the party leader changed.");
             party.setLeader(target);
         }
     }

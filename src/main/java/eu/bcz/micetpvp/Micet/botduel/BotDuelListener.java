@@ -10,6 +10,10 @@ import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.match.MatchTeam;
 import eu.bcz.micetpvp.match.event.MatchEndEvent;
+import eu.bcz.micetpvp.party.event.PartyDisbandEvent;
+import eu.bcz.micetpvp.party.event.PartyMemberJoinEvent;
+import eu.bcz.micetpvp.party.event.PartyMemberKickEvent;
+import eu.bcz.micetpvp.party.event.PartyMemberLeaveEvent;
 import eu.bcz.micetpvp.util.EntitySyncUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -22,7 +26,9 @@ import org.bukkit.event.player.PlayerLoginEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.messaging.PluginMessageListener;
 
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 
 public class BotDuelListener implements Listener, PluginMessageListener {
@@ -65,36 +71,60 @@ public class BotDuelListener implements Listener, PluginMessageListener {
             }
 
             UUID pendingPlayerUuid = pendingDuel.getPlayerUuid();
-            Player player = pendingPlayerUuid == null ? null : Bukkit.getPlayer(pendingPlayerUuid);
+            Player owner = pendingPlayerUuid == null ? null : Bukkit.getPlayer(pendingPlayerUuid);
 
-            if (player == null || !player.isOnline() || player.equals(bot)) {
+            if (owner == null || !owner.isOnline() || owner.equals(bot)) {
                 if (pendingPlayerUuid != null) {
-                    handler.consumePendingDuel(pendingPlayerUuid);
+                    handler.abortPendingBotMatch(pendingPlayerUuid, null);
                 }
-                bot.kickPlayer(ChatColor.RED + "No pending duel request found.");
+                bot.kickPlayer(ChatColor.RED + "No pending bot match request found.");
                 return;
             }
 
-            PendingBotDuel currentPending = handler.getPendingDuel(player.getUniqueId());
+            PendingBotDuel currentPending = handler.getPendingDuel(owner.getUniqueId());
             if (currentPending == null
                     || !currentPending.getRequestToken().equalsIgnoreCase(pendingDuel.getRequestToken())) {
-                bot.kickPlayer(ChatColor.RED + "No pending duel request found.");
+                bot.kickPlayer(ChatColor.RED + "No pending bot match request found.");
                 return;
             }
 
-            PendingBotDuel consumedDuel = handler.consumePendingDuel(player.getUniqueId());
+            PendingBotDuel consumedDuel = handler.consumePendingDuel(owner.getUniqueId());
             if (consumedDuel == null
                     || !consumedDuel.getRequestToken().equalsIgnoreCase(pendingDuel.getRequestToken())) {
-                bot.kickPlayer(ChatColor.RED + "No pending duel request found.");
+                bot.kickPlayer(ChatColor.RED + "No pending bot match request found.");
                 return;
             }
 
-            boolean success = handler.startBotMatch(player, bot, consumedDuel);
-            if (success) {
-                player.sendMessage(ChatColor.AQUA + "Bot duel started! Fight against " + bot.getName() + "!");
-                sendBotDuelStarted(player, bot, consumedDuel);
-            } else {
-                bot.kickPlayer(ChatColor.RED + "Failed to start bot duel.");
+            PendingBotMatch pendingMatch = handler.acceptConnectedBot(bot, consumedDuel);
+            if (pendingMatch == null) {
+                bot.kickPlayer(ChatColor.RED + "No pending bot match request found.");
+                return;
+            }
+
+            owner.sendMessage(ChatColor.AQUA + bot.getName() + ChatColor.GRAY + " joined ("
+                    + ChatColor.WHITE + pendingMatch.getConnectedBotCount() + ChatColor.GRAY + "/"
+                    + ChatColor.WHITE + pendingMatch.getExpectedBotCount() + ChatColor.GRAY + ").");
+
+            if (!pendingMatch.isComplete()) {
+                // Only ask the proxy for the next bot after this bot has fully joined.
+                handler.requestNextBotLater(pendingMatch);
+                return;
+            }
+
+            Match match = handler.startPendingBotMatch(pendingMatch);
+            if (match == null) {
+                return;
+            }
+
+            owner.sendMessage(ChatColor.AQUA + pendingMatch.getDisplayName() + ChatColor.WHITE + " started!");
+            for (UUID startedBotUuid : pendingMatch.getConnectedBots()) {
+                Player startedBot = Bukkit.getPlayer(startedBotUuid);
+                PendingBotDuel botRequest = pendingMatch.getBotRequest(startedBotUuid);
+                UUID targetUuid = handler.getBotTarget(startedBotUuid);
+                if (startedBot != null && botRequest != null && targetUuid != null) {
+                    sendBotDuelStarted(owner, startedBot, botRequest, targetUuid,
+                            handler.getBotFriendlyUuids(startedBotUuid));
+                }
             }
         }, 20L);
     }
@@ -111,35 +141,93 @@ public class BotDuelListener implements Listener, PluginMessageListener {
             return;
         }
 
+        if (handler.cancelPendingForParticipant(uuid,
+                ChatColor.RED + "Bot match setup was cancelled because a participant disconnected.")) {
+            return;
+        }
+
         handler.consumePendingDuel(uuid);
+    }
+
+    @EventHandler
+    public void onPartyMemberJoin(PartyMemberJoinEvent event) {
+        handler.cancelPendingForParticipant(event.getMember().getUniqueId(),
+                ChatColor.RED + "Bot match setup was cancelled because the player joined a party.");
+        handler.cancelPendingForParticipant(event.getParty().getLeader(),
+                ChatColor.RED + "Bot match setup was cancelled because the party changed.");
+    }
+
+    @EventHandler
+    public void onPartyMemberLeave(PartyMemberLeaveEvent event) {
+        handler.cancelPendingForParticipant(event.getMember().getUniqueId(),
+                ChatColor.RED + "Bot match setup was cancelled because the party changed.");
+    }
+
+    @EventHandler
+    public void onPartyMemberKick(PartyMemberKickEvent event) {
+        handler.cancelPendingForParticipant(event.getMember().getUniqueId(),
+                ChatColor.RED + "Bot match setup was cancelled because the party changed.");
+    }
+
+    @EventHandler
+    public void onPartyDisband(PartyDisbandEvent event) {
+        handler.cancelPendingForParticipant(event.getParty().getLeader(),
+                ChatColor.RED + "Bot match setup was cancelled because the party was disbanded.");
     }
 
     @EventHandler
     public void onMatchEnd(MatchEndEvent event) {
         Match match = event.getMatch();
 
+        Set<UUID> botUuids = new HashSet<>();
         for (MatchTeam team : match.getTeams()) {
             for (UUID memberUuid : team.getAllMembers()) {
                 if (handler.isBotInMatch(memberUuid)) {
-                    registerBotRequeueData(memberUuid);
-
-                    Player botAtEnd = Bukkit.getPlayer(memberUuid);
-                    String botName = botAtEnd == null ? "Bot" : botAtEnd.getName();
-                    UUID targetUuid = handler.getBotTarget(memberUuid);
-
-                    Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> {
-                        sendBotGoodGame(targetUuid, botName);
-
-                        Player bot = Bukkit.getPlayer(memberUuid);
-                        if (bot != null) {
-                            sendBotDisconnect(bot);
-                            bot.kickPlayer(ChatColor.YELLOW + "Match ended.");
-                        }
-                        handler.cleanupBotMatch(memberUuid);
-                    }, 20L);
+                    botUuids.add(memberUuid);
                 }
             }
         }
+
+        if (botUuids.isEmpty()) {
+            return;
+        }
+
+        for (UUID botUuid : botUuids) {
+            if (handler.isBotRequeueAllowed(botUuid)) {
+                registerBotRequeueData(botUuid);
+                break;
+            }
+        }
+
+        Set<UUID> humanOpponentUuids = new HashSet<>();
+        for (UUID botUuid : botUuids) {
+            for (UUID opponentUuid : handler.getBotOpponentUuids(botUuid)) {
+                if (!botUuids.contains(opponentUuid)) {
+                    humanOpponentUuids.add(opponentUuid);
+                }
+            }
+        }
+
+        String senderName = botUuids.size() == 1 ? getBotName(botUuids.iterator().next()) : "Bots";
+        Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> {
+            for (UUID targetUuid : humanOpponentUuids) {
+                sendBotGoodGame(targetUuid, senderName);
+            }
+
+            for (UUID botUuid : botUuids) {
+                Player bot = Bukkit.getPlayer(botUuid);
+                if (bot != null) {
+                    sendBotDisconnect(bot);
+                    bot.kickPlayer(ChatColor.GRAY + "Match ended. GG!");
+                }
+                handler.cleanupBotMatch(botUuid);
+            }
+        }, 20L);
+    }
+
+    private String getBotName(UUID botUuid) {
+        Player bot = Bukkit.getPlayer(botUuid);
+        return bot == null ? "Bot" : bot.getName();
     }
 
     private void sendBotGoodGame(UUID targetUuid, String botName) {
@@ -235,16 +323,22 @@ public class BotDuelListener implements Listener, PluginMessageListener {
                 + playerUuid + " token=" + requestToken + " reason=" + reason);
     }
 
-    private void sendBotDuelStarted(Player player, Player bot, PendingBotDuel pendingDuel) {
+    private void sendBotDuelStarted(Player owner, Player bot, PendingBotDuel pendingDuel, UUID targetUuid,
+            Set<UUID> friendlyUuids) {
         try {
             ByteArrayDataOutput out = ByteStreams.newDataOutput();
             out.writeUTF("BotDuelStarted");
-            out.writeUTF(player.getUniqueId().toString());
+            out.writeUTF(owner.getUniqueId().toString());
             out.writeUTF(bot.getUniqueId().toString());
             out.writeUTF(pendingDuel.getKitTypeId());
             out.writeUTF(pendingDuel.getDifficulty().getId());
             out.writeUTF(pendingDuel.getRequestToken());
-            player.sendPluginMessage(MicetPvP.getInstance(), CHANNEL, out.toByteArray());
+            out.writeUTF(targetUuid.toString());
+            out.writeInt(friendlyUuids.size());
+            for (UUID friendlyUuid : friendlyUuids) {
+                out.writeUTF(friendlyUuid.toString());
+            }
+            owner.sendPluginMessage(MicetPvP.getInstance(), CHANNEL, out.toByteArray());
         } catch (Exception e) {
             e.printStackTrace();
         }

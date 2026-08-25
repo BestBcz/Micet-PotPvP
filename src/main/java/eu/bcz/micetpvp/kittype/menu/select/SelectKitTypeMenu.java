@@ -2,8 +2,6 @@ package eu.bcz.micetpvp.kittype.menu.select;
 
 import com.google.common.base.Preconditions;
 
-import eu.bcz.micetpvp.MicetPvP;
-import eu.bcz.micetpvp.party.Party;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.revils.revilspvp.kt.util.Callback;
 import eu.bcz.micetpvp.util.InventoryUtils;
@@ -64,11 +62,6 @@ public final class SelectKitTypeMenu extends Menu {
             }
 
             buttons.put(index++, new KitTypeButton(kitType, callback));
-        }
-
-        Party party = MicetPvP.getInstance().getPartyHandler().getParty(player);
-        if (party != null && filter.test(KitType.teamFight)) {
-            buttons.put(8, new KitTypeButton(KitType.teamFight, callback));
         }
 
         return buttons;

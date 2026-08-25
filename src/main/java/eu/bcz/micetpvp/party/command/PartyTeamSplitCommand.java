@@ -11,7 +11,10 @@ import org.bukkit.entity.Player;
 
 public final class PartyTeamSplitCommand {
 
-    @Command(names = {"party teamsplit", "p teamsplit", "t teamsplit", "team teamsplit", "f teamsplit"}, permission = "")
+    @Command(names = {
+            "party teamsplit", "party split", "p teamsplit", "p split",
+            "t teamsplit", "t split", "team teamsplit", "team split", "f teamsplit", "f split"
+    }, permission = "")
     public static void partyTeamSplit(Player sender) {
         PartyHandler partyHandler = MicetPvP.getInstance().getPartyHandler();
         Party party = partyHandler.getParty(sender);

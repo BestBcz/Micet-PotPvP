@@ -69,7 +69,7 @@ public class RosterMenu extends PaginatedMenu {
 
                     for (PvPClasses kit : PvPClasses.values()) {
                         if (kit == selected) {
-                            description.add(ChatColor.GREEN + "> " + kit.getName());
+                            description.add(ChatColor.AQUA + "> " + ChatColor.WHITE + kit.getName());
                         } else {
                             if (kit.allowed(party)) {
                                 description.add(ChatColor.GRAY + kit.getName());
@@ -112,7 +112,8 @@ public class RosterMenu extends PaginatedMenu {
                             next = PvPClasses.DIAMOND;
                         }
 
-                        party.message(player.getDisplayName() + ChatColor.YELLOW + " has set " + member.getDisplayName() +  ChatColor.YELLOW + "'s " + ChatColor.YELLOW + " kit to " + ChatColor.GRAY + next.getName() + ChatColor.YELLOW + ".");
+                        party.message(player.getDisplayName() + ChatColor.GRAY + " has set " + member.getDisplayName()
+                                + ChatColor.GRAY + "'s kit to " + ChatColor.WHITE + next.getName() + ChatColor.GRAY + ".");
 
                         party.getKits().put(uuid, next);
 

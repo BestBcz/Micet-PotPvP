@@ -3,6 +3,7 @@ package eu.bcz.micetpvp.party;
 import com.google.common.collect.ImmutableList;
 
 import eu.bcz.micetpvp.MicetPvP;
+import eu.bcz.micetpvp.Micet.botduel.BotDuelHandler;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.kittype.menu.select.SelectKitTypeMenu;
 import eu.bcz.micetpvp.match.Match;
@@ -11,7 +12,6 @@ import eu.bcz.micetpvp.party.menu.oddmanout.OddManOutMenu;
 import eu.revils.revilspvp.kt.util.Callback;
 import eu.bcz.micetpvp.validation.MicetPvPValidation;
 
-import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 
@@ -39,15 +39,15 @@ public final class PartyUtils {
             if (party.getMembers().size() % 2 == 0) {
                 startTeamSplit(party, initiator, kitType, false);
             } else {
-                new OddManOutMenu(oddManOut -> {
+                new OddManOutMenu(addBot -> {
                     initiator.closeInventory();
-                    startTeamSplit(party, initiator, kitType, oddManOut);
+                    startTeamSplit(party, initiator, kitType, addBot);
                 }).openMenu(initiator);
             }
         }, "Start a Team Split...").openMenu(initiator);
     }
 
-    public static void startTeamSplit(Party party, Player initiator, KitType kitType, boolean oddManOut) {
+    public static void startTeamSplit(Party party, Player initiator, KitType kitType, boolean addBot) {
         if (!MicetPvPValidation.canStartTeamSplit(party, initiator)) {
             return;
         }
@@ -57,20 +57,25 @@ public final class PartyUtils {
 
         Set<UUID> team1 = new HashSet<>();
         Set<UUID> team2 = new HashSet<>();
-        Player spectator = null; // only can be one
-
         while (members.size() >= 2) {
             team1.add(members.remove(0));
             team2.add(members.remove(0));
         }
 
         if (!members.isEmpty()) {
-            if (oddManOut) {
-                spectator = Bukkit.getPlayer(members.remove(0));
-                party.message(ChatColor.YELLOW + spectator.getName() + " was selected as the odd-man out.");
-            } else {
-                team1.add(members.remove(0));
-            }
+            team1.add(members.remove(0));
+        }
+
+        if (addBot) {
+            int botTeamIndex = team1.size() < team2.size() ? 0 : 1;
+            BotDuelHandler.getInstance().requestSplitBotBalance(
+                    initiator,
+                    team1,
+                    team2,
+                    botTeamIndex,
+                    kitType
+            );
+            return;
         }
 
         Match match = MicetPvP.getInstance().getMatchHandler().startMatch(
@@ -84,10 +89,6 @@ public final class PartyUtils {
         if (match == null) {
             initiator.sendMessage(ChatColor.RED + "Failed to start team split.");
             return;
-        }
-
-        if (spectator != null) {
-            match.addSpectator(spectator, null);
         }
     }
 

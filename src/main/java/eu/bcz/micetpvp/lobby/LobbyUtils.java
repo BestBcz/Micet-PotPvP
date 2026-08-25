@@ -56,36 +56,14 @@ public final class LobbyUtils {
         QueueHandler queueHandler = MicetPvP.getInstance().getQueueHandler();
 
         if (party.isLeader(player.getUniqueId())) {
-            int partySize = party.getMembers().size();
-
-            if (partySize == 100) {
-                if (!queueHandler.isQueuedUnranked(party)) {
-                    inventory.setItem(1, QueueItems.JOIN_PARTY_UNRANKED_QUEUE_ITEM);
-                    inventory.setItem(3, PartyItems.ASSIGN_CLASSES);
-                } else {
-                    inventory.setItem(1, QueueItems.LEAVE_PARTY_UNRANKED_QUEUE_ITEM);
-                }
-
-                if (!queueHandler.isQueuedRanked(party)) {
-                    inventory.setItem(2, QueueItems.JOIN_PARTY_RANKED_QUEUE_ITEM);
-                    inventory.setItem(3, PartyItems.ASSIGN_CLASSES);
-                } else {
-                    inventory.setItem(2, QueueItems.LEAVE_PARTY_RANKED_QUEUE_ITEM);
-                }
-            } else if (partySize >= 2 && !queueHandler.isQueued(party)) {
-                inventory.setItem(1, PartyItems.START_TEAM_SPLIT_ITEM);
-                inventory.setItem(2, PartyItems.START_FFA_ITEM);
-                inventory.setItem(3, PartyItems.ASSIGN_CLASSES);
-            }
-
-        } else {
-            int partySize = party.getMembers().size();
-            if (partySize >= 2) {
-                inventory.setItem(1, PartyItems.ASSIGN_CLASSES);
+            if (!queueHandler.isQueued(party)) {
+                inventory.setItem(0, PartyItems.START_TEAM_SPLIT_ITEM);
+                inventory.setItem(1, PartyItems.START_FFA_ITEM);
+                inventory.setItem(2, PartyItems.START_BOT_FIGHT_ITEM);
             }
         }
 
-        inventory.setItem(0, PartyItems.icon(party));
+        inventory.setItem(4, PartyItems.icon(party));
         inventory.setItem(6, PartyItems.OTHER_PARTIES_ITEM);
         inventory.setItem(7, KitItems.OPEN_EDITOR_ITEM);
         inventory.setItem(8, PartyItems.LEAVE_PARTY_ITEM);

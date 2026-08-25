@@ -16,7 +16,7 @@ public final class OddManOutMenu extends Menu {
     private final Callback<Boolean> callback;
 
     public OddManOutMenu(Callback<Boolean> callback) {
-        super("Continue with unbalanced teams?");
+        super("Balance the split match?");
 
         this.callback = Preconditions.checkNotNull(callback, "callback");
     }

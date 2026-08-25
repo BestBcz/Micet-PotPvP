@@ -39,12 +39,12 @@ final class OtherPartyButton extends Button {
         description.add("&7Members:");
 
         for (UUID member : party.getMembers()) {
-            ChatColor color = party.isLeader(member) ? ChatColor.GREEN : ChatColor.GREEN;
+            ChatColor color = party.isLeader(member) ? ChatColor.AQUA : ChatColor.WHITE;
             description.add(ChatColor.GRAY + " - " + color + MicetPvP.getInstance().getUuidCache().name(member));
         }
 
         description.add("");
-        description.add(ChatColor.YELLOW.toString() + ChatColor.UNDERLINE + "Left-Click" + ChatColor.YELLOW + " to duel " + ChatColor.AQUA + MicetPvP.getInstance().getUuidCache().name(party.getLeader()) + ChatColor.YELLOW + "'s team.");
+        description.add(ChatColor.AQUA.toString() + ChatColor.UNDERLINE + "Left-Click" + ChatColor.GRAY + " to duel " + ChatColor.WHITE + MicetPvP.getInstance().getUuidCache().name(party.getLeader()) + ChatColor.GRAY + "'s team.");
 
         return description;
     }
