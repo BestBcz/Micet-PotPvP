@@ -37,10 +37,10 @@ public class StatisticsHandler implements Listener {
 
         Bukkit.getScheduler().runTaskTimerAsynchronously(MicetPvP.getInstance(), () -> {
 
-            long start = System.currentTimeMillis();
+            // long start = System.currentTimeMillis();
             statisticsMap.keySet().forEach(this::saveStatistics);
-            Bukkit.getLogger().info(
-                    "Saved " + statisticsMap.size() + " statistics in " + (System.currentTimeMillis() - start) + "ms.");
+            // Bukkit.getLogger().info(
+            //         "Saved " + statisticsMap.size() + " statistics in " + (System.currentTimeMillis() - start) + "ms.");
 
         }, 30 * 20, 30 * 20);
     }
