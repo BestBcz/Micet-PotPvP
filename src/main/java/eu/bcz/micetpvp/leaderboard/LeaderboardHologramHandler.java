@@ -6,9 +6,10 @@ import com.comphenix.protocol.events.ListenerPriority;
 import com.comphenix.protocol.events.PacketAdapter;
 import com.comphenix.protocol.events.PacketEvent;
 import com.comphenix.protocol.events.PacketListener;
-import com.comphenix.protocol.wrappers.EnumWrappers.EntityUseAction;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.kittype.KitType;
+import net.minecraft.server.v1_7_R4.EnumEntityUseAction;
+import net.minecraft.server.v1_7_R4.PacketPlayInUseEntity;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
@@ -409,11 +410,17 @@ public final class LeaderboardHologramHandler implements Listener {
                 PacketType.Play.Client.USE_ENTITY) {
             @Override
             public void onPacketReceiving(PacketEvent event) {
-                EntityUseAction action = event.getPacket().getEntityUseActions().readSafely(0);
+                PacketPlayInUseEntity packet = (PacketPlayInUseEntity) event.getPacket().getHandle();
+                EnumEntityUseAction action = packet.c();
                 ClickDirection direction;
-                if (action == EntityUseAction.ATTACK) {
+                if (action == EnumEntityUseAction.ATTACK) {
                     direction = ClickDirection.PREVIOUS;
-                } else if (action == EntityUseAction.INTERACT || action == EntityUseAction.INTERACT_AT) {
+                } else if (action == EnumEntityUseAction.INTERACT) {
+                    direction = ClickDirection.NEXT;
+                } else if (action == null) {
+                    // mSpigot consumes 1.8+ INTERACT_AT data but cannot represent the
+                    // action in the 1.7 enum. ProtocolLib's enum converter throws on
+                    // that null value, so handle the known modern-client action here.
                     direction = ClickDirection.NEXT;
                 } else {
                     return;
