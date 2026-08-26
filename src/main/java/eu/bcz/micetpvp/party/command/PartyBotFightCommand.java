@@ -57,7 +57,7 @@ public final class PartyBotFightCommand {
                     );
                 }).openMenu(sender);
             }).openMenu(sender);
-        }, false, "Select a kit for Party Vs Bot...", KitType::isBotDuelEnabled).openMenu(sender);
+        }, false, "Select a kit", KitType::isBotDuelEnabled).openMenu(sender);
     }
 
     private static Party getPartyReadyToStart(Player sender) {
