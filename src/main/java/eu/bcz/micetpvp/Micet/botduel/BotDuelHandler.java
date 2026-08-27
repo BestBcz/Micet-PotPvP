@@ -9,6 +9,7 @@ import eu.bcz.micetpvp.match.MatchHandler;
 import eu.bcz.micetpvp.match.MatchTeam;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.permissions.PermissionAttachment;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -34,6 +35,18 @@ public class BotDuelHandler {
     private static final int REQUEST_TOKEN_LENGTH = 4;
     private static final long PENDING_TIMEOUT_MILLIS = 12_000L;
     private static final long NEXT_BOT_DELAY_TICKS = 20L;
+    /** Minimum time between two voluntary target switches to avoid per-tick oscillation. */
+    private static final long TARGET_SWITCH_COOLDOWN_MILLIS = 650L;
+    /**
+     * Equivalent to adding roughly five blocks of squared distance for every
+     * nearby teammate already covering a target. This normally spreads bots
+     * across players, while still allowing focus fire when alternatives are far.
+     */
+    private static final double TARGET_ENGAGEMENT_PENALTY = 25.0D;
+    private static final double TARGET_DISTANT_ENGAGEMENT_PENALTY = 8.0D;
+    private static final double TARGET_STICKINESS_BONUS = 2.25D;
+    private static final double TARGET_SWITCH_MARGIN = 1.0D;
+    private static final double NEARBY_ENGAGEMENT_DISTANCE_SQUARED = 36.0D;
 
     private static final BotDuelHandler instance = new BotDuelHandler();
 
@@ -48,6 +61,7 @@ public class BotDuelHandler {
     private final Map<UUID, PendingBotDuel> activeBotDuels = new ConcurrentHashMap<>();
     private final Map<UUID, Boolean> activeBotRequeueAllowed = new ConcurrentHashMap<>();
     private final Map<UUID, UUID> botTargets = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> botTargetSwitchTimes = new ConcurrentHashMap<>();
     private final Map<UUID, PermissionAttachment> botBypassAttachments = new ConcurrentHashMap<>();
     private BukkitTask pendingCleanupTask;
 
@@ -443,7 +457,7 @@ public class BotDuelHandler {
         botBypassAttachments.clear();
     }
 
-    public UUID getBotTarget(UUID botUuid) {
+    public synchronized UUID getBotTarget(UUID botUuid) {
         Match match = activeBotMatches.get(botUuid);
         if (match == null) {
             return null;
@@ -451,24 +465,59 @@ public class BotDuelHandler {
 
         MatchTeam botTeam = match.getTeam(botUuid);
         if (botTeam == null) {
+            clearBotTarget(botUuid);
             return null;
         }
 
         UUID currentTarget = botTargets.get(botUuid);
-        if (currentTarget != null) {
-            MatchTeam targetTeam = match.getTeam(currentTarget);
-            if (targetTeam != null && targetTeam != botTeam) {
-                return currentTarget;
+        if (!isAliveOpponent(match, botTeam, currentTarget)) {
+            currentTarget = null;
+        }
+
+        List<UUID> opponents = getAliveOpponents(match, botTeam);
+        if (opponents.isEmpty()) {
+            clearBotTarget(botUuid);
+            return null;
+        }
+
+        UUID bestTarget = null;
+        double bestScore = Double.MAX_VALUE;
+        for (UUID opponentUuid : opponents) {
+            double score = scoreTarget(match, botTeam, botUuid, opponentUuid, currentTarget);
+            if (score < bestScore || (score == bestScore
+                    && (bestTarget == null || opponentUuid.compareTo(bestTarget) < 0))) {
+                bestTarget = opponentUuid;
+                bestScore = score;
             }
         }
 
-        UUID nextTarget = findAliveOpponent(match, botUuid);
-        if (nextTarget == null) {
-            botTargets.remove(botUuid);
-        } else {
-            botTargets.put(botUuid, nextTarget);
+        if (bestTarget == null) {
+            clearBotTarget(botUuid);
+            return null;
         }
-        return nextTarget;
+
+        if (currentTarget == null) {
+            setBotTarget(botUuid, bestTarget);
+            return bestTarget;
+        }
+
+        if (currentTarget.equals(bestTarget)) {
+            return currentTarget;
+        }
+
+        long now = System.currentTimeMillis();
+        long lastSwitch = botTargetSwitchTimes.getOrDefault(botUuid, 0L);
+        if (now - lastSwitch < TARGET_SWITCH_COOLDOWN_MILLIS) {
+            return currentTarget;
+        }
+
+        double currentScore = scoreTarget(match, botTeam, botUuid, currentTarget, currentTarget);
+        if (bestScore + TARGET_SWITCH_MARGIN < currentScore) {
+            setBotTarget(botUuid, bestTarget);
+            return bestTarget;
+        }
+
+        return currentTarget;
     }
 
     private UUID findAliveOpponent(Match match, UUID botUuid) {
@@ -486,6 +535,87 @@ public class BotDuelHandler {
             }
         }
         return null;
+    }
+
+    private List<UUID> getAliveOpponents(Match match, MatchTeam botTeam) {
+        List<UUID> opponents = new ArrayList<>();
+        for (MatchTeam team : match.getTeams()) {
+            if (team != botTeam) {
+                for (UUID opponentUuid : team.getAliveMembers()) {
+                    Player opponent = Bukkit.getPlayer(opponentUuid);
+                    if (opponent != null && opponent.isOnline()) {
+                        opponents.add(opponentUuid);
+                    }
+                }
+            }
+        }
+        return opponents;
+    }
+
+    private boolean isAliveOpponent(Match match, MatchTeam botTeam, UUID candidateUuid) {
+        if (candidateUuid == null) {
+            return false;
+        }
+        MatchTeam candidateTeam = match.getTeam(candidateUuid);
+        return candidateTeam != null && candidateTeam != botTeam;
+    }
+
+    private double scoreTarget(Match match, MatchTeam botTeam, UUID botUuid, UUID targetUuid,
+            UUID currentTarget) {
+        double distanceScore = distanceSquared(botUuid, targetUuid);
+        if (distanceScore == Double.MAX_VALUE) {
+            return distanceScore;
+        }
+
+        double engagementPenalty = 0.0D;
+        for (Map.Entry<UUID, UUID> assignment : botTargets.entrySet()) {
+            UUID otherBotUuid = assignment.getKey();
+            if (otherBotUuid.equals(botUuid) || !targetUuid.equals(assignment.getValue())
+                    || activeBotMatches.get(otherBotUuid) != match
+                    || match.getTeam(otherBotUuid) != botTeam) {
+                continue;
+            }
+
+            double teammateDistance = distanceSquared(otherBotUuid, targetUuid);
+            engagementPenalty += teammateDistance <= NEARBY_ENGAGEMENT_DISTANCE_SQUARED
+                    ? TARGET_ENGAGEMENT_PENALTY
+                    : TARGET_DISTANT_ENGAGEMENT_PENALTY;
+        }
+
+        double stickiness = targetUuid.equals(currentTarget) ? TARGET_STICKINESS_BONUS : 0.0D;
+        return distanceScore + engagementPenalty - stickiness;
+    }
+
+    private double distanceSquared(UUID firstUuid, UUID secondUuid) {
+        Player first = Bukkit.getPlayer(firstUuid);
+        Player second = Bukkit.getPlayer(secondUuid);
+        if (first == null || second == null || !first.isOnline() || !second.isOnline()) {
+            return Double.MAX_VALUE;
+        }
+
+        Location firstLocation = first.getLocation();
+        Location secondLocation = second.getLocation();
+        if (firstLocation.getWorld() == null || secondLocation.getWorld() == null
+                || !firstLocation.getWorld().equals(secondLocation.getWorld())) {
+            return Double.MAX_VALUE;
+        }
+
+        double deltaX = firstLocation.getX() - secondLocation.getX();
+        double deltaY = (firstLocation.getY() - secondLocation.getY()) * 0.65D;
+        double deltaZ = firstLocation.getZ() - secondLocation.getZ();
+        return deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ;
+    }
+
+    private void setBotTarget(UUID botUuid, UUID targetUuid) {
+        UUID previousTarget = botTargets.put(botUuid, targetUuid);
+        if (!targetUuid.equals(previousTarget)) {
+            botTargetSwitchTimes.put(botUuid, System.currentTimeMillis());
+        }
+    }
+
+    private void clearBotTarget(UUID botUuid) {
+        botTargets.remove(botUuid);
+        botTargetSwitchTimes.remove(botUuid);
     }
 
     public Set<UUID> getBotFriendlyUuids(UUID botUuid) {
@@ -540,7 +670,7 @@ public class BotDuelHandler {
         activeBotMatches.remove(botUuid);
         activeBotDuels.remove(botUuid);
         activeBotRequeueAllowed.remove(botUuid);
-        botTargets.remove(botUuid);
+        clearBotTarget(botUuid);
     }
 
     public Iterable<UUID> getActiveBots() {
