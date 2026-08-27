@@ -70,7 +70,7 @@ public final class PartyBotFightCommand {
             sender.sendMessage(MicetPvP.getInstance().getMessageConfig().get("party.not-leader"));
             return null;
         }
-        if (!MicetPvPValidation.canStartFfa(party, sender)) {
+        if (!MicetPvPValidation.canStartBotFight(party, sender)) {
             return null;
         }
         return party;

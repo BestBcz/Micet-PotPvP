@@ -19,6 +19,10 @@ import org.bukkit.entity.Player;
 
 import lombok.experimental.UtilityClass;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
 @UtilityClass
 public final class MicetPvPValidation {
 
@@ -339,30 +343,18 @@ public final class MicetPvPValidation {
     }
 
     public static boolean canStartTeamSplit(Party party, Player initiator) {
-        if (party.getMembers().size() < 2) {
-            initiator.sendMessage(ChatColor.RED + "You need at least two party members to start a party game.");
-            return false;
-        }
-
-        if (isInQueue(party)) {
-            initiator.sendMessage(CANNOT_DO_THIS_WHILE_QUEUED);
-            return false;
-        }
-
-        if (!isInLobby(initiator)) {
-            initiator.sendMessage(CANNOT_DO_THIS_WHILE_NOT_IN_LOBBY);
-            return false;
-        }
-
-        if (isInTournament(party)) {
-            initiator.sendMessage(CANNOT_DO_THIS_WHILST_IN_TOURNAMENT);
-            return false;
-        }
-
-        return true;
+        return canStartPartyGame(party, initiator);
     }
 
     public static boolean canStartFfa(Party party, Player initiator) {
+        return canStartPartyGame(party, initiator);
+    }
+
+    public static boolean canStartBotFight(Party party, Player initiator) {
+        return canStartPartyGame(party, initiator);
+    }
+
+    private static boolean canStartPartyGame(Party party, Player initiator) {
         if (party.getMembers().size() < 2) {
             initiator.sendMessage(ChatColor.RED + "You need at least two party members to start a party game.");
             return false;
@@ -383,7 +375,36 @@ public final class MicetPvPValidation {
             return false;
         }
 
-        return true;
+        return arePartyMembersFreeForMatch(party, initiator);
+    }
+
+    private static boolean arePartyMembersFreeForMatch(Party party, Player initiator) {
+        MatchHandler matchHandler = MicetPvP.getInstance().getMatchHandler();
+        List<String> busyMemberNames = new ArrayList<>();
+
+        for (UUID memberUuid : party.getMembers()) {
+            Player member = Bukkit.getPlayer(memberUuid);
+            if (member == null || !member.isOnline()) {
+                continue;
+            }
+
+            Match match = matchHandler.getMatchPlayingOrSpectating(member);
+            if (match != null
+                    && match.getState() != MatchState.ENDING
+                    && match.getState() != MatchState.TERMINATED) {
+                busyMemberNames.add(member.getName());
+            }
+        }
+
+        if (busyMemberNames.isEmpty()) {
+            return true;
+        }
+
+        String names = String.join(ChatColor.RED + ", " + ChatColor.YELLOW, busyMemberNames);
+        initiator.sendMessage(ChatColor.RED + "Party game cannot start because these members are currently "
+                + "playing or spectating a match: " + ChatColor.YELLOW + names + ChatColor.RED + ".");
+        initiator.sendMessage(ChatColor.RED + "They must leave their current match before you try again.");
+        return false;
     }
 
     private static boolean getSetting(Player player, Setting setting) {
