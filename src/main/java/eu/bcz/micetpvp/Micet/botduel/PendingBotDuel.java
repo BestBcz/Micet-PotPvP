@@ -1,6 +1,5 @@
 package eu.bcz.micetpvp.Micet.botduel;
 
-import java.util.Locale;
 import java.util.UUID;
 
 public final class PendingBotDuel {
@@ -47,10 +46,6 @@ public final class PendingBotDuel {
     }
 
     public boolean matchesBotUsername(String username) {
-        if (username == null || username.isEmpty()) {
-            return false;
-        }
-
-        return username.toUpperCase(Locale.ROOT).endsWith(requestToken);
+        return BotDuelHandler.getInstance().isBotUsername(username, requestToken);
     }
 }
