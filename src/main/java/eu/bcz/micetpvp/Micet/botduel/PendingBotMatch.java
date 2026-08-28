@@ -14,7 +14,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Tracks a match while its MineralBot players are joining one at a time.
+ * Tracks a match while independently requested MineralBot players join in parallel.
  * Human participants are fixed when the request starts; bot UUIDs are appended
  * to {@code botTeamIndex} only after every requested bot has connected.
  */
@@ -30,8 +30,7 @@ public final class PendingBotMatch {
     private final boolean requeueAllowed;
     private final String displayName;
     private final Map<UUID, PendingBotDuel> connectedBots = new LinkedHashMap<>();
-
-    private String currentRequestToken;
+    private final Map<String, PendingBotDuel> outstandingRequests = new LinkedHashMap<>();
 
     PendingBotMatch(UUID ownerUuid, String kitTypeId, BotDifficulty difficulty, int latencyMillis,
             List<? extends Collection<UUID>> baseTeams, int botTeamIndex, int expectedBotCount,
@@ -88,24 +87,46 @@ public final class PendingBotMatch {
         return connectedBots.size() >= expectedBotCount;
     }
 
-    public synchronized void setCurrentRequestToken(String requestToken) {
-        this.currentRequestToken = requestToken;
+    public synchronized int getOutstandingRequestCount() {
+        return outstandingRequests.size();
     }
 
-    public synchronized boolean matchesCurrentRequest(PendingBotDuel pendingDuel) {
+    public synchronized int getMissingRequestCount() {
+        return Math.max(0, expectedBotCount - connectedBots.size() - outstandingRequests.size());
+    }
+
+    public synchronized boolean addOutstandingRequest(PendingBotDuel pendingDuel) {
+        if (pendingDuel == null || isComplete() || !ownerUuid.equals(pendingDuel.getPlayerUuid())
+                || connectedBots.size() + outstandingRequests.size() >= expectedBotCount) {
+            return false;
+        }
+
+        outstandingRequests.put(pendingDuel.getRequestToken(), pendingDuel);
+        return true;
+    }
+
+    public synchronized boolean removeOutstandingRequest(PendingBotDuel pendingDuel) {
+        return pendingDuel != null
+                && outstandingRequests.remove(pendingDuel.getRequestToken(), pendingDuel);
+    }
+
+    public synchronized boolean matchesOutstandingRequest(PendingBotDuel pendingDuel) {
         return pendingDuel != null
                 && ownerUuid.equals(pendingDuel.getPlayerUuid())
-                && currentRequestToken != null
-                && currentRequestToken.equalsIgnoreCase(pendingDuel.getRequestToken());
+                && outstandingRequests.get(pendingDuel.getRequestToken()) == pendingDuel;
     }
 
     public synchronized boolean addConnectedBot(UUID botUuid, PendingBotDuel request) {
-        if (isComplete() || connectedBots.containsKey(botUuid) || !matchesCurrentRequest(request)) {
+        if (isComplete() || connectedBots.containsKey(botUuid) || !matchesOutstandingRequest(request)) {
             return false;
         }
+        outstandingRequests.remove(request.getRequestToken(), request);
         connectedBots.put(botUuid, request);
-        currentRequestToken = null;
         return true;
+    }
+
+    public synchronized PendingBotDuel removeConnectedBot(UUID botUuid) {
+        return connectedBots.remove(botUuid);
     }
 
     public synchronized Set<UUID> getConnectedBots() {
@@ -116,12 +137,24 @@ public final class PendingBotMatch {
         return connectedBots.get(botUuid);
     }
 
+    public synchronized Collection<PendingBotDuel> getOutstandingRequests() {
+        return ImmutableList.copyOf(outstandingRequests.values());
+    }
+
+    public synchronized Collection<PendingBotDuel> getAllRequests() {
+        List<PendingBotDuel> requests = new ArrayList<>(connectedBots.values());
+        requests.addAll(outstandingRequests.values());
+        return ImmutableList.copyOf(requests);
+    }
+
     public synchronized boolean containsRequestToken(String requestToken) {
         if (requestToken == null) {
             return false;
         }
-        if (currentRequestToken != null && currentRequestToken.equalsIgnoreCase(requestToken)) {
-            return true;
+        for (String outstandingToken : outstandingRequests.keySet()) {
+            if (outstandingToken.equalsIgnoreCase(requestToken)) {
+                return true;
+            }
         }
         for (PendingBotDuel request : connectedBots.values()) {
             if (request.getRequestToken().equalsIgnoreCase(requestToken)) {

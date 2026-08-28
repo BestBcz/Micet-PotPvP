@@ -32,9 +32,8 @@ public class BotDuelHandler {
     private static final String FF_BYPASS_PERMISSION = "fairfight.bypass";
     private static final String VERUS_BYPASS_PERMISSION = "verus.bypass";
     private static final String REQUEST_TOKEN_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-    private static final int REQUEST_TOKEN_LENGTH = 4;
-    private static final long PENDING_TIMEOUT_MILLIS = 12_000L;
-    private static final long NEXT_BOT_DELAY_TICKS = 20L;
+    private static final int REQUEST_TOKEN_LENGTH = 6;
+    private static final long PENDING_TIMEOUT_MILLIS = 45_000L;
     /** Minimum time between two voluntary target switches to avoid per-tick oscillation. */
     private static final long TARGET_SWITCH_COOLDOWN_MILLIS = 650L;
     /**
@@ -50,8 +49,8 @@ public class BotDuelHandler {
 
     private static final BotDuelHandler instance = new BotDuelHandler();
 
-    /** Current one-bot request for each match owner. */
-    private final Map<UUID, PendingBotDuel> pendingBotDuels = new ConcurrentHashMap<>();
+    /** Concurrent one-bot requests, keyed by their globally unique request token. */
+    private final Map<String, PendingBotDuel> pendingBotDuels = new ConcurrentHashMap<>();
     /** Whole match bootstrap, including bots which have already joined. */
     private final Map<UUID, PendingBotMatch> pendingBotMatches = new ConcurrentHashMap<>();
     /** Connected pre-match bot -> pending match owner. */
@@ -81,20 +80,50 @@ public class BotDuelHandler {
                 latencyMillis,
                 generateRequestToken()
         );
-        pendingBotDuels.put(playerUuid, pendingDuel);
+        pendingBotDuels.put(pendingDuel.getRequestToken(), pendingDuel);
         return pendingDuel;
     }
 
     public boolean hasPendingDuel(UUID playerUuid) {
-        return pendingBotDuels.containsKey(playerUuid) || pendingBotMatches.containsKey(playerUuid);
+        return findPendingDuel(playerUuid) != null || pendingBotMatches.containsKey(playerUuid);
     }
 
     public PendingBotDuel getPendingDuel(UUID playerUuid) {
-        return pendingBotDuels.get(playerUuid);
+        return findPendingDuel(playerUuid);
     }
 
     public PendingBotDuel consumePendingDuel(UUID playerUuid) {
-        return pendingBotDuels.remove(playerUuid);
+        PendingBotDuel pendingDuel = findPendingDuel(playerUuid);
+        return pendingDuel == null ? null : consumePendingDuel(playerUuid, pendingDuel.getRequestToken());
+    }
+
+    public PendingBotDuel consumePendingDuel(UUID playerUuid, String requestToken) {
+        if (playerUuid == null || requestToken == null) {
+            return null;
+        }
+
+        PendingBotDuel pendingDuel = pendingBotDuels.get(requestToken);
+        if (pendingDuel == null || !playerUuid.equals(pendingDuel.getPlayerUuid())) {
+            return null;
+        }
+        return pendingBotDuels.remove(requestToken, pendingDuel) ? pendingDuel : null;
+    }
+
+    public boolean isPendingDuel(PendingBotDuel pendingDuel) {
+        return pendingDuel != null
+                && pendingBotDuels.get(pendingDuel.getRequestToken()) == pendingDuel;
+    }
+
+    private PendingBotDuel findPendingDuel(UUID playerUuid) {
+        if (playerUuid == null) {
+            return null;
+        }
+        for (PendingBotDuel pendingDuel : pendingBotDuels.values()) {
+            if (pendingDuel != null && playerUuid.equals(pendingDuel.getPlayerUuid())) {
+                return pendingDuel;
+            }
+        }
+        return null;
     }
 
     public PendingBotDuel requestBotDuel(Player player, KitType kitType, BotDifficulty difficulty) {
@@ -216,53 +245,63 @@ public class BotDuelHandler {
                 + ChatColor.GRAY + ", " + difficulty.getFormattedName()
                 + ChatColor.GRAY + ", " + ChatColor.WHITE + latencyMillis + "ms" + ChatColor.AQUA + ")...");
 
-        if (!requestNextBot(pendingMatch)) {
+        if (requestMissingBots(pendingMatch) < 1) {
+            abortPendingBotMatch(owner.getUniqueId(), ChatColor.RED + "Failed to send bot match request.");
             return null;
         }
         return pendingMatch;
     }
 
-    private boolean requestNextBot(PendingBotMatch pendingMatch) {
+    private int requestMissingBots(PendingBotMatch pendingMatch) {
         if (pendingMatch == null || pendingMatch.isComplete()
                 || pendingBotMatches.get(pendingMatch.getOwnerUuid()) != pendingMatch) {
-            return false;
+            return 0;
         }
 
         Player owner = Bukkit.getPlayer(pendingMatch.getOwnerUuid());
         if (owner == null || !owner.isOnline()) {
             abortPendingBotMatch(pendingMatch.getOwnerUuid(), null);
-            return false;
+            return 0;
         }
 
-        PendingBotDuel pendingDuel = registerPendingDuel(
-                pendingMatch.getOwnerUuid(),
-                pendingMatch.getKitTypeId(),
-                pendingMatch.getDifficulty(),
-                pendingMatch.getLatencyMillis()
-        );
-        pendingMatch.setCurrentRequestToken(pendingDuel.getRequestToken());
+        int missingCount = pendingMatch.getMissingRequestCount();
+        int requestedCount = 0;
+        for (int index = 0; index < missingCount; index++) {
+            PendingBotDuel pendingDuel = registerPendingDuel(
+                    pendingMatch.getOwnerUuid(),
+                    pendingMatch.getKitTypeId(),
+                    pendingMatch.getDifficulty(),
+                    pendingMatch.getLatencyMillis()
+            );
+            if (!pendingMatch.addOutstandingRequest(pendingDuel)) {
+                pendingBotDuels.remove(pendingDuel.getRequestToken(), pendingDuel);
+                continue;
+            }
 
-        try {
-            ByteArrayDataOutput out = ByteStreams.newDataOutput();
-            out.writeUTF("BotDuel");
-            out.writeUTF(owner.getUniqueId().toString());
-            out.writeUTF(MicetPvP.getInstance().getRemoteServerName());
-            out.writeUTF(pendingMatch.getKitTypeId());
-            out.writeUTF(pendingMatch.getDifficulty().getId());
-            out.writeUTF(pendingDuel.getRequestToken());
-            out.writeInt(pendingMatch.getLatencyMillis());
+            try {
+                ByteArrayDataOutput out = ByteStreams.newDataOutput();
+                out.writeUTF("BotDuel");
+                out.writeUTF(owner.getUniqueId().toString());
+                out.writeUTF(MicetPvP.getInstance().getRemoteServerName());
+                out.writeUTF(pendingMatch.getKitTypeId());
+                out.writeUTF(pendingMatch.getDifficulty().getId());
+                out.writeUTF(pendingDuel.getRequestToken());
+                out.writeInt(pendingMatch.getLatencyMillis());
 
-            owner.sendPluginMessage(MicetPvP.getInstance(), "MineralBot", out.toByteArray());
-            owner.sendMessage(ChatColor.GRAY + "Requesting bot " + ChatColor.WHITE
-                    + (pendingMatch.getConnectedBotCount() + 1) + ChatColor.GRAY + "/" + ChatColor.WHITE
-                    + pendingMatch.getExpectedBotCount() + ChatColor.GRAY + "...");
-            return true;
-        } catch (Exception e) {
-            pendingBotDuels.remove(owner.getUniqueId(), pendingDuel);
-            abortPendingBotMatch(owner.getUniqueId(), ChatColor.RED + "Failed to send bot match request.");
-            e.printStackTrace();
-            return false;
+                owner.sendPluginMessage(MicetPvP.getInstance(), "MineralBot", out.toByteArray());
+                requestedCount++;
+            } catch (Exception e) {
+                pendingMatch.removeOutstandingRequest(pendingDuel);
+                pendingBotDuels.remove(pendingDuel.getRequestToken(), pendingDuel);
+                e.printStackTrace();
+            }
         }
+
+        if (requestedCount > 0) {
+            owner.sendMessage(ChatColor.GRAY + "Requesting " + ChatColor.WHITE + requestedCount
+                    + ChatColor.GRAY + (requestedCount == 1 ? " bot" : " bots") + ChatColor.GRAY + " in parallel...");
+        }
+        return requestedCount;
     }
 
     public PendingBotMatch acceptConnectedBot(Player bot, PendingBotDuel pendingDuel) {
@@ -279,18 +318,30 @@ public class BotDuelHandler {
         return pendingMatch;
     }
 
-    public void requestNextBotLater(PendingBotMatch pendingMatch) {
+    public void requestMissingBotsLater(PendingBotMatch pendingMatch) {
         if (pendingMatch == null || pendingMatch.isComplete()) {
             return;
         }
-
-        Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> requestNextBot(pendingMatch),
-                NEXT_BOT_DELAY_TICKS);
+        Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> requestMissingBots(pendingMatch), 1L);
     }
 
     public Match startPendingBotMatch(PendingBotMatch pendingMatch) {
         if (pendingMatch == null || !pendingMatch.isComplete()
                 || pendingBotMatches.get(pendingMatch.getOwnerUuid()) != pendingMatch) {
+            return null;
+        }
+
+        boolean missingConnectedBot = false;
+        for (UUID botUuid : pendingMatch.getConnectedBots()) {
+            Player bot = Bukkit.getPlayer(botUuid);
+            if (bot == null || !bot.isOnline()) {
+                pendingBotOwners.remove(botUuid);
+                pendingMatch.removeConnectedBot(botUuid);
+                missingConnectedBot = true;
+            }
+        }
+        if (missingConnectedBot) {
+            requestMissingBots(pendingMatch);
             return null;
         }
 
@@ -311,7 +362,7 @@ public class BotDuelHandler {
             }
 
             pendingBotMatches.remove(pendingMatch.getOwnerUuid(), pendingMatch);
-            pendingBotDuels.remove(pendingMatch.getOwnerUuid());
+            removePendingDuelsForOwner(pendingMatch.getOwnerUuid());
 
             for (UUID botUuid : pendingMatch.getConnectedBots()) {
                 pendingBotOwners.remove(botUuid);
@@ -336,21 +387,25 @@ public class BotDuelHandler {
     }
 
     public boolean failPendingDuel(UUID playerUuid, String requestToken, String message) {
-        PendingBotDuel pendingDuel = pendingBotDuels.get(playerUuid);
+        PendingBotDuel pendingDuel = requestToken == null || requestToken.isEmpty()
+                ? findPendingDuel(playerUuid)
+                : pendingBotDuels.get(requestToken);
         if (pendingDuel == null) {
             return false;
         }
 
-        if (requestToken != null && !requestToken.isEmpty()
-                && !pendingDuel.getRequestToken().equalsIgnoreCase(requestToken)) {
+        if (!playerUuid.equals(pendingDuel.getPlayerUuid()) || (requestToken != null && !requestToken.isEmpty()
+                && !pendingDuel.getRequestToken().equalsIgnoreCase(requestToken))) {
             return false;
         }
 
-        if (!pendingBotDuels.remove(playerUuid, pendingDuel)) {
+        if (!pendingBotDuels.remove(pendingDuel.getRequestToken(), pendingDuel)) {
             return false;
         }
 
-        if (pendingBotMatches.containsKey(playerUuid)) {
+        PendingBotMatch pendingMatch = pendingBotMatches.get(playerUuid);
+        if (pendingMatch != null) {
+            pendingMatch.removeOutstandingRequest(pendingDuel);
             abortPendingBotMatch(playerUuid, message);
         } else {
             Player player = Bukkit.getPlayer(playerUuid);
@@ -392,15 +447,43 @@ public class BotDuelHandler {
             }
         }
 
-        pendingBotDuels.remove(uuid);
+        removePendingDuelsForOwner(uuid);
         return false;
+    }
+
+    public boolean handlePendingBotDisconnect(UUID botUuid) {
+        UUID ownerUuid = pendingBotOwners.remove(botUuid);
+        if (ownerUuid == null) {
+            return false;
+        }
+
+        PendingBotMatch pendingMatch = pendingBotMatches.get(ownerUuid);
+        if (pendingMatch == null) {
+            return true;
+        }
+
+        PendingBotDuel disconnectedRequest = pendingMatch.removeConnectedBot(botUuid);
+        if (disconnectedRequest != null) {
+            sendBotRequestCancelled(disconnectedRequest.getRequestToken());
+        }
+
+        Player owner = Bukkit.getPlayer(ownerUuid);
+        if (owner != null && owner.isOnline()) {
+            owner.sendMessage(ChatColor.GRAY + "A bot disconnected during setup; requesting a replacement...");
+        }
+        requestMissingBots(pendingMatch);
+        return true;
     }
 
     public void abortPendingBotMatch(UUID ownerUuid, String message) {
         PendingBotMatch pendingMatch = pendingBotMatches.remove(ownerUuid);
-        pendingBotDuels.remove(ownerUuid);
+        removePendingDuelsForOwner(ownerUuid);
         if (pendingMatch == null) {
             return;
+        }
+
+        for (PendingBotDuel request : pendingMatch.getAllRequests()) {
+            sendBotRequestCancelled(request.getRequestToken());
         }
 
         Player owner = Bukkit.getPlayer(ownerUuid);
@@ -414,6 +497,57 @@ public class BotDuelHandler {
             if (bot != null && bot.isOnline()) {
                 revokeAntiCheatBypass(bot);
                 bot.kickPlayer(ChatColor.RED + "Bot match setup was cancelled.");
+            }
+        }
+    }
+
+    public void notifyBotRequestAccepted(Player bot, PendingBotDuel pendingDuel) {
+        if (bot == null || pendingDuel == null) {
+            return;
+        }
+
+        try {
+            ByteArrayDataOutput out = ByteStreams.newDataOutput();
+            out.writeUTF("BotRequestAccepted");
+            out.writeUTF(bot.getUniqueId().toString());
+            out.writeUTF(pendingDuel.getRequestToken());
+            sendControlPluginMessage(out.toByteArray());
+        } catch (Exception e) {
+            MicetPvP.getInstance().getLogger().warning("Failed to acknowledge bot request "
+                    + pendingDuel.getRequestToken() + ": " + e);
+        }
+    }
+
+    private void sendBotRequestCancelled(String requestToken) {
+        if (requestToken == null || requestToken.isEmpty()) {
+            return;
+        }
+
+        try {
+            ByteArrayDataOutput out = ByteStreams.newDataOutput();
+            out.writeUTF("BotRequestCancelled");
+            out.writeUTF(requestToken);
+            sendControlPluginMessage(out.toByteArray());
+        } catch (Exception e) {
+            MicetPvP.getInstance().getLogger().warning("Failed to cancel bot request " + requestToken + ": " + e);
+        }
+    }
+
+    private void sendControlPluginMessage(byte[] payload) {
+        for (Player carrier : Bukkit.getOnlinePlayers()) {
+            carrier.sendPluginMessage(MicetPvP.getInstance(), "MineralBot", payload);
+            return;
+        }
+    }
+
+    private void removePendingDuelsForOwner(UUID ownerUuid) {
+        if (ownerUuid == null) {
+            return;
+        }
+        for (Map.Entry<String, PendingBotDuel> entry : pendingBotDuels.entrySet()) {
+            PendingBotDuel pendingDuel = entry.getValue();
+            if (pendingDuel != null && ownerUuid.equals(pendingDuel.getPlayerUuid())) {
+                pendingBotDuels.remove(entry.getKey(), pendingDuel);
             }
         }
     }
@@ -695,16 +829,18 @@ public class BotDuelHandler {
     private void cleanupExpiredPendingDuels() {
         long now = System.currentTimeMillis();
 
-        for (Map.Entry<UUID, PendingBotDuel> entry : pendingBotDuels.entrySet()) {
+        for (Map.Entry<String, PendingBotDuel> entry : pendingBotDuels.entrySet()) {
             PendingBotDuel pendingDuel = entry.getValue();
             if (pendingDuel == null || now - pendingDuel.getCreatedAtMillis() < PENDING_TIMEOUT_MILLIS) {
                 continue;
             }
 
-            UUID playerUuid = entry.getKey();
-            if (pendingBotDuels.remove(playerUuid, pendingDuel)) {
+            UUID playerUuid = pendingDuel.getPlayerUuid();
+            if (pendingBotDuels.remove(entry.getKey(), pendingDuel)) {
                 String timeoutMessage = ChatColor.RED + "Bot match request timed out. Please try again.";
-                if (pendingBotMatches.containsKey(playerUuid)) {
+                PendingBotMatch pendingMatch = pendingBotMatches.get(playerUuid);
+                if (pendingMatch != null) {
+                    pendingMatch.removeOutstandingRequest(pendingDuel);
                     abortPendingBotMatch(playerUuid, timeoutMessage);
                 } else {
                     Player player = Bukkit.getPlayer(playerUuid);

@@ -81,14 +81,13 @@ public class BotDuelListener implements Listener, PluginMessageListener {
                 return;
             }
 
-            PendingBotDuel currentPending = handler.getPendingDuel(owner.getUniqueId());
-            if (currentPending == null
-                    || !currentPending.getRequestToken().equalsIgnoreCase(pendingDuel.getRequestToken())) {
+            if (!handler.isPendingDuel(pendingDuel)) {
                 bot.kickPlayer(ChatColor.RED + "No pending bot match request found.");
                 return;
             }
 
-            PendingBotDuel consumedDuel = handler.consumePendingDuel(owner.getUniqueId());
+            PendingBotDuel consumedDuel = handler.consumePendingDuel(
+                    owner.getUniqueId(), pendingDuel.getRequestToken());
             if (consumedDuel == null
                     || !consumedDuel.getRequestToken().equalsIgnoreCase(pendingDuel.getRequestToken())) {
                 bot.kickPlayer(ChatColor.RED + "No pending bot match request found.");
@@ -97,36 +96,51 @@ public class BotDuelListener implements Listener, PluginMessageListener {
 
             PendingBotMatch pendingMatch = handler.acceptConnectedBot(bot, consumedDuel);
             if (pendingMatch == null) {
+                handler.abortPendingBotMatch(owner.getUniqueId(),
+                        ChatColor.RED + "Bot match setup became inconsistent. Please try again.");
                 bot.kickPlayer(ChatColor.RED + "No pending bot match request found.");
                 return;
             }
+
+            handler.notifyBotRequestAccepted(bot, consumedDuel);
 
             owner.sendMessage(ChatColor.AQUA + bot.getName() + ChatColor.GRAY + " joined ("
                     + ChatColor.WHITE + pendingMatch.getConnectedBotCount() + ChatColor.GRAY + "/"
                     + ChatColor.WHITE + pendingMatch.getExpectedBotCount() + ChatColor.GRAY + ").");
 
             if (!pendingMatch.isComplete()) {
-                // Only ask the proxy for the next bot after this bot has fully joined.
-                handler.requestNextBotLater(pendingMatch);
+                handler.requestMissingBotsLater(pendingMatch);
                 return;
             }
 
-            Match match = handler.startPendingBotMatch(pendingMatch);
-            if (match == null) {
-                return;
-            }
+            // Give the final connection two ticks to finish its initial packet flush.
+            Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(),
+                    () -> startCompletedBotMatch(pendingMatch), 2L);
+        }, 1L);
+    }
 
-            owner.sendMessage(ChatColor.AQUA + pendingMatch.getDisplayName() + ChatColor.WHITE + " started!");
-            for (UUID startedBotUuid : pendingMatch.getConnectedBots()) {
-                Player startedBot = Bukkit.getPlayer(startedBotUuid);
-                PendingBotDuel botRequest = pendingMatch.getBotRequest(startedBotUuid);
-                UUID targetUuid = handler.getBotTarget(startedBotUuid);
-                if (startedBot != null && botRequest != null && targetUuid != null) {
-                    sendBotDuelStarted(owner, startedBot, botRequest, targetUuid,
-                            handler.getBotFriendlyUuids(startedBotUuid));
-                }
+    private void startCompletedBotMatch(PendingBotMatch pendingMatch) {
+        Player owner = Bukkit.getPlayer(pendingMatch.getOwnerUuid());
+        if (owner == null || !owner.isOnline()) {
+            handler.abortPendingBotMatch(pendingMatch.getOwnerUuid(), null);
+            return;
+        }
+
+        Match match = handler.startPendingBotMatch(pendingMatch);
+        if (match == null) {
+            return;
+        }
+
+        owner.sendMessage(ChatColor.AQUA + pendingMatch.getDisplayName() + ChatColor.WHITE + " started!");
+        for (UUID startedBotUuid : pendingMatch.getConnectedBots()) {
+            Player startedBot = Bukkit.getPlayer(startedBotUuid);
+            PendingBotDuel botRequest = pendingMatch.getBotRequest(startedBotUuid);
+            UUID targetUuid = handler.getBotTarget(startedBotUuid);
+            if (startedBot != null && botRequest != null && targetUuid != null) {
+                sendBotDuelStarted(owner, startedBot, botRequest, targetUuid,
+                        handler.getBotFriendlyUuids(startedBotUuid));
             }
-        }, 20L);
+        }
     }
 
     @EventHandler
@@ -135,6 +149,10 @@ public class BotDuelListener implements Listener, PluginMessageListener {
         UUID uuid = player.getUniqueId();
 
         handler.revokeAntiCheatBypass(player);
+
+        if (handler.handlePendingBotDisconnect(uuid)) {
+            return;
+        }
 
         if (handler.isBotInMatch(uuid)) {
             handler.cleanupBotMatch(uuid);
