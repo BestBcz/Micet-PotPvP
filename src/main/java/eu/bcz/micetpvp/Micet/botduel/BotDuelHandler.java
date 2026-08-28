@@ -33,6 +33,9 @@ public class BotDuelHandler {
     private static final String VERUS_BYPASS_PERMISSION = "verus.bypass";
     private static final String REQUEST_TOKEN_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     private static final int REQUEST_TOKEN_LENGTH = 6;
+    private static final String BOT_USERNAME_PREFIX = "_";
+    private static final int LEGACY_REQUEST_TOKEN_LENGTH = 4;
+    private static final int MAX_MINECRAFT_USERNAME_LENGTH = 16;
     private static final long PENDING_TIMEOUT_MILLIS = 45_000L;
     /** Minimum time between two voluntary target switches to avoid per-tick oscillation. */
     private static final long TARGET_SWITCH_COOLDOWN_MILLIS = 650L;
@@ -427,6 +430,111 @@ public class BotDuelHandler {
             }
         }
         return null;
+    }
+
+    /**
+     * Returns whether a username follows a MineralBot naming rule known by
+     * MicetPvP. This is intentionally public so integrations such as AquaCore
+     * do not need to duplicate the bot username format.
+     */
+    public boolean isBotUsername(String username) {
+        return this.isBotUsername(username, Collections.<String>emptyList());
+    }
+
+    /**
+     * Also accepts old kit IDs which are no longer loaded or bot-enabled. The
+     * extra IDs are used only for conservative migration of historical bot
+     * player documents.
+     */
+    public boolean isBotUsername(String username, Iterable<String> additionalLegacyKitTypeIds) {
+        if (this.matchesCurrentBotUsername(username)) {
+            return true;
+        }
+
+        for (KitType kitType : KitType.getAllTypes()) {
+            if (kitType != null
+                    && kitType.isBotDuelEnabled()
+                    && this.matchesLegacyBotUsername(username, kitType.getId())) {
+                return true;
+            }
+        }
+
+        if (additionalLegacyKitTypeIds != null) {
+            for (String kitTypeId : additionalLegacyKitTypeIds) {
+                if (this.matchesLegacyBotUsername(username, kitTypeId)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Exact live-request matcher. Unlike the migration matcher above, this
+     * cannot classify an unrelated player merely because their name has a bot
+     * shaped prefix.
+     */
+    public boolean isBotUsername(String username, String requestToken) {
+        return this.isValidRequestToken(requestToken, REQUEST_TOKEN_LENGTH)
+                && username != null
+                && username.equalsIgnoreCase(BOT_USERNAME_PREFIX + requestToken);
+    }
+
+    private boolean matchesCurrentBotUsername(String username) {
+        if (username == null
+                || username.length() != BOT_USERNAME_PREFIX.length() + REQUEST_TOKEN_LENGTH
+                || !username.startsWith(BOT_USERNAME_PREFIX)) {
+            return false;
+        }
+
+        return this.isValidRequestToken(
+                username.substring(BOT_USERNAME_PREFIX.length()),
+                REQUEST_TOKEN_LENGTH
+        );
+    }
+
+    private boolean matchesLegacyBotUsername(String username, String kitTypeId) {
+        String prefix = this.toLegacyBotUsernamePrefix(kitTypeId);
+        if (username == null
+                || prefix == null
+                || username.length() != prefix.length() + LEGACY_REQUEST_TOKEN_LENGTH
+                || !username.regionMatches(true, 0, prefix, 0, prefix.length())) {
+            return false;
+        }
+
+        return this.isValidRequestToken(
+                username.substring(prefix.length()),
+                LEGACY_REQUEST_TOKEN_LENGTH
+        );
+    }
+
+    private String toLegacyBotUsernamePrefix(String kitTypeId) {
+        if (kitTypeId == null) {
+            return null;
+        }
+
+        String sanitized = kitTypeId.replaceAll("[^A-Za-z0-9]", "");
+        if (sanitized.isEmpty()) {
+            sanitized = "Bot";
+        }
+
+        int maximumPrefixLength = MAX_MINECRAFT_USERNAME_LENGTH - LEGACY_REQUEST_TOKEN_LENGTH;
+        return sanitized.length() > maximumPrefixLength
+                ? sanitized.substring(0, maximumPrefixLength)
+                : sanitized;
+    }
+
+    private boolean isValidRequestToken(String token, int expectedLength) {
+        if (token == null || token.length() != expectedLength) {
+            return false;
+        }
+
+        for (int index = 0; index < token.length(); index++) {
+            if (REQUEST_TOKEN_CHARS.indexOf(token.charAt(index)) < 0) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public boolean isPendingBot(UUID uuid) {
