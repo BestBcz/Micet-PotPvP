@@ -64,6 +64,12 @@ public final class ArenaSchematic {
     @Getter @Setter private boolean sumoOnly = false;
 
     /**
+     * If this schematic can only be used for Boxing matches.
+     * Some schematics are built specifically for Boxing fights.
+     */
+    @Getter @Setter private boolean boxingOnly = false;
+
+    /**
      * If this schematic can be only be used for Spleef matches
      * Some schematics are built for specifically Spleef fights
      */

@@ -190,6 +190,7 @@ public final class MatchHandler {
         if (kitId.equals("BUILDUHC")) return schematic.isBuildUHCOnly();
         if (kitId.equals("SPLEEF")) return schematic.isSpleefOnly();
         if (kitId.equals("SUMO")) return schematic.isSumoOnly();
+        if (kitId.equalsIgnoreCase("BOXING")) return schematic.isBoxingOnly();
         if (kitId.equals("HCF")) return schematic.isHCFOnly();
         if (kitType.equals(KitType.teamFight)) return schematic.isTeamFightsOnly();
 
@@ -197,6 +198,7 @@ public final class MatchHandler {
         if (schematic.isBuildUHCOnly()) return kitId.equals("BUILDUHC");
         if (schematic.isSpleefOnly()) return kitId.equals("SPLEEF");
         if (schematic.isSumoOnly()) return kitId.equals("SUMO");
+        if (schematic.isBoxingOnly()) return kitId.equalsIgnoreCase("BOXING");
         if (schematic.isHCFOnly()) return kitId.equals("HCF");
         if (schematic.isBedFightOnly()) return kitType.isBedFight();
         if (schematic.isTopFightOnly()) return kitType.isTopFight();
