@@ -185,6 +185,19 @@ public final class MatchGeneralListener implements Listener {
             // spectators get a nice message, players just get cancelled
             if (match.isSpectator(player.getUniqueId())) {
                 player.teleport(arena.getSpectatorSpawn());
+            } else if (match.getState() == MatchState.COUNTDOWN) {
+                MatchTeam team = match.getTeam(player.getUniqueId());
+
+                // A delayed movement packet can arrive after the participant has
+                // already been teleported into the arena. During the countdown an
+                // out-of-bounds participant must always be returned to their team
+                // spawn, never to the spectator spawn.
+                if (team != null) {
+                    player.teleport(match.getSpawnLocation(team));
+                } else {
+                    event.setCancelled(true);
+                }
+                return;
             } else if (match.getKitType().isTopFight() && shouldProcessVoidDeath(match, player)) {
                 eliminateWithoutDeathEvent(match, player);
                 player.teleport(arena.getSpectatorSpawn());
