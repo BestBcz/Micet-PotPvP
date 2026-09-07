@@ -8,7 +8,6 @@ import eu.bcz.micetpvp.util.FancyPlayerInventory;
 import eu.bcz.micetpvp.util.ItemListener;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchHandler;
-import eu.bcz.micetpvp.match.MatchTeam;
 import eu.bcz.micetpvp.match.MatchUtils;
 import eu.bcz.micetpvp.match.SpectatorItems;
 
@@ -78,16 +77,10 @@ public final class SpectatorItemListener extends ItemListener {
         }
 
         Player clicked = (Player) event.getRightClicked();
-        MatchTeam clickedTeam = clickerMatch.getPreviousTeam(clicked.getUniqueId());
-
-        if (clickedTeam == null) {
-            clicker.sendMessage(ChatColor.RED + "Cannot view inventory of " + clicked.getName());
-            return;
-        }
-
         event.setCancelled(true);
-        clicker.sendMessage(ChatColor.AQUA + "Opening inventory of: " + clicked.getName());
-        FancyPlayerInventory.open(clicked, clicker);
+        if (FancyPlayerInventory.open(clicked, clicker)) {
+            clicker.sendMessage(ChatColor.AQUA + "Opening inventory of: " + clicked.getName());
+        }
     }
 
     @EventHandler

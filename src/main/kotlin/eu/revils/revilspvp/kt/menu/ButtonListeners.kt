@@ -8,6 +8,7 @@ import org.bukkit.event.inventory.ClickType
 import org.bukkit.Bukkit
 import org.bukkit.event.EventHandler
 import org.bukkit.event.inventory.InventoryClickEvent
+import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.event.EventPriority
 
 class ButtonListeners : Listener {
@@ -18,6 +19,14 @@ class ButtonListeners : Listener {
         val openMenu = Menu.currentlyOpenedMenus[player.name]
 
         if (openMenu != null) {
+            if (openMenu.readOnly) {
+                event.isCancelled = true
+                if (event.rawSlot >= 0 && event.rawSlot < event.view.topInventory.size &&
+                    (event.click == ClickType.LEFT || event.click == ClickType.RIGHT)) {
+                    openMenu.buttons[event.rawSlot]?.clicked(player, event.rawSlot, event.click, event.view)
+                }
+                return
+            }
             if (event.slot != event.rawSlot) {
                 if (event.click == ClickType.SHIFT_LEFT || event.click == ClickType.SHIFT_RIGHT) {
                     event.isCancelled = true
@@ -66,6 +75,13 @@ class ButtonListeners : Listener {
                     event.currentItem = null
                 }
             }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    fun onReadOnlyDrag(event: InventoryDragEvent) {
+        if (Menu.currentlyOpenedMenus[event.whoClicked.name]?.readOnly == true) {
+            event.isCancelled = true
         }
     }
 

@@ -18,6 +18,7 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
     public MicetMenu() {
         super(ChatColor.translateAlternateColorCodes('&', "&bMicet &7服务器菜单"));
         setAutoUpdate(true);
+        setReadOnly(true);
     }
 
     @Command(names = { "menu" }, permission = "")
@@ -45,16 +46,15 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
                         "&3&m⇒⇒&8&m-------------&3&m⇐⇐"),
                 Collections.singletonList("leaderboard")));
 
-        buttons.put(22, new MicetButton(Material.LAVA_BUCKET, (byte) 0,
-                "&bArenaPVP &f- &b竞技场",
+        buttons.put(22, new MicetButton(Material.ANVIL, (byte) 0,
+                "&bMatch History &f- &b比赛记录",
                 Arrays.asList(
                         "&3&m⇒⇒&8&m------------------&3&m⇐⇐",
-                        " &f适合练习我的世界",
-                        " &fPVP的竞技场服务器!",
-                        "",
-                        "&7➢ &f在线&7: &b0",
+                        " &f查看最近 &b27 &f场比赛",
+                        " &f比赛记录最多保存 &b7 &f天",
+                        "&7➢ &f点击查看赛后数据",
                         "&3&m⇒⇒&8&m------------------&3&m⇐⇐"),
-                Collections.singletonList("[connect] micet")));
+                Collections.singletonList("mh")));
 
         buttons.put(24, new MicetButton(Material.GOLD_SWORD, (byte) 0,
                 "&bBotDuel &f- &b人机对决",

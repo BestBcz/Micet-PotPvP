@@ -3,10 +3,9 @@ package eu.bcz.micetpvp.postmatchinv.menu;
 import com.google.common.base.Preconditions;
 
 import eu.bcz.micetpvp.MicetPvP;
+import eu.bcz.micetpvp.match.history.MatchHistoryRecord;
 import eu.bcz.micetpvp.kittype.HealingMethod;
-import eu.bcz.micetpvp.postmatchinv.PostMatchInvHandler;
 import eu.bcz.micetpvp.postmatchinv.PostMatchPlayer;
-import eu.bcz.micetpvp.util.InventoryUtils;
 import eu.revils.revilspvp.kt.menu.Button;
 import eu.revils.revilspvp.kt.menu.Menu;
 
@@ -18,11 +17,14 @@ import java.util.*;
 public final class PostMatchMenu extends Menu {
 
     private final PostMatchPlayer target;
+    private final MatchHistoryRecord record;
 
-    public PostMatchMenu(PostMatchPlayer target) {
-        super("Inventory of " + MicetPvP.getInstance().getUuidCache().name(target.getPlayerUuid()));
-
-        this.target = Preconditions.checkNotNull(target, "target");
+    public PostMatchMenu(MatchHistoryRecord record, UUID target) {
+        super("Inventory of " + record.name(target));
+        this.record = record;
+        this.target = Preconditions.checkNotNull(record.getPlayers().get(target), "target");
+        setReadOnly(true);
+        setAutoUpdate(false);
     }
 
     @Override
@@ -66,43 +68,24 @@ public final class PostMatchMenu extends Menu {
         if (healingMethod != null) {
             int count = healingMethod.count(targetInv.toArray(new ItemStack[targetInv.size()]));
             buttons.put(getSlot(position++, y),
-                    new PostMatchHealsLeftButton(target.getPlayerUuid(), healingMethod, count, target.getMissedPots()));
+                    new PostMatchHealsLeftButton(target.getLastUsername(), healingMethod, count, target.getMissedPots()));
         }
 
         buttons.put(getSlot(position++, y),
-                new PostMatchStatisticsButton(
-                        target.getKitType(),
-                        target.getHealingMethodUsed(),
-                        target.getTotalHits(),
-                        target.getBlockedHits(),
-                        target.getLongestCombo(),
-                        target.getThrownHp(),
-                        target.getMissedHp(),
-                        target.getThrownDebuffs(),
-                        target.getMissedDebuffs()));
-        // swap to other player button (for 1v1s)
-        PostMatchInvHandler postMatchInvHandler = MicetPvP.getInstance().getPostMatchInvHandler();
-        Collection<PostMatchPlayer> postMatchPlayers = postMatchInvHandler.getPostMatchData(player.getUniqueId())
-                .values();
-
-        if (postMatchPlayers.size() == 2) {
-            PostMatchPlayer otherPlayer = null;
-
-            for (PostMatchPlayer postMatchPlayer : postMatchPlayers) {
-                if (!postMatchPlayer.getPlayerUuid().equals(target.getPlayerUuid())) {
-                    otherPlayer = postMatchPlayer;
-                }
-            }
-
-            buttons.put(getSlot(8, y), new PostMatchSwapTargetButton(otherPlayer));
+                new PostMatchStatisticsButton(target));
+        if (record.getPlayers().size() > 1) {
+            buttons.put(getSlot(8, y), new PostMatchSwapTargetButton(record, record.nextPlayer(target.getPlayerUuid())));
         }
+        buttons.put(getSlot(7, y), new Button() {
+            @Override public String getName(Player viewer) { return org.bukkit.ChatColor.GREEN + "返回比赛记录"; }
+            @Override public org.bukkit.Material getMaterial(Player viewer) { return org.bukkit.Material.ARROW; }
+            @Override public void clicked(Player viewer, int slot, org.bukkit.event.inventory.ClickType click,
+                                          org.bukkit.inventory.InventoryView view) {
+                MicetPvP.getInstance().getMatchHistoryService().openHistory(viewer);
+            }
+        });
 
         return buttons;
-    }
-
-    @Override
-    public void onClose(Player player, boolean manualClose) {
-        InventoryUtils.resetInventoryDelayed(player);
     }
 
 }

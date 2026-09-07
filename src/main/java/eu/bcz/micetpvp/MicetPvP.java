@@ -138,6 +138,8 @@ public final class MicetPvP extends JavaPlugin {
     @Getter
     private PostMatchInvHandler postMatchInvHandler;
     @Getter
+    private eu.bcz.micetpvp.match.history.MatchHistoryService matchHistoryService;
+    @Getter
     private FollowHandler followHandler;
     @Getter
     private EloHandler eloHandler;
@@ -214,7 +216,9 @@ public final class MicetPvP extends JavaPlugin {
         partyHandler = new PartyHandler();
         queueHandler = new QueueHandler();
         rematchHandler = new RematchHandler();
+        matchHistoryService = new eu.bcz.micetpvp.match.history.MatchHistoryService(this);
         postMatchInvHandler = new PostMatchInvHandler();
+        getServer().getPluginManager().registerEvents(new eu.bcz.micetpvp.listener.FancyInventoryListener(), this);
         followHandler = new FollowHandler();
         eloHandler = new EloHandler();
         leaderboardHologramHandler = new LeaderboardHologramHandler(this);
@@ -286,6 +290,8 @@ public final class MicetPvP extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        eu.bcz.micetpvp.util.FancyPlayerInventory.shutdown();
+        if (matchHistoryService != null) matchHistoryService.shutdown();
         for (org.bukkit.entity.Player player : Bukkit.getOnlinePlayers()) {
             player.setMisplaceKit(null);
         }

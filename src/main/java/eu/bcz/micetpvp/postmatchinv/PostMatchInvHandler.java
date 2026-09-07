@@ -1,7 +1,6 @@
 package eu.bcz.micetpvp.postmatchinv;
 
 import com.google.common.base.Joiner;
-import com.google.common.collect.ImmutableMap;
 
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.postmatchinv.listener.PostMatchInvGeneralListener;
@@ -21,35 +20,16 @@ import org.bukkit.entity.Player;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 
 public final class PostMatchInvHandler {
-
-    // uuid -> their "view" of their last match
-    // this varies per player, so we must store them all individually
-    private final Map<UUID, Map<UUID, PostMatchPlayer>> playerData = new ConcurrentHashMap<>();
 
     public PostMatchInvHandler() {
         Bukkit.getPluginManager().registerEvents(new PostMatchInvGeneralListener(), MicetPvP.getInstance());
     }
 
     public void recordMatch(Match match) {
-        saveInventories(match);
+        MicetPvP.getInstance().getMatchHistoryService().record(match);
         messagePlayers(match);
-    }
-
-    private void saveInventories(Match match) {
-        Map<UUID, PostMatchPlayer> matchPlayers = match.getPostMatchPlayers();
-
-        for (MatchTeam team : match.getTeams()) {
-            for (UUID member : team.getAliveMembers()) {
-                playerData.put(member, matchPlayers);
-            }
-        }
-
-        for (UUID spectator : match.getSpectators()) {
-            playerData.put(spectator, matchPlayers);
-        }
     }
 
     private void messagePlayers(Match match) {
@@ -61,7 +41,7 @@ public final class PostMatchInvHandler {
         // don't count actual players and players in silent mode.
         spectatorUuids.removeIf(uuid -> {
             Player player = Bukkit.getPlayer(uuid);
-            return player.hasMetadata("ModMode") || match.getPreviousTeam(uuid) != null;
+            return player == null || player.hasMetadata("ModMode") || match.getPreviousTeam(uuid) != null;
         });
 
         if (!spectatorUuids.isEmpty()) {
@@ -141,7 +121,7 @@ public final class PostMatchInvHandler {
         if (teams.size() != 2 || match.getWinner() == null) {
             // Matches without exactly two teams, and draws without a winner,
             // get neutral participant sections instead of winner/loser sections.
-            Object[] generic = PostMatchInvLang.genGenericInvs(teams);
+            Object[] generic = PostMatchInvLang.genGenericInvs(match.getHistoryId(), teams, match.getPostMatchPlayers());
 
             writeSpecInvMessages(match, invMessages, generic);
             writeTeamInvMessages(teams, invMessages, generic);
@@ -153,18 +133,19 @@ public final class PostMatchInvHandler {
 
         if (winnerTeam.getAllMembers().size() == 1 && loserTeam.getAllMembers().size() == 1) {
             // 1v1 messages
-            Object[] generic = PostMatchInvLang.gen1v1PlayerInvs(winnerTeam.getFirstMember(),
+            Object[] generic = PostMatchInvLang.gen1v1PlayerInvs(match.getHistoryId(), winnerTeam.getFirstMember(),
                     loserTeam.getFirstMember(), match.getPostMatchPlayers());
 
             writeSpecInvMessages(match, invMessages, generic);
             writeTeamInvMessages(teams, invMessages, generic);
         } else {
             // normal 2 team messages
-            writeSpecInvMessages(match, invMessages, PostMatchInvLang.genSpectatorInvs(winnerTeam, loserTeam));
+            writeSpecInvMessages(match, invMessages, PostMatchInvLang.genSpectatorInvs(
+                    match.getHistoryId(), winnerTeam, loserTeam, match.getPostMatchPlayers()));
             writeTeamInvMessages(winnerTeam, invMessages,
-                    PostMatchInvLang.genTeamInvs(winnerTeam, winnerTeam, loserTeam));
+                    PostMatchInvLang.genTeamInvs(match.getHistoryId(), winnerTeam, winnerTeam, loserTeam, match.getPostMatchPlayers()));
             writeTeamInvMessages(loserTeam, invMessages,
-                    PostMatchInvLang.genTeamInvs(loserTeam, winnerTeam, loserTeam));
+                    PostMatchInvLang.genTeamInvs(match.getHistoryId(), loserTeam, winnerTeam, loserTeam, match.getPostMatchPlayers()));
         }
     }
 
@@ -176,18 +157,9 @@ public final class PostMatchInvHandler {
 
     private void writeTeamInvMessages(MatchTeam team, Map<UUID, Object[]> messageMap, Object[] messages) {
         for (UUID member : team.getAllMembers()) {
-            // on this containsKey check:
-            // we only want to send messages to players who are alive or were on this team
-            // in the match
-            // we always add messages from the least specific (ex generic for spectators)
-            // to most specific (ex per team messages), so checking if they're already added
-            // is a good
-            // way to check if they're going to get a message.
-            // we can't just use getAllMembers because players could've left and started a
-            // new fight
-            if (messageMap.containsKey(member) || team.isAlive(member)) {
-                messageMap.put(member, messages);
-            }
+            // The final loser becomes a spectator after MatchEndEvent returns.
+            // Match-specific links remain safe for earlier eliminated participants.
+            messageMap.put(member, messages);
         }
     }
 
@@ -195,14 +167,6 @@ public final class PostMatchInvHandler {
         for (UUID spectator : match.getSpectators()) {
             messageMap.put(spectator, messages);
         }
-    }
-
-    public Map<UUID, PostMatchPlayer> getPostMatchData(UUID forWhom) {
-        return playerData.getOrDefault(forWhom, ImmutableMap.of());
-    }
-
-    public void removePostMatchData(UUID forWhom) {
-        playerData.remove(forWhom);
     }
 
 }

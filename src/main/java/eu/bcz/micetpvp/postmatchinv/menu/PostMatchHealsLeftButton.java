@@ -2,7 +2,6 @@ package eu.bcz.micetpvp.postmatchinv.menu;
 
 import com.google.common.collect.ImmutableList;
 
-import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.kittype.HealingMethod;
 import eu.revils.revilspvp.kt.menu.Button;
 
@@ -12,17 +11,16 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
-import java.util.UUID;
 
 final class PostMatchHealsLeftButton extends Button {
 
-    private final UUID player;
+    private final String playerName;
     private final HealingMethod healingMethod;
     private final int healsRemaining;
     private final int missedHeals;
 
-    PostMatchHealsLeftButton(UUID player, HealingMethod healingMethod, int healsRemaining, int missedHeals) {
-        this.player = player;
+    PostMatchHealsLeftButton(String playerName, HealingMethod healingMethod, int healsRemaining, int missedHeals) {
+        this.playerName = playerName;
         this.healingMethod = healingMethod;
         this.healsRemaining = healsRemaining;
         this.missedHeals = missedHeals;
@@ -36,8 +34,8 @@ final class PostMatchHealsLeftButton extends Button {
     @Override
     public List<String> getDescription(Player player) {
         return ImmutableList.of(
-            ChatColor.YELLOW + MicetPvP.getInstance().getUuidCache().name(this.player) + " had " + healsRemaining + " " + (healsRemaining == 1 ? healingMethod.getLongSingular() : healingMethod.getLongPlural()) + " left.",
-            ChatColor.YELLOW + MicetPvP.getInstance().getUuidCache().name(this.player) + " missed " + missedHeals + " health potion" + (missedHeals == 1 ? "." : "s.")
+            ChatColor.YELLOW + playerName + " had " + healsRemaining + " " + (healsRemaining == 1 ? healingMethod.getLongSingular() : healingMethod.getLongPlural()) + " left.",
+            ChatColor.YELLOW + playerName + " missed " + missedHeals + " health potion" + (missedHeals == 1 ? "." : "s.")
         );
     }
 
@@ -55,7 +53,7 @@ final class PostMatchHealsLeftButton extends Button {
 
     @Override
     public int getAmount(Player player) {
-        return healsRemaining;
+        return Math.max(1, healsRemaining);
     }
 
 }

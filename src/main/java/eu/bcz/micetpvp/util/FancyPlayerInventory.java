@@ -1,290 +1,126 @@
 package eu.bcz.micetpvp.util;
 
 import eu.bcz.micetpvp.MicetPvP;
-import net.minecraft.server.v1_7_R4.EntityHuman;
-import net.minecraft.server.v1_7_R4.ItemStack;
-import net.minecraft.server.v1_7_R4.PlayerInventory;
-
+import eu.bcz.micetpvp.match.Match;
+import eu.bcz.micetpvp.match.MatchHandler;
+import eu.bcz.micetpvp.match.MatchState;
+import eu.bcz.micetpvp.postmatchinv.PostMatchPlayer;
 import org.bukkit.Bukkit;
-import org.bukkit.craftbukkit.v1_7_R4.entity.CraftHumanEntity;
-import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer;
-import org.bukkit.craftbukkit.v1_7_R4.inventory.CraftInventory;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.scheduler.BukkitTask;
+import java.util.*;
 
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+/** Read-only copies refreshed from the current online player, scoped to one match. */
+public final class FancyPlayerInventory {
+    private static final Map<UUID, View> views = new HashMap<>();
+    private static BukkitTask refreshTask;
 
-public class FancyPlayerInventory extends PlayerInventory {
+    private FancyPlayerInventory() {}
 
-    private static final Map<UUID, FancyPlayerInventory> storage = new HashMap<>();
-    private static final Set<UUID> open = new HashSet<>();
-
-    private CraftPlayer owner;
-    private boolean playerOnline = false;
-    private ItemStack[] extra = new ItemStack[5];
-    private CraftInventory inventory = new CraftInventory(this);
-
-    private FancyPlayerInventory(Player player) {
-        super(((CraftPlayer) player).getHandle());
-        this.owner = ((CraftPlayer) player);
-        this.playerOnline = player.isOnline();
-        this.items = this.player.inventory.items;
-        this.armor = this.player.inventory.armor;
-
-        storage.put(owner.getUniqueId(), this);
+    public static void initialize(MicetPvP plugin) {
+        shutdown();
+        refreshTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            for (View view : new ArrayList<>(views.values())) view.refresh();
+        }, 2L, 2L);
     }
 
-    private Inventory getBukkitInventory() {
-        return inventory;
+    public static boolean canView(Player viewer, Player target, Match match) {
+        if (viewer == null || target == null || match == null || !viewer.isOnline() || !target.isOnline()
+                || match.getState() != MatchState.IN_PROGRESS) return false;
+        MatchHandler handler = MicetPvP.getInstance().getMatchHandler();
+        return handler.getMatchSpectating(viewer) == match && match.isSpectator(viewer.getUniqueId())
+                && handler.getMatchPlaying(target) == match && match.getTeam(target.getUniqueId()) != null
+                && !handler.isSpectatingMatch(target);
     }
 
-    private void removalCheck() {
-        Bukkit.getScheduler().runTaskAsynchronously(MicetPvP.getInstance(), () -> owner.saveData());
-
-        if (transaction.isEmpty() && !playerOnline) {
-            storage.remove(owner.getUniqueId());
-        }
-    }
-
-    private void onJoin(Player joined) {
-        if (!playerOnline) {
-            CraftPlayer player = (CraftPlayer) joined;
-            player.getHandle().inventory.items = this.items;
-            player.getHandle().inventory.armor = this.armor;
-            playerOnline = true;
-
-            Bukkit.getScheduler().runTaskAsynchronously(MicetPvP.getInstance(), () -> owner.saveData());
-        }
-    }
-
-    private void onQuit() {
-        playerOnline = false;
-
-        this.removalCheck();
-    }
-
-    @Override
-    public void onClose(CraftHumanEntity who) {
-        super.onClose(who);
-        open.remove(who.getUniqueId());
-        this.removalCheck();
-    }
-
-    @Override
-    public ItemStack[] getContents() {
-        ItemStack[] contents = new ItemStack[getSize()];
-
-        System.arraycopy(items, 0, contents, 0, items.length);
-        System.arraycopy(items, 0, contents, items.length, armor.length);
-
-        return contents;
-    }
-
-    @Override
-    public int getSize() {
-        return super.getSize() + 5;
-    }
-
-    @Override
-    public ItemStack getItem(int i) {
-        ItemStack[] is;
-
-        if (i >= 0 && i <= 4) {
-            i = getReversedArmorSlotNum(i);
-            is = this.armor;
-        } else if (i >= 5 && i <= 8) {
-            i -= 4;
-            is = this.extra;
-        } else {
-            i -= 9;
-            is = this.items;
-
-            i = getReversedItemSlotNum(i);
-        }
-
-        if (i >= is.length) {
-            i -= is.length;
-            is = this.extra;
-        }
-        else if (is == this.armor) {
-            i = getReversedArmorSlotNum(i);
-        }
-
-        return is[i];
-    }
-
-    @Override
-    public ItemStack splitStack(int i, int j) {
-        ItemStack[] is;
-
-        if (i >= 0 && i <= 4) {
-            i = getReversedArmorSlotNum(i);
-            is = this.armor;
-        } else if (i >= 5 && i <= 8) {
-            i -= 4;
-            is = this.extra;
-        } else {
-            i -= 9;
-            is = this.items;
-
-            i = getReversedItemSlotNum(i);
-        }
-
-        if (i >= is.length) {
-            i -= is.length;
-            is = this.extra;
-        }
-        else if (is == this.armor) {
-            i = getReversedArmorSlotNum(i);
-        }
-
-        if (is[i] != null) {
-            ItemStack itemstack;
-
-            if (is[i].count <= j) {
-                itemstack = is[i];
-                is[i] = null;
-                return itemstack;
-            }
-            else {
-                itemstack = is[i].a(j);
-                if (is[i].count == 0) {
-                    is[i] = null;
-                }
-
-                return itemstack;
-            }
-        }
-        else {
-            return null;
-        }
-    }
-
-    @Override
-    public ItemStack splitWithoutUpdate(int i) {
-        ItemStack[] is;
-
-        if (i >= 0 && i <= 4) {
-            i = getReversedArmorSlotNum(i);
-            is = this.armor;
-        } else if (i >= 5 && i <= 8) {
-            i -= 4;
-            is = this.extra;
-        } else {
-            i -= 9;
-            is = this.items;
-
-            i = getReversedItemSlotNum(i);
-        }
-
-        if (i >= is.length) {
-            i -= is.length;
-            is = this.extra;
-        }
-        else if (is == this.armor) {
-            i = getReversedArmorSlotNum(i);
-        }
-
-        if (is[i] != null) {
-            ItemStack itemstack = is[i];
-
-            is[i] = null;
-            return itemstack;
-        }
-        else {
-            return null;
-        }
-    }
-
-    @Override
-    public void setItem(int i, ItemStack itemstack) {
-        ItemStack[] is;
-
-        if (i >= 0 && i <= 4) {
-            i = getReversedArmorSlotNum(i);
-            is = this.armor;
-        } else if (i >= 5 && i <= 8) {
-            i -= 4;
-            is = this.extra;
-        } else {
-            i -= 9;
-            is = this.items;
-
-            i = getReversedItemSlotNum(i);
-        }
-
-        if (i >= is.length) {
-            i -= is.length;
-            is = this.extra;
-        }
-        else if (is == this.armor) {
-            i = getReversedArmorSlotNum(i);
-        }
-
-        if (is == this.extra) {
-            owner.getHandle().drop(itemstack, true);
-            itemstack = null;
-        }
-
-        is[i] = itemstack;
-
-        owner.getHandle().defaultContainer.b();
-    }
-
-    private int getReversedItemSlotNum(int i) {
-        return i >= 27 ? i - 27 : i + 9;
-    }
-
-    private int getReversedArmorSlotNum(int i) {
-        switch (i) {
-            case 0:
-                return 3;
-            case 1:
-                return 2;
-            case 2:
-                return 1;
-            case 3:
-                return 0;
-            default:
-                return i;
-        }
-    }
-
-    @Override
-    public String getInventoryName() {
-        return "Inventory: " + owner.getDisplayName();
-    }
-
-    @Override
-    public boolean a(EntityHuman entityhuman) {
+    public static boolean open(Player target, Player viewer) {
+        Match match = MicetPvP.getInstance().getMatchHandler().getMatchSpectating(viewer);
+        if (!canView(viewer, target, match)) return false;
+        View previous = views.get(viewer.getUniqueId());
+        if (previous != null) previous.close();
+        View view = new View(match, target, viewer);
+        view.copyFrom(target);
+        // Closing the old inventory must not unregister the newly created view.
+        viewer.openInventory(view.inventory);
+        if (viewer.getOpenInventory().getTopInventory() != view.inventory) return false;
+        views.put(view.viewerId, view);
         return true;
     }
 
-    public static void open(Player owner, Player openFor) {
-        FancyPlayerInventory inventory = storage.containsKey(owner.getUniqueId()) ? storage.get(owner.getUniqueId()) : new FancyPlayerInventory(owner);
-        openFor.openInventory(inventory.getBukkitInventory());
+    public static boolean isViewing(Player player) { return views.containsKey(player.getUniqueId()); }
 
-        open.add(openFor.getUniqueId());
+    public static boolean isView(Inventory inventory) { return inventory.getHolder() instanceof View; }
+
+    public static void closed(Player player, Inventory inventory) {
+        View view = views.get(player.getUniqueId());
+        if (view != null && view.inventory == inventory) views.remove(view.viewerId);
     }
 
-    public static boolean isViewing(Player player) {
-        return open.contains(player.getUniqueId());
-    }
-
-    public static void join(Player player) {
-        if (storage.containsKey(player.getUniqueId())) {
-            storage.get(player.getUniqueId()).onJoin(player);
+    public static void closeRelated(Player player) {
+        for (View view : new ArrayList<>(views.values())) {
+            if (view.viewerId.equals(player.getUniqueId()) || view.targetId.equals(player.getUniqueId())) view.close();
         }
     }
 
-    public static void quit(Player player) {
-        if (storage.containsKey(player.getUniqueId())) {
-            storage.get(player.getUniqueId()).onQuit();
-        }
+    public static void closeMatch(Match match) {
+        for (View view : new ArrayList<>(views.values())) if (view.match == match) view.close();
     }
 
+    public static void shutdown() {
+        if (refreshTask != null) refreshTask.cancel();
+        refreshTask = null;
+        for (View view : new ArrayList<>(views.values())) view.close();
+        views.clear();
+    }
+
+    /** Armor first, main inventory in the middle, hotbar last. Never shares item references. */
+    public static ItemStack[] layout(ItemStack[] contents, ItemStack[] armor) {
+        ItemStack[] result = new ItemStack[45];
+        for (int i = 0; i < 4; i++) result[i] = armor[3 - i];
+        System.arraycopy(contents, 9, result, 9, 27);
+        System.arraycopy(contents, 0, result, 36, 9);
+        return PostMatchPlayer.copyItems(result);
+    }
+
+    private static final class View implements InventoryHolder {
+        private final Match match;
+        private final UUID targetId;
+        private final UUID viewerId;
+        private final Inventory inventory;
+
+        private View(Match match, Player target, Player viewer) {
+            this.match = match;
+            targetId = target.getUniqueId();
+            viewerId = viewer.getUniqueId();
+            inventory = Bukkit.createInventory(this, 45, "Inventory: " + target.getName());
+        }
+
+        @Override public Inventory getInventory() { return inventory; }
+
+        private void refresh() {
+            Player viewer = Bukkit.getPlayer(viewerId);
+            Player target = Bukkit.getPlayer(targetId);
+            if (!canView(viewer, target, match) || viewer.getOpenInventory().getTopInventory() != inventory) {
+                close();
+                return;
+            }
+            copyFrom(target);
+        }
+
+        private void copyFrom(Player target) {
+            ItemStack[] current = layout(target.getInventory().getContents(), target.getInventory().getArmorContents());
+            for (int slot = 0; slot < current.length; slot++) {
+                if (!Objects.equals(inventory.getItem(slot), current[slot])) inventory.setItem(slot, current[slot]);
+            }
+        }
+
+        private void close() {
+            views.remove(viewerId, this);
+            Player viewer = Bukkit.getPlayer(viewerId);
+            if (viewer != null && viewer.getOpenInventory().getTopInventory() == inventory) viewer.closeInventory();
+        }
+    }
 }

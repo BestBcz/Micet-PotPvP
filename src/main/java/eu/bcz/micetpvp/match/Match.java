@@ -73,6 +73,9 @@ public final class Match {
     private final String _id = UUID.randomUUID().toString().substring(0, 7);
 
     @Getter
+    private final transient UUID historyId = UUID.randomUUID();
+
+    @Getter
     private final KitType kitType;
     @Getter
     private final Arena arena;
@@ -132,6 +135,8 @@ public final class Match {
     private Map<UUID, Integer> totalHits = Maps.newHashMap();
     @Getter
     private Map<UUID, Integer> blockedHits = Maps.newHashMap();
+    @Getter
+    private Map<UUID, Integer> criticalHits = Maps.newHashMap();
     @Getter
     private Map<UUID, Integer> longestCombo = Maps.newHashMap();
     @Getter
@@ -369,6 +374,7 @@ public final class Match {
         }
 
         state = MatchState.ENDING;
+        eu.bcz.micetpvp.util.FancyPlayerInventory.closeMatch(this);
         updateCoreCombatKit(null);
         endedAt = new Date();
         endReason = reason;
@@ -818,6 +824,7 @@ public final class Match {
                 ignored -> new PostMatchPlayer(player, kitType, kitType.getHealingMethod(),
                         totalHits.getOrDefault(player.getUniqueId(), 0),
                         blockedHits.getOrDefault(player.getUniqueId(), 0),
+                        criticalHits.getOrDefault(player.getUniqueId(), 0),
                         longestCombo.getOrDefault(player.getUniqueId(), 0),
                         missedPots.getOrDefault(player.getUniqueId(), 0),
                         thrownHp.getOrDefault(player.getUniqueId(), 0.0D),

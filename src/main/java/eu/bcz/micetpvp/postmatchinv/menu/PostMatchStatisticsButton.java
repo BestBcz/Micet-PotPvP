@@ -1,88 +1,46 @@
 package eu.bcz.micetpvp.postmatchinv.menu;
 
-import com.google.common.collect.ImmutableList;
-
 import eu.bcz.micetpvp.kittype.HealingMethod;
-import eu.bcz.micetpvp.kittype.KitType;
+import eu.bcz.micetpvp.postmatchinv.PostMatchPlayer;
 import eu.revils.revilspvp.kt.menu.Button;
-
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
-
+import java.util.ArrayList;
 import java.util.List;
 
 final class PostMatchStatisticsButton extends Button {
+    private final PostMatchPlayer snapshot;
 
-    private final KitType kitType;
-    private final HealingMethod healingMethodUsed;
-    private final int totalHits;
-    private final int blockedHits;
-    private final int longestCombo;
-    private final double thrownHp;
-    private final double missedHp;
-    private final double thrownDebuffs;
-    private final double missedDebuffs;
-
-    PostMatchStatisticsButton(KitType kitType, HealingMethod healingMethodUsed, int totalHits, int blockedHits,
-            int longestCombo,
-            double thrownHp, double missedHp, double thrownDebuffs, double missedDebuffs) {
-        this.kitType = kitType;
-        this.healingMethodUsed = healingMethodUsed;
-        this.totalHits = totalHits;
-        this.blockedHits = blockedHits;
-        this.longestCombo = longestCombo;
-        this.thrownHp = thrownHp;
-        this.missedHp = missedHp;
-        this.thrownDebuffs = thrownDebuffs;
-        this.missedDebuffs = missedDebuffs;
-    }
+    PostMatchStatisticsButton(PostMatchPlayer snapshot) { this.snapshot = snapshot; }
 
     @Override
-    public String getName(Player player) {
-        return ChatColor.GREEN + "Statistics";
-    }
+    public String getName(Player player) { return ChatColor.GREEN + "Statistics"; }
 
     @Override
     public List<String> getDescription(Player player) {
-        if (healingMethodUsed != HealingMethod.POTIONS) {
-            return ImmutableList.of(
-                    ChatColor.LIGHT_PURPLE + "Hits:" + ChatColor.YELLOW.toString() + " " + this.totalHits,
-                    ChatColor.LIGHT_PURPLE + "Blocked Hits:" + ChatColor.YELLOW.toString() + " " + this.blockedHits,
-                    ChatColor.LIGHT_PURPLE + "Longest Combo:" + ChatColor.YELLOW.toString() + " " + this.longestCombo);
+        List<String> lines = new ArrayList<>();
+        lines.add(line("Hits", snapshot.getTotalHits()));
+        lines.add(line("Blocked Hits", snapshot.getBlockedHits()));
+        lines.add(line("Critical Hits / 暴击次数", snapshot.getCriticalHits()));
+        lines.add(line("Longest Combo", snapshot.getLongestCombo()));
+        if (snapshot.getHealingMethodUsed() == HealingMethod.POTIONS) {
+            lines.add(line("Potion Accuracy", accuracy(snapshot.getThrownHp(), snapshot.getMissedHp())));
+            if ("DEBUFF".equals(snapshot.getKitId()) || "VANILLA".equals(snapshot.getKitId())) {
+                lines.add(line("Debuff Accuracy", accuracy(snapshot.getThrownDebuffs(), snapshot.getMissedDebuffs())));
+            }
         }
-        int heal = getAccuracy(thrownHp, missedHp);
-        if (kitType.getId().equals("DEBUFF") || kitType.getId().equals("VANILLA")) {
-            int debuff = getAccuracy(thrownDebuffs, missedDebuffs);
-            return ImmutableList.of(
-                    ChatColor.LIGHT_PURPLE + "Hits:" + ChatColor.YELLOW.toString() + " " + this.totalHits,
-                    ChatColor.LIGHT_PURPLE + "Blocked Hits:" + ChatColor.YELLOW.toString() + " " + this.blockedHits,
-                    ChatColor.LIGHT_PURPLE + "Longest Combo:" + ChatColor.YELLOW.toString() + " " + this.longestCombo,
-                    ChatColor.LIGHT_PURPLE + "Potion Accuracy: " + ChatColor.YELLOW + (heal == -1 ? "N/A" : heal + "%"),
-                    ChatColor.LIGHT_PURPLE + "Debuff Accuracy: " + ChatColor.YELLOW
-                            + (debuff == -1 ? "N/A" : debuff + "%"));
-        }
-        return ImmutableList.of(ChatColor.LIGHT_PURPLE + "Hits:" + ChatColor.YELLOW.toString() + " " + this.totalHits,
-                ChatColor.LIGHT_PURPLE + "Blocked Hits:" + ChatColor.YELLOW.toString() + " " + this.blockedHits,
-                ChatColor.LIGHT_PURPLE + "Longest Combo:" + ChatColor.YELLOW.toString() + " " + this.longestCombo,
-                ChatColor.LIGHT_PURPLE + "Potion Accuracy: " + ChatColor.YELLOW + (heal == -1 ? "N/A" : heal + "%"));
+        return lines;
+    }
+
+    private String line(String label, Object value) {
+        return ChatColor.LIGHT_PURPLE + label + ": " + ChatColor.YELLOW + value;
+    }
+
+    private String accuracy(double thrown, double missed) {
+        return thrown == 0 ? "N/A" : (100 - (int) (missed / thrown * 100)) + "%";
     }
 
     @Override
-    public Material getMaterial(Player player) {
-        return Material.DIAMOND_SWORD;
-    }
-
-    @Override
-    public int getAmount(Player player) {
-        return 1;
-    }
-
-    private int getAccuracy(double thrown, double miss) {
-        if (thrown == 0) {
-            return -1;
-        }
-        return (100 - (int) ((miss / thrown) * 100));
-    }
-
+    public Material getMaterial(Player player) { return Material.DIAMOND_SWORD; }
 }

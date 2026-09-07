@@ -39,7 +39,7 @@ public final class PostMatchInvLang {
         COMMA_COMPONENT.setColor(ChatColor.YELLOW);
     }
 
-    static Object[] gen1v1PlayerInvs(UUID winner, UUID loser, Map<UUID, PostMatchPlayer> playerData) {
+    static Object[] gen1v1PlayerInvs(UUID matchId, UUID winner, UUID loser, Map<UUID, PostMatchPlayer> playerData) {
         PostMatchPlayer winnerData = playerData.get(winner);
         PostMatchPlayer loserData = playerData.get(loser);
 
@@ -51,11 +51,11 @@ public final class PostMatchInvLang {
         return new Object[] {
                 new TextComponent[] {
                         new TextComponent(ChatColor.AQUA + "Winner: "),
-                        clickToViewLine(winner, winnerInfo),
+                        clickToViewLine(matchId, winner, winnerInfo, playerData),
                 },
                 new TextComponent[] {
                         new TextComponent(ChatColor.AQUA + "Loser: "),
-                        clickToViewLine(loser, loserInfo),
+                        clickToViewLine(matchId, loser, loserInfo, playerData),
                 }
         };
     }
@@ -73,53 +73,52 @@ public final class PostMatchInvLang {
     }
 
     private static int getHealsLeft(PostMatchPlayer player) {
-        if (player.getHealingMethodUsed() == null)
+        if (player == null || player.getHealingMethodUsed() == null)
             return 0;
         return player.getHealingMethodUsed().count(player.getInventory());
     }
 
     // when viewing a 2 team match as a spectator
-    static Object[] genSpectatorInvs(MatchTeam winner, MatchTeam loser) {
+    static Object[] genSpectatorInvs(UUID matchId, MatchTeam winner, MatchTeam loser, Map<UUID, PostMatchPlayer> playerData) {
         return new Object[] {
                 WINNER,
-                clickToViewLine(winner.getAllMembers()),
+                clickToViewLine(matchId, winner.getAllMembers(), playerData),
                 LOSER,
-                clickToViewLine(loser.getAllMembers()),
+                clickToViewLine(matchId, loser.getAllMembers(), playerData),
         };
     }
 
     // when viewing a 2 team match as a participant
-    static Object[] genTeamInvs(MatchTeam viewer, MatchTeam winner, MatchTeam loser) {
+    static Object[] genTeamInvs(UUID matchId, MatchTeam viewer, MatchTeam winner, MatchTeam loser,
+                               Map<UUID, PostMatchPlayer> playerData) {
         return new Object[] {
                 WINNER + (viewer == winner
                         ? MicetPvP.getInstance().getMessageConfig().get("post-match-inventory.winner-team")
                         : MicetPvP.getInstance().getMessageConfig().get("post-match-inventory.enemy-team")),
-                clickToViewLine(winner.getAllMembers()),
+                clickToViewLine(matchId, winner.getAllMembers(), playerData),
                 LOSER + (viewer == loser
                         ? MicetPvP.getInstance().getMessageConfig().get("post-match-inventory.winner-team")
                         : MicetPvP.getInstance().getMessageConfig().get("post-match-inventory.enemy-team")),
-                clickToViewLine(loser.getAllMembers()),
+                clickToViewLine(matchId, loser.getAllMembers(), playerData),
         };
     }
 
     // when viewing a non-2 team match from any perspective
-    static Object[] genGenericInvs(Collection<MatchTeam> teams) {
+    static Object[] genGenericInvs(UUID matchId, Collection<MatchTeam> teams, Map<UUID, PostMatchPlayer> playerData) {
         Set<UUID> members = teams.stream()
                 .flatMap(t -> t.getAllMembers().stream())
                 .collect(Collectors.toSet());
 
         return new Object[] {
                 PARTICIPANTS,
-                clickToViewLine(members),
+                clickToViewLine(matchId, members, playerData),
         };
     }
 
-    private static TextComponent clickToViewLine(UUID member) {
-        return clickToViewLine(member, null);
-    }
-
-    private static TextComponent clickToViewLine(UUID member, String pots) {
-        String memberName = MicetPvP.getInstance().getUuidCache().name(member);
+    private static TextComponent clickToViewLine(UUID matchId, UUID member, String pots,
+                                                  Map<UUID, PostMatchPlayer> playerData) {
+        PostMatchPlayer snapshot = playerData.get(member);
+        String memberName = snapshot == null ? member.toString().substring(0, 8) : snapshot.getLastUsername();
         TextComponent component = new TextComponent();
 
         component.setText(memberName);
@@ -128,7 +127,7 @@ public final class PostMatchInvLang {
                 new ComponentBuilder(MicetPvP.getInstance().getMessageConfig()
                         .get("post-match-inventory.click-to-view-hover").replace("<player>", memberName))
                         .create()));
-        component.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/_ " + memberName));
+        component.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/_ " + member + " " + matchId));
 
         if (pots != null) {
             TextComponent count = new TextComponent(pots);
@@ -145,15 +144,15 @@ public final class PostMatchInvLang {
         return component;
     }
 
-    private static TextComponent[] clickToViewLine(Set<UUID> members) {
+    private static TextComponent[] clickToViewLine(UUID matchId, Set<UUID> members, Map<UUID, PostMatchPlayer> playerData) {
         List<TextComponent> components = new ArrayList<>();
 
         for (UUID member : members) {
-            components.add(clickToViewLine(member));
+            components.add(clickToViewLine(matchId, member, null, playerData));
             components.add(COMMA_COMPONENT);
         }
 
-        components.remove(components.size() - 1); // remove trailing comma
+        if (!components.isEmpty()) components.remove(components.size() - 1);
         return components.toArray(new TextComponent[components.size()]);
     }
 

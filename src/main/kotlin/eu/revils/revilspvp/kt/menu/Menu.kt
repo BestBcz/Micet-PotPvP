@@ -21,6 +21,8 @@ abstract class Menu {
     var updateAfterClick: Boolean = false
     var placeholder: Boolean = true
     var noncancellingInventory: Boolean = false
+    // Lock both inventories while allowing ordinary clicks on menu buttons.
+    var readOnly: Boolean = false
     var async: Boolean = false
     var manualClose: Boolean = true
     private var staticTitle: String

@@ -69,14 +69,19 @@ public class MatchStatsListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDamage(EntityDamageByEntityEvent event) {
-        if (!(event.getEntity() instanceof Player) || !(event.getDamager() instanceof Player))
+        if (!(event.getEntity() instanceof Player) || !(event.getDamager() instanceof Player)
+                || event.getCause() != org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_ATTACK)
             return;
 
         Player damager = (Player) event.getDamager();
         Player damaged = (Player) event.getEntity();
 
         Match damagerMatch = MicetPvP.getInstance().getMatchHandler().getMatchPlaying(damager);
-        if (damagerMatch == null)
+        if (damagerMatch == null || damagerMatch.getState() != MatchState.IN_PROGRESS
+                || MicetPvP.getInstance().getMatchHandler().getMatchPlaying(damaged) != damagerMatch
+                || damagerMatch.getTeam(damager.getUniqueId()) == null
+                || damagerMatch.getTeam(damaged.getUniqueId()) == null
+                || damagerMatch.getTeam(damager.getUniqueId()) == damagerMatch.getTeam(damaged.getUniqueId()))
             return;
 
         boolean isBoxing = damagerMatch.getState() == MatchState.IN_PROGRESS
@@ -106,6 +111,11 @@ public class MatchStatsListener implements Listener {
         }
 
         totalHits.put(damager.getUniqueId(), totalHits.getOrDefault(damager.getUniqueId(), 0) + 1);
+
+        // This runs before Boxing can synchronously kill the victim and capture the winner.
+        if (isCriticalHit(damager)) {
+            damagerMatch.getCriticalHits().merge(damager.getUniqueId(), 1, Integer::sum);
+        }
 
         if (damaged.isBlocking() && hasBlockingDamageReduction(event)) {
             damagerMatch.recordBlockedHit(damaged.getUniqueId());
@@ -237,6 +247,14 @@ public class MatchStatsListener implements Listener {
 
         boxingLastHitAt.put(cooldownKey, currentTime);
         return false;
+    }
+
+    private boolean isCriticalHit(Player player) {
+        net.minecraft.server.v1_7_R4.EntityPlayer handle = ((CraftPlayer) player).getHandle();
+        // Keep the predicate identical to EntityHuman.attack in the bundled mSpigot.
+        return CriticalHitRules.isCritical(handle.world.paperSpigotConfig.disablePlayerCrits,
+                handle.fallDistance, handle.onGround, handle.h_(), handle.M(),
+                handle.hasEffect(net.minecraft.server.v1_7_R4.MobEffectList.BLINDNESS), handle.vehicle != null);
     }
 
     private boolean hasBlockingDamageReduction(EntityDamageByEntityEvent event) {

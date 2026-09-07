@@ -35,7 +35,7 @@ final class PostMatchHealthButton extends Button {
 
     @Override
     public int getAmount(Player player) {
-        return (int) Math.ceil(health);
+        return Math.max(1, (int) Math.ceil(health));
     }
 
 }

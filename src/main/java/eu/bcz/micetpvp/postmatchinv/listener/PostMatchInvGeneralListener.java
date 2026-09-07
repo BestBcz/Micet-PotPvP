@@ -1,48 +1,38 @@
 package eu.bcz.micetpvp.postmatchinv.listener;
 
-import eu.bcz.micetpvp.match.event.MatchCountdownStartEvent;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.match.MatchTeam;
-import eu.bcz.micetpvp.postmatchinv.PostMatchInvHandler;
-
+import eu.bcz.micetpvp.match.event.MatchCountdownStartEvent;
+import eu.bcz.micetpvp.match.event.MatchEndEvent;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
-
 import java.util.UUID;
 
 public final class PostMatchInvGeneralListener implements Listener {
-
     @EventHandler
-    public void onMatchEnd(eu.bcz.micetpvp.match.event.MatchEndEvent event) {
-        PostMatchInvHandler postMatchInvHandler = MicetPvP.getInstance().getPostMatchInvHandler();
-
-        new org.bukkit.scheduler.BukkitRunnable() {
-            @Override
-            public void run() {
-                postMatchInvHandler.recordMatch(event.getMatch());
-            }
-        }.runTaskLater(MicetPvP.getInstance(), 10L);
+    public void onMatchEnd(MatchEndEvent event) {
+        // Capture before rematch items, bot disconnects or another match change live state.
+        MicetPvP.getInstance().getPostMatchInvHandler().recordMatch(event.getMatch());
     }
 
-    // remove 'old' post match data when their match starts
     @EventHandler
     public void onMatchCountdownStart(MatchCountdownStartEvent event) {
-        PostMatchInvHandler postMatchInvHandler = MicetPvP.getInstance().getPostMatchInvHandler();
-
         for (MatchTeam team : event.getMatch().getTeams()) {
             for (UUID member : team.getAllMembers()) {
-                postMatchInvHandler.removePostMatchData(member);
+                MicetPvP.getInstance().getMatchHistoryService().cancelRequest(member);
             }
         }
     }
 
     @EventHandler
-    public void onPlayerQuit(PlayerQuitEvent event) {
-        PostMatchInvHandler postMatchInvHandler = MicetPvP.getInstance().getPostMatchInvHandler();
-        UUID playerUuid = event.getPlayer().getUniqueId();
-
-        postMatchInvHandler.removePostMatchData(playerUuid);
+    public void onClose(InventoryCloseEvent event) {
+        MicetPvP.getInstance().getMatchHistoryService().cancelRequest(event.getPlayer().getUniqueId());
     }
 
+    @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR)
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        MicetPvP.getInstance().getMatchHistoryService().forgetViewer(event.getPlayer().getUniqueId());
+    }
 }
