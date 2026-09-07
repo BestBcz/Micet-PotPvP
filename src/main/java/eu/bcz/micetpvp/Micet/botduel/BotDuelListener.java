@@ -155,7 +155,9 @@ public class BotDuelListener implements Listener, PluginMessageListener {
         }
 
         if (handler.isBotInMatch(uuid)) {
-            handler.cleanupBotMatch(uuid);
+            // MatchGeneralListener handles the disconnect at MONITOR and may end the match.
+            // Keep the bot metadata until then so MatchEndEvent can register the bot requeue.
+            Bukkit.getScheduler().runTask(MicetPvP.getInstance(), () -> handler.cleanupBotMatch(uuid));
             return;
         }
 
