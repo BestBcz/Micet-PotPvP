@@ -21,7 +21,6 @@ import eu.bcz.micetpvp.leaderboard.LeaderboardHologramHandler;
 import eu.bcz.micetpvp.lobby.LobbyHandler;
 import eu.bcz.micetpvp.morpheus.EventTask;
 import eu.bcz.micetpvp.party.PartyHandler;
-import eu.bcz.micetpvp.Micet.handler.MisplaceHandler;
 import eu.revils.revilspvp.kt.menu.ButtonListeners;
 import eu.revils.revilspvp.kt.protocol.InventoryAdapter;
 import eu.revils.revilspvp.kt.protocol.LagCheck;
@@ -149,8 +148,6 @@ public final class MicetPvP extends JavaPlugin {
     @Getter
     private TournamentHandler tournamentHandler;
     @Getter
-    private MisplaceHandler misplaceHandler;
-    @Getter
     public Redis redis;
     @Getter
     public CommandHandler commandHandler;
@@ -224,8 +221,6 @@ public final class MicetPvP extends JavaPlugin {
         leaderboardHologramHandler.enable();
         pvpClassHandler = new PvPClassHandler();
         tournamentHandler = new TournamentHandler();
-        misplaceHandler = new MisplaceHandler(this);
-        getServer().getPluginManager().registerEvents(misplaceHandler, this);
         getServer().getPluginManager().registerEvents(new eu.bcz.micetpvp.Micet.listener.GlitchFixerListener(this),
                 this);
 
@@ -291,6 +286,10 @@ public final class MicetPvP extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        for (org.bukkit.entity.Player player : Bukkit.getOnlinePlayers()) {
+            player.setMisplaceKit(null);
+        }
+
         if (leaderboardHologramHandler != null) {
             leaderboardHologramHandler.shutdown();
         }

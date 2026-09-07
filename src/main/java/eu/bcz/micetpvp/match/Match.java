@@ -234,6 +234,7 @@ public final class Match {
                 Player player = Bukkit.getPlayer(playerUuid);
 
                 playingCache.put(player.getUniqueId(), this);
+                player.setMisplaceKit(null);
 
                 Location spawn = getSpawnLocation(team);
 
@@ -341,9 +342,24 @@ public final class Match {
     private void startMatch() {
         state = MatchState.IN_PROGRESS;
         startedAt = new Date();
+        updateCoreCombatKit(kitType.getId());
 
         messageAll(MicetPvP.getInstance().getMessageConfig().get("match.starting"));
         Bukkit.getPluginManager().callEvent(new MatchStartEvent(this));
+    }
+
+    // Only match membership is supplied here; combat detection and packet delays live in the core.
+    private void updateCoreCombatKit(String kit) {
+        MatchHandler handler = MicetPvP.getInstance().getMatchHandler();
+        for (MatchTeam team : teams) {
+            for (UUID uuid : team.getAllMembers()) {
+                Player player = Bukkit.getPlayer(uuid);
+                if (player != null && handler.getMatchPlayingOrSpectating(player) == this
+                        && (kit == null || team.isAlive(uuid))) {
+                    player.setMisplaceKit(kit);
+                }
+            }
+        }
     }
 
     public void endMatch(MatchEndReason reason) {
@@ -353,6 +369,7 @@ public final class Match {
         }
 
         state = MatchState.ENDING;
+        updateCoreCombatKit(null);
         endedAt = new Date();
         endReason = reason;
 
@@ -453,6 +470,7 @@ public final class Match {
         }
 
         state = MatchState.TERMINATED;
+        updateCoreCombatKit(null);
 
         // if the match ends before the countdown ends
         // we have to set this to avoid a NPE in Date#from
@@ -617,6 +635,7 @@ public final class Match {
 
         spectateCache.put(player.getUniqueId(), this);
         spectators.add(player.getUniqueId());
+        player.setMisplaceKit(null);
 
         if (!fromMatch) {
             Location tpTo = arena.getSpectatorSpawn();
@@ -724,6 +743,7 @@ public final class Match {
         Map<UUID, Match> playingCache = MicetPvP.getInstance().getMatchHandler().getPlayingMatchCache();
 
         team.markDead(player.getUniqueId());
+        player.setMisplaceKit(null);
         playingCache.remove(player.getUniqueId());
 
         capturePostMatchPlayer(player);
@@ -747,6 +767,7 @@ public final class Match {
         Map<UUID, Match> playingCache = MicetPvP.getInstance().getMatchHandler().getPlayingMatchCache();
 
         forfeitingTeam.markDead(player.getUniqueId());
+        player.setMisplaceKit(null);
         playingCache.remove(player.getUniqueId(), this);
         capturePostMatchPlayer(player);
 

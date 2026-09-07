@@ -55,6 +55,7 @@ public final class LobbyHandler {
     }
 
     private void returnToLobbySkipItemSlot(Player player) {
+        player.setMisplaceKit(null);
         player.teleport(getLobbyLocation());
 
         FrozenNametagHandler.reloadPlayer(player);
