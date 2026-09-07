@@ -22,7 +22,7 @@ final class PostMatchStatisticsButton extends Button {
         List<String> lines = new ArrayList<>();
         lines.add(line("Hits", snapshot.getTotalHits()));
         lines.add(line("Blocked Hits", snapshot.getBlockedHits()));
-        lines.add(line("Critical Hits / 暴击次数", snapshot.getCriticalHits()));
+        lines.add(line("Critical Hits", snapshot.getCriticalHits()));
         lines.add(line("Longest Combo", snapshot.getLongestCombo()));
         if (snapshot.getHealingMethodUsed() == HealingMethod.POTIONS) {
             lines.add(line("Potion Accuracy", accuracy(snapshot.getThrownHp(), snapshot.getMissedHp())));
