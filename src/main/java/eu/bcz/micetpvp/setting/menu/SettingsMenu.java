@@ -16,6 +16,7 @@ public final class SettingsMenu extends Menu {
     public SettingsMenu() {
         super("Edit settings");
 
+        setReadOnly(true);
         setAutoUpdate(true);
     }
 

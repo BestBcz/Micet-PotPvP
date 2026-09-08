@@ -19,6 +19,7 @@ public class SettingsMenu extends Menu {
 
     public SettingsMenu() {
         super(ChatColor.translateAlternateColorCodes('&', "&b竞技场 设置"));
+        setReadOnly(true);
         setAutoUpdate(true);
     }
 
