@@ -212,7 +212,6 @@ public final class MatchHistoryService {
         UUID token = UUID.randomUUID();
         Inventory previousInventory = player.getOpenInventory().getTopInventory();
         requests.put(viewer, token);
-        player.sendMessage(ChatColor.GRAY + "正在加载比赛记录...");
         worker.execute(() -> {
             try {
                 T value = load.get();
