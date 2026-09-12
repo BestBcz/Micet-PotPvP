@@ -18,7 +18,6 @@ public final class AquaManagedTagNametagListener implements Listener {
         if (player == null || !player.isOnline()) {
             return;
         }
-        MicetPvPNametagProvider.clearCache(player);
         FrozenNametagHandler.reloadPlayer(player);
         FrozenNametagHandler.reloadOthersFor(player);
     }

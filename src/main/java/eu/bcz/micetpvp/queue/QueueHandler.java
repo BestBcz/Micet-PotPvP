@@ -7,7 +7,6 @@ import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.PostMatchItems;
 import eu.bcz.micetpvp.match.MatchState;
-import eu.bcz.micetpvp.nametag.MicetPvPNametagProvider;
 import eu.bcz.micetpvp.party.Party;
 import eu.bcz.micetpvp.queue.listener.QueueGeneralListener;
 import eu.bcz.micetpvp.queue.listener.QueueInviteListener;
@@ -308,7 +307,6 @@ public final class QueueHandler {
             return;
         }
 
-        MicetPvPNametagProvider.clearCache(player);
         FrozenNametagHandler.reloadPlayer(player);
         FrozenNametagHandler.reloadOthersFor(player);
     }

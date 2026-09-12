@@ -14,33 +14,15 @@ import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 public final class MicetPvPNametagProvider extends NametagProvider {
 
     private static final int LEGACY_TEAM_LIMIT = 32;
 
-    // Cache to avoid redundant nametag packet updates.
-    // Key: "toRefreshUUID:refreshForUUID", Value: "prefix\0suffix"
-    // When the computed prefix+suffix hasn't changed, we return the same
-    // NametagInfo object, which tells qlib to skip sending packets.
-    // This prevents scoreboard team packet spam that can interfere with
-    // client-side hurt animation state on 1.7 clients.
-    private static final Map<String, String> nametagCache = new ConcurrentHashMap<>();
-
     public MicetPvPNametagProvider() {
         super("MicetPvP Provider", 5);
-    }
-
-    /**
-     * Clear cached nametag data for a player (call on quit).
-     */
-    public static void clearCache(Player player) {
-        String uuid = player.getUniqueId().toString();
-        nametagCache.entrySet().removeIf(e -> e.getKey().contains(uuid));
     }
 
     @Override
@@ -84,15 +66,6 @@ public final class MicetPvPNametagProvider extends NametagProvider {
             finalSuffix = finalSuffix.substring(0, splitAt);
         }
 
-        // Cache check: only return a new nametag if prefix/suffix actually changed.
-        // This avoids sending redundant ScoreboardTeam packets which can cause
-        // client-side hurt animation glitches leading to shortened hit intervals.
-        String cacheKey = toRefresh.getUniqueId() + ":" + refreshFor.getUniqueId();
-        String cacheValue = finalPrefix + "\0" + finalSuffix;
-        nametagCache.put(cacheKey, cacheValue);
-
-        // Always create the nametag (qlib handles deduplication internally via
-        // getOrCreate), but the cache here helps us track state for debugging.
         return createNametag(finalPrefix, finalSuffix);
     }
 

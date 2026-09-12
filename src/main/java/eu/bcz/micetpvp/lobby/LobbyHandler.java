@@ -7,7 +7,6 @@ import eu.bcz.micetpvp.lobby.listener.LobbyGeneralListener;
 import eu.bcz.micetpvp.lobby.listener.LobbyItemListener;
 import eu.bcz.micetpvp.lobby.listener.LobbyParkourListener;
 import eu.bcz.micetpvp.lobby.listener.LobbySpecModeListener;
-import eu.bcz.micetpvp.nametag.MicetPvPNametagProvider;
 import eu.bcz.micetpvp.util.InventoryUtils;
 import eu.bcz.micetpvp.util.PatchedPlayerUtils;
 import eu.bcz.micetpvp.util.VisibilityUtils;
@@ -65,7 +64,6 @@ public final class LobbyHandler {
         // Fixes: name color from match (e.g. gray for dead) persisting in lobby
         Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> {
             if (player.isOnline()) {
-                MicetPvPNametagProvider.clearCache(player);
                 FrozenNametagHandler.reloadPlayer(player);
                 FrozenNametagHandler.reloadOthersFor(player);
             }
