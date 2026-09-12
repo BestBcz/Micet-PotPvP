@@ -93,7 +93,12 @@ public final class EntitySyncUtils {
         }
 
         if (!viewer.canSee(target)) {
-            viewer.showPlayer(target);
+            viewer.showPlayerEntityOnly(target);
+        }
+
+        // Entity repair must not reveal players still hidden by staff vanish.
+        if (!viewer.canSee(target)) {
+            return;
         }
 
         WorldServer worldServer = (WorldServer) targetHandle.world;

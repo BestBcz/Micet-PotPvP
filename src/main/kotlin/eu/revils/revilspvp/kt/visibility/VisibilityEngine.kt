@@ -35,9 +35,9 @@ class VisibilityEngine {
     fun updateAllTo(viewer: Player) {
         for (target in Bukkit.getOnlinePlayers()) {
             if (!shouldSee(target, viewer)) {
-                viewer.hidePlayer(target)
+                viewer.hidePlayerEntityOnly(target)
             } else {
-                viewer.showPlayer(target)
+                viewer.showPlayerEntityOnly(target)
             }
         }
     }
@@ -46,9 +46,9 @@ class VisibilityEngine {
     fun updateToAll(target: Player) {
         for (viewer in Bukkit.getOnlinePlayers()) {
             if (!shouldSee(target, viewer)) {
-                viewer.hidePlayer(target)
+                viewer.hidePlayerEntityOnly(target)
             } else {
-                viewer.showPlayer(target)
+                viewer.showPlayerEntityOnly(target)
             }
         }
     }

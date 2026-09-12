@@ -24,8 +24,8 @@ public final class VDebugCommand {
         EntityTrackerEntry bTracker = (EntityTrackerEntry) tracker.trackedEntities.get(bCraft.getHandle().getId());
 
         if (modify == 1) {
-            a.showPlayer(b);
-            b.showPlayer(a);
+            a.showPlayerEntityOnly(b);
+            b.showPlayerEntityOnly(a);
 
             sender.sendMessage(ChatColor.RED + "Performed soft modify.");
             return;
@@ -36,12 +36,12 @@ public final class VDebugCommand {
             sender.sendMessage(ChatColor.RED + "Performed hard modify.");
             return;
         } else if (modify == 3) {
-            a.hidePlayer(b);
-            b.hidePlayer(a);
+            a.hidePlayerEntityOnly(b);
+            b.hidePlayerEntityOnly(a);
 
             Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> {
-                a.showPlayer(b);
-                b.showPlayer(a);
+                a.showPlayerEntityOnly(b);
+                b.showPlayerEntityOnly(a);
             }, 10L);
 
             sender.sendMessage(ChatColor.RED + "Performed flicker modify.");

@@ -23,8 +23,8 @@ public final class VisibilityUtils {
 
     public static void updateVisibilityFlicker(Player target) {
         for (Player otherPlayer : Bukkit.getOnlinePlayers()) {
-            target.hidePlayer(otherPlayer);
-            otherPlayer.hidePlayer(target);
+            target.hidePlayerEntityOnly(otherPlayer);
+            otherPlayer.hidePlayerEntityOnly(target);
         }
 
         Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> updateVisibility(target), 10L);
@@ -33,15 +33,15 @@ public final class VisibilityUtils {
     public static void updateVisibility(Player target) {
         for (Player otherPlayer : Bukkit.getOnlinePlayers()) {
             if (shouldSeePlayer(otherPlayer, target)) {
-                otherPlayer.showPlayer(target);
+                otherPlayer.showPlayerEntityOnly(target);
             } else {
-                otherPlayer.hidePlayer(target);
+                otherPlayer.hidePlayerEntityOnly(target);
             }
 
             if (shouldSeePlayer(target, otherPlayer)) {
-                target.showPlayer(otherPlayer);
+                target.showPlayerEntityOnly(otherPlayer);
             } else {
-                target.hidePlayer(otherPlayer);
+                target.hidePlayerEntityOnly(otherPlayer);
             }
         }
     }
