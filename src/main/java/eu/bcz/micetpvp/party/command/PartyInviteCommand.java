@@ -18,6 +18,51 @@ import org.bukkit.entity.Player;
 import java.util.UUID;
 
 public final class PartyInviteCommand {
+    private static final java.util.Map<String, InviteRequest> requests = new java.util.HashMap<>();
+
+    private static final class InviteRequest {
+        final UUID partyId, requester, target;
+        InviteRequest(Party party, Player requester, Player target) {
+            this.partyId = party.getPartyId();
+            this.requester = requester.getUniqueId();
+            this.target = target.getUniqueId();
+        }
+    }
+
+    public static void invalidateRequests(Party party) {
+        requests.values().removeIf(request -> request.partyId.equals(party.getPartyId())
+                && !party.isMember(request.requester));
+    }
+
+    public static void clearRequests(Party party) {
+        requests.values().removeIf(request -> request.partyId.equals(party.getPartyId()));
+    }
+
+    public static void refreshRequests(Party party) {
+        Player leader = Bukkit.getPlayer(party.getLeader());
+        if (leader == null) return;
+        requests.forEach((token, request) -> {
+            if (request.partyId.equals(party.getPartyId())) {
+                Player target = Bukkit.getPlayer(request.target);
+                if (target != null) leader.spigot().sendMessage(createInviteButton(target, token));
+            }
+        });
+    }
+
+    @Command(names = { "party confirminvite", "p confirminvite" }, permission = "")
+    public static void confirmInvite(Player sender, @Param(name = "request") String token) {
+        InviteRequest request = requests.get(token);
+        Party party = MicetPvP.getInstance().getPartyHandler().getParty(sender);
+        if (request == null || party == null || !party.getPartyId().equals(request.partyId)
+                || !party.isLeader(sender.getUniqueId()) || !party.isMember(request.requester)) {
+            sender.sendMessage(ChatColor.RED + "This invitation request is expired or you are not its current party leader.");
+            return;
+        }
+        Player target = Bukkit.getPlayer(request.target);
+        if (target == null) return;
+        requests.remove(token);
+        partyInvite(sender, target);
+    }
 
     @Command(names = { "party invite", "p invite", "t invite", "team invite", "invite", "inv", "party inv", "p inv",
             "t inv", "team invite", "f invite", "f inv" })
@@ -130,10 +175,14 @@ public final class PartyInviteCommand {
         leader.sendMessage(MicetPvP.getInstance().getMessageConfig().get("party.invite.request-received")
                 .replace("<player>", requester.getDisplayName())
                 .replace("<target>", target.getDisplayName()));
-        leader.spigot().sendMessage(createInviteButton(target));
+        String token = UUID.randomUUID().toString();
+        InviteRequest request = new InviteRequest(party, requester, target);
+        requests.put(token, request);
+        Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> requests.remove(token, request), 600L);
+        leader.spigot().sendMessage(createInviteButton(target, token));
     }
 
-    private static TextComponent createInviteButton(Player target) {
+    private static TextComponent createInviteButton(Player target, String token) {
         BaseComponent[] hoverTooltip = {
                 new TextComponent(MicetPvP.getInstance().getMessageConfig().get("party.invite.click-tooltip")) };
         HoverEvent.Action showText = HoverEvent.Action.SHOW_TEXT;
@@ -144,7 +193,7 @@ public final class PartyInviteCommand {
 
         inviteButton.setColor(ChatColor.AQUA);
         inviteButton.setHoverEvent(new HoverEvent(showText, hoverTooltip));
-        inviteButton.setClickEvent(new ClickEvent(runCommand, "/invite " + target.getName()));
+        inviteButton.setClickEvent(new ClickEvent(runCommand, "/p confirminvite " + token));
 
         return inviteButton;
     }

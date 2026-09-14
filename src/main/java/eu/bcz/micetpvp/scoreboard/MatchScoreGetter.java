@@ -53,8 +53,8 @@ final class MatchScoreGetter implements BiConsumer<Player, LinkedList<String>> {
         List<MatchTeam> teams = match.getTeams();
 
         // Determine Match Type
-        boolean isPartyFFA = teams.size() > 2;
-        boolean isDuel = teams.size() == 2 && teams.get(0).getAllMembers().size() == 1
+        boolean isPartyFFA = match.getContext().isPartyFfa();
+        boolean isDuel = !isPartyFFA && teams.size() == 2 && teams.get(0).getAllMembers().size() == 1
                 && teams.get(1).getAllMembers().size() == 1;
 
         boolean isPartySplit = false;
@@ -225,7 +225,7 @@ final class MatchScoreGetter implements BiConsumer<Player, LinkedList<String>> {
         scores.add("&fKit&7: &b" + match.getKitType().getDisplayName());
 
         List<MatchTeam> teams = match.getTeams();
-        if (teams.size() == 2) {
+        if (teams.size() == 2 && !match.getContext().isPartyFfa()) {
             MatchTeam team1 = teams.get(0);
             MatchTeam team2 = teams.get(1);
             scores.add("&fTeam 1 Left&7: &b" + team1.getAliveMembers().size());

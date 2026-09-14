@@ -53,6 +53,13 @@ public final class Party {
      * on behalf of the party. Guaranteed to be online.
      */
     @Getter private UUID leader;
+    @Getter private long rosterVersion;
+
+    private void rosterChanged() {
+        rosterVersion++;
+        eu.bcz.micetpvp.party.replay.PartyReplayHandler.getInstance().invalidate(partyId);
+        eu.bcz.micetpvp.party.command.PartyInviteCommand.invalidateRequests(this);
+    }
 
     @Getter private Map<UUID, PvPClasses> kits = new HashMap<>();
 
@@ -186,6 +193,7 @@ public final class Party {
 
         message(ChatColor.WHITE + player.getName() + ChatColor.AQUA + " has joined your party.");
 
+        rosterChanged();
         members.add(player.getUniqueId());
         MicetPvP.getInstance().getPartyHandler().updatePartyCache(player.getUniqueId(), this);
 
@@ -205,6 +213,7 @@ public final class Party {
             return;
         }
 
+        rosterChanged();
         MicetPvP.getInstance().getPartyHandler().updatePartyCache(player.getUniqueId(), null);
 
         // randomly elect new leader if needed
@@ -212,7 +221,7 @@ public final class Party {
             UUID[] membersArray = members.toArray(new UUID[members.size()]);
             Player newLeader = Bukkit.getPlayer(membersArray[ThreadLocalRandom.current().nextInt(membersArray.length)]);
 
-            this.leader = newLeader.getUniqueId();
+            setLeader(newLeader);
             message(ChatColor.WHITE + newLeader.getName() + ChatColor.AQUA + " has been randomly promoted to leader of your party.");
         }
 
@@ -229,13 +238,18 @@ public final class Party {
     }
 
     public void setLeader(Player player) {
+        Preconditions.checkArgument(isMember(player.getUniqueId()), "Leader must belong to the party");
         this.leader = player.getUniqueId();
+        forEachOnline(eu.bcz.micetpvp.party.replay.PartyReplayHandler.getInstance()::refresh);
+        eu.bcz.micetpvp.party.command.PartyInviteCommand.refreshRequests(this);
 
         message(ChatColor.WHITE + player.getName() + ChatColor.AQUA + " has been promoted to leader of your party.");
         resetInventoriesDelayed();
     }
 
     public void disband() {
+        rosterChanged();
+        eu.bcz.micetpvp.party.command.PartyInviteCommand.clearRequests(this);
         Bukkit.getPluginManager().callEvent(new PartyDisbandEvent(this));
         MicetPvP.getInstance().getPartyHandler().unregisterParty(this);
 
@@ -253,6 +267,7 @@ public final class Party {
             return;
         }
 
+        rosterChanged();
         MicetPvP.getInstance().getPartyHandler().updatePartyCache(player.getUniqueId(), null);
 
         player.sendMessage(ChatColor.RED + "You have been kicked from your party.");

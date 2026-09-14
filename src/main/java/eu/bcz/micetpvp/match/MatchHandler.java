@@ -74,12 +74,17 @@ public final class MatchHandler {
     }
 
     public Match startMatch(List<MatchTeam> teams, KitType kitType, boolean ranked, boolean allowRematches) {
+        return startMatch(teams, kitType, ranked, allowRematches, MatchContext.GENERIC);
+    }
+
+    public Match startMatch(List<MatchTeam> teams, KitType kitType, boolean ranked, boolean allowRematches,
+            MatchContext context) {
+        if (teams.size() < 2) return null;
+        if (context.isPartyFfa() && kitType.isBedFight()) return null;
         if (kitType.isBedFight() && teams.size() != 2) {
             throw new IllegalArgumentException("BedFight requires exactly two teams.");
         }
-        if (kitType.isTopFight() && teams.size() != 2) {
-            throw new IllegalArgumentException("TopFight requires exactly two teams.");
-        }
+
 
         // Validate all participants before touching match caches or allocating an arena.
         // Keeping the player references also prevents a null lookup during this startup pass.
@@ -114,10 +119,7 @@ public final class MatchHandler {
                 if (existingMatch != null) {
                     // Allow starting new match if the existing match is ending
                     if (existingMatch.getState() == MatchState.ENDING || existingMatch.getState() == MatchState.TERMINATED) {
-                        // Remove player from the old match caches
-                        playingMatchCache.remove(member);
-                        spectatingMatchCache.remove(member);
-                        existingMatch.getSpectators().remove(member);
+                        // Detach only after arena and spawn validation succeeds.
                     } else {
                         throw new IllegalArgumentException(MicetPvP.getInstance().getUuidCache().name(member) + " is already in a match!");
                     }
@@ -129,7 +131,8 @@ public final class MatchHandler {
             if (ranked && rankedMatchesDisabled) {
                 throw new IllegalArgumentException("Ranked match creation is disabled!");
             } else if (unrankedMatchesDisabled) {
-                throw new IllegalArgumentException("Unranked match creation is disabled!");
+                for (Player player : onlinePlayers.values()) player.sendMessage(org.bukkit.ChatColor.RED + "Unranked match creation is disabled!");
+                return null;
             }
         }
 
@@ -173,8 +176,28 @@ public final class MatchHandler {
             return null;
         }
 
+        List<org.bukkit.Location> spawns = context.isPartyFfa()
+                ? PartyFfaSpawns.resolve(openArenaOpt.get().getSpectatorSpawn(), teams.size()) : null;
+        if (context.isPartyFfa() && spawns == null) {
+            arenaHandler.releaseArena(openArenaOpt.get());
+            for (Player player : onlinePlayers.values())
+                player.sendMessage(org.bukkit.ChatColor.RED + "Cannot start Party FFA: no safe ground around arena center.");
+            return null;
+        }
         Match match = new Match(kitType, openArenaOpt.get(), teams, ranked, allowRematches);
+        match.setContext(context, spawns);
 
+        for (UUID member : onlinePlayers.keySet()) {
+            Match previous = getMatchPlayingOrSpectating(onlinePlayers.get(member));
+            if (previous != null) {
+                playingMatchCache.remove(member, previous);
+                spectatingMatchCache.remove(member, previous);
+                previous.getSpectators().remove(member);
+            }
+            eu.bcz.micetpvp.Micet.listener.MatchRequeueListener.removeData(member);
+            eu.bcz.micetpvp.party.Party party = MicetPvP.getInstance().getPartyHandler().getParty(member);
+            if (party != null) eu.bcz.micetpvp.party.replay.PartyReplayHandler.getInstance().invalidate(party.getPartyId());
+        }
         hostedMatches.add(match);
         match.startCountdown();
 

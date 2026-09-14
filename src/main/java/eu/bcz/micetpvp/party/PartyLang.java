@@ -77,7 +77,7 @@ public final class PartyLang {
         TextComponent acceptButton = new TextComponent(ACCEPT_BUTTON);
         TextComponent infoButton = new TextComponent(INFO_BUTTON);
 
-        acceptButton.setClickEvent(new ClickEvent(runCommand, "/p join " + partyLeader));
+        acceptButton.setClickEvent(new ClickEvent(runCommand, "/p acceptinvite " + party.getPartyId()));
 
         infoButton.setHoverEvent(hoverablePreviewTooltip(party));
         infoButton.setClickEvent(new ClickEvent(runCommand, "/p info " + partyLeader));

@@ -14,6 +14,26 @@ import java.util.List;
 
 public final class PartyJoinCommand {
 
+    @Command(names = { "party acceptinvite", "p acceptinvite" }, permission = "")
+    public static void acceptInvite(Player sender, @Param(name = "party") String id) {
+        Party party;
+        try {
+            party = eu.bcz.micetpvp.party.replay.PartyReplayHandler.findParty(java.util.UUID.fromString(id));
+        } catch (IllegalArgumentException invalidId) {
+            sender.sendMessage(ChatColor.RED + "Invalid party invitation.");
+            return;
+        }
+        if (party == null || party.getInvite(sender.getUniqueId()) == null) {
+            sender.sendMessage(ChatColor.RED + "This party invitation has expired.");
+            return;
+        }
+        if (MicetPvP.getInstance().getPartyHandler().hasParty(sender)) {
+            sender.sendMessage(ChatColor.RED + "You are already in a party.");
+            return;
+        }
+        party.join(sender);
+    }
+
     // default value for password parameter used to detect that password
     // wasn't provided. No Optional<String> :(
     private static final String NO_PASSWORD_PROVIDED = "revils_best_eu";

@@ -53,7 +53,7 @@ public final class TopFightMatchData {
     }
 
     public void applyTeamWoolColor(Player player) {
-        TeamKitColorUtils.applyWoolColor(match, player);
+        TeamKitColorUtils.applyWoolAndLeatherColors(match, player);
     }
 
     public void clear() {

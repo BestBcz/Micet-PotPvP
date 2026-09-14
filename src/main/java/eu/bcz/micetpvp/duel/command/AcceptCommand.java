@@ -85,7 +85,7 @@ public final class AcceptCommand {
                 ImmutableList.of(new MatchTeam(senderParty.getMembers()), new MatchTeam(targetParty.getMembers())),
                 invite.getKitType(),
                 false,
-                true // see Match#allowRematches
+                false, new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_VS_PARTY, senderParty, targetParty)
         );
 
         if (match != null) {
