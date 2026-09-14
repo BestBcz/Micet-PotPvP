@@ -3,22 +3,47 @@ package eu.bcz.micetpvp.match;
 import org.bukkit.*;
 import org.bukkit.block.*;
 import org.junit.Test;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Proxy;
 import java.util.List;
 import static org.junit.Assert.*;
-import static org.mockito.Mockito.*;
-import static org.mockito.Matchers.*;
 
 public class PartyFfaSpawnsTest {
     private World flatWorld() {
-        World world = mock(World.class);
-        when(world.getMaxHeight()).thenReturn(256);
-        Block air = mock(Block.class), ground = mock(Block.class);
-        when(air.getType()).thenReturn(Material.AIR);
-        when(ground.getType()).thenReturn(Material.STONE);
-        when(air.getRelative(BlockFace.UP)).thenReturn(air);
-        when(air.getRelative(BlockFace.DOWN)).thenReturn(ground);
-        when(world.getBlockAt(anyInt(), anyInt(), anyInt())).thenReturn(air);
-        return world;
+        return world(false);
+    }
+
+    // Bukkit World and Block are interfaces. Standard proxies avoid the old
+    // Mockito/CGLIB reflective class-loader access rejected by modern JDKs.
+    private World world(boolean obstructed) {
+        return stub(World.class, (proxy, method, args) -> {
+            if (method.getName().equals("getMaxHeight")) return 256;
+            if (method.getName().equals("getBlockAt") && args.length == 3)
+                return block((Integer) args[1], obstructed);
+            throw new AssertionError("Unexpected World call: " + method);
+        });
+    }
+
+    private Block block(int y, boolean obstructed) {
+        return stub(Block.class, (proxy, method, args) -> {
+            if (method.getName().equals("getType"))
+                return obstructed || y < 64 ? Material.STONE : Material.AIR;
+            if (method.getName().equals("getRelative") && args.length == 1)
+                return block(y + ((BlockFace) args[0]).getModY(), obstructed);
+            throw new AssertionError("Unexpected Block call: " + method);
+        });
+    }
+
+    private <T> T stub(Class<T> type, InvocationHandler handler) {
+        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] { type },
+                (proxy, method, args) -> {
+                    if (method.getDeclaringClass() == Object.class) {
+                        if (method.getName().equals("equals")) return proxy == args[0];
+                        if (method.getName().equals("hashCode")) return System.identityHashCode(proxy);
+                        if (method.getName().equals("toString")) return "Test " + type.getSimpleName();
+                    }
+                    return handler.invoke(proxy, method, args);
+                }));
     }
 
     @Test public void twoPlayersAreOpposedAndFaceCenter() {
@@ -43,11 +68,7 @@ public class PartyFfaSpawnsTest {
     }
 
     @Test public void unsafeGroundFailsInsteadOfUsingTeamTwoSpawn() {
-        World world = flatWorld();
-        Block solid = mock(Block.class);
-        when(solid.getType()).thenReturn(Material.STONE);
-        when(solid.getRelative(BlockFace.DOWN)).thenReturn(solid);
-        when(world.getBlockAt(anyInt(), anyInt(), anyInt())).thenReturn(solid);
+        World world = world(true);
         assertNull(PartyFfaSpawns.resolve(new Location(world, 0, 64, 0), 4));
     }
 }
