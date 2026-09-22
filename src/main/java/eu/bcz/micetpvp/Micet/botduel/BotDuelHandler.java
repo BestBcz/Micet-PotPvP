@@ -28,7 +28,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 public class BotDuelHandler {
 
-    private static final String GRIM_BYPASS_PERMISSION = "beloti.bypass";
+    private static final String GRIM_BYPASS_PERMISSION = "hawk.bypass.*";
     private static final String FF_BYPASS_PERMISSION = "fairfight.bypass";
     private static final String VERUS_BYPASS_PERMISSION = "verus.bypass";
     private static final String REQUEST_TOKEN_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
