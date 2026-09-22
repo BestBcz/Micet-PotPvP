@@ -13,6 +13,21 @@ import org.bukkit.inventory.meta.LeatherArmorMeta;
  */
 public final class TeamKitColorUtils {
 
+    private static final DyeColor[] PALETTE = {
+        DyeColor.BLUE, DyeColor.RED, DyeColor.GREEN, DyeColor.CYAN, DyeColor.WHITE,
+        DyeColor.YELLOW, DyeColor.ORANGE, DyeColor.PURPLE, DyeColor.LIME, DyeColor.PINK,
+        DyeColor.MAGENTA, DyeColor.LIGHT_BLUE, DyeColor.GRAY, DyeColor.SILVER, DyeColor.BROWN, DyeColor.BLACK
+    };
+
+    public static DyeColor getTeamDyeColor(Match match, MatchTeam team) {
+        return PALETTE[Math.max(0, match.getTeams().indexOf(team)) % PALETTE.length];
+    }
+
+    public static Color getTeamLeatherColor(Match match, MatchTeam team) {
+        DyeColor color = getTeamDyeColor(match, team);
+        return color == DyeColor.BLUE ? Color.BLUE : color == DyeColor.RED ? Color.RED : color.getColor();
+    }
+
     private TeamKitColorUtils() {
     }
 
@@ -30,9 +45,8 @@ public final class TeamKitColorUtils {
             return;
         }
 
-        boolean blue = match.getTeams().get(0) == team;
-        byte woolData = (blue ? DyeColor.BLUE : DyeColor.RED).getWoolData();
-        Color leatherColor = blue ? Color.BLUE : Color.RED;
+        byte woolData = getTeamDyeColor(match, team).getWoolData();
+        Color leatherColor = getTeamLeatherColor(match, team);
 
         if (colorLeather) {
             ItemStack[] armor = player.getInventory().getArmorContents();

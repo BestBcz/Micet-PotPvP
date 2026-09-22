@@ -355,6 +355,17 @@ public final class MicetPvPValidation {
     }
 
     private static boolean canStartPartyGame(Party party, Player initiator) {
+        if (MicetPvP.getInstance().getPartyHandler().getParty(initiator) != party
+                || !party.isLeader(initiator.getUniqueId())) {
+            initiator.sendMessage(ChatColor.RED + "Only the current party leader can start this game.");
+            return false;
+        }
+        for (UUID uuid : party.getMembers()) {
+            if (eu.bcz.micetpvp.Micet.botduel.BotDuelHandler.getInstance().hasPendingParticipant(uuid, null)) {
+                initiator.sendMessage(ChatColor.RED + "A party member has a pending bot request.");
+                return false;
+            }
+        }
         if (party.getMembers().size() < 2) {
             initiator.sendMessage(ChatColor.RED + "You need at least two party members to start a party game.");
             return false;

@@ -84,7 +84,7 @@ public final class PartyUtils {
                         new MatchTeam(team2)),
                 kitType,
                 false,
-                false);
+                false, new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_TEAM_SPLIT, party));
 
         if (match == null) {
             initiator.sendMessage(ChatColor.RED + "Failed to start team split.");

@@ -54,7 +54,12 @@ final class SpectateButton extends Button {
 
         description.add(ChatColor.GRAY + " ▪ " + ChatColor.WHITE + "Spectators" + ChatColor.GRAY + ": " + ChatColor.GREEN + spectators.size());
 
-        if (teamA.getAliveMembers().size() != 1 || teamB.getAliveMembers().size() != 1) {
+        if (match.getContext().isPartyFfa()) {
+            description.add(ChatColor.AQUA + "Party FFA");
+            for (MatchTeam team : match.getTeams())
+                for (UUID member : team.getAliveMembers())
+                    description.add(ChatColor.AQUA + MicetPvP.getInstance().getUuidCache().name(member));
+        } else if (teamA.getAliveMembers().size() != 1 || teamB.getAliveMembers().size() != 1) {
             description.add("");
 
             for (UUID member : teamA.getAliveMembers()) {

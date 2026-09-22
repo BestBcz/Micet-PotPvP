@@ -51,13 +51,18 @@ public final class PartyFfaCommand {
                     teams.add(new MatchTeam(member));
                 }
 
-                matchHandler.startMatch(teams, kitType, false, false);
-            }, "Start a Party FFA...").openMenu(sender);
+                if (matchHandler.startMatch(teams, kitType, false, false, new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_FFA, party)) == null)
+                    sender.sendMessage(org.bukkit.ChatColor.RED + "Party FFA could not start. Check arena availability and safe center spawns.");
+            }, "Start a Party FFA...", kit -> !kit.isBedFight()).openMenu(sender);
         }
     }
 
     @Command(names = { "party devffa", "p devffa", "t devffa", "team devffa", "f devffa" }, permission = "")
     public static void partyDevFfa(Player sender, @Param(name = "team size", defaultValue = "1") int teamSize) {
+        if (teamSize < 1) {
+            sender.sendMessage(org.bukkit.ChatColor.RED + "Team size must be positive.");
+            return;
+        }
         PartyHandler partyHandler = MicetPvP.getInstance().getPartyHandler();
         Party party = partyHandler.getParty(sender);
 
@@ -94,14 +99,14 @@ public final class PartyFfaCommand {
                     teams.add(new MatchTeam(teamMembers));
                 }
 
-                Match match = matchHandler.startMatch(teams, kitType, false, false);
+                Match match = matchHandler.startMatch(teams, kitType, false, false, new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_FFA, party));
 
                 if (match != null) {
                     for (UUID leftOut : availableMembers) {
                         match.addSpectator(Bukkit.getPlayer(leftOut), null);
                     }
                 }
-            }, "Start Dev Party FFA...").openMenu(sender);
+            }, "Start Dev Party FFA...", kit -> !kit.isBedFight()).openMenu(sender);
         }
     }
 

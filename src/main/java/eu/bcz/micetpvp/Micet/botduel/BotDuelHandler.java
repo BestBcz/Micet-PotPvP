@@ -87,6 +87,18 @@ public class BotDuelHandler {
         return pendingDuel;
     }
 
+    public boolean hasPendingParticipant(UUID uuid, UUID allowedOwner) {
+        for (PendingBotMatch pending : pendingBotMatches.values())
+            if (!pending.getOwnerUuid().equals(allowedOwner) && pending.containsParticipant(uuid)) return true;
+        return !uuid.equals(allowedOwner) && hasPendingDuel(uuid);
+    }
+
+    public PendingBotMatch requestPartyReplay(Player owner, KitType kit, eu.bcz.micetpvp.match.MatchContext context) {
+        return requestBotMatch(owner, context.getHumanTeams(), context.getBotTeamIndex(), context.getBotCount(),
+                kit, context.getDifficulty(), context.getLatencyMillis(),
+                context.getKind() == eu.bcz.micetpvp.match.MatchKind.PARTY_BOT_FIGHT, false, "Party Replay", context);
+    }
+
     public boolean hasPendingDuel(UUID playerUuid) {
         return findPendingDuel(playerUuid) != null || pendingBotMatches.containsKey(playerUuid);
     }
@@ -153,7 +165,7 @@ public class BotDuelHandler {
                 latencyMillis,
                 true,
                 true,
-                "Bot Duel"
+                "Bot Duel", new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.BOT_DUEL, teams, difficulty, latencyMillis, 1, 1)
         );
         return pendingMatch == null ? null : getPendingDuel(player.getUniqueId());
     }
@@ -174,7 +186,7 @@ public class BotDuelHandler {
                 latencyMillis,
                 true,
                 false,
-                "Party Vs Bot"
+                "Party Vs Bot", new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_BOT_FIGHT, teams, difficulty, latencyMillis, partyMembers.size(), 1, MicetPvP.getInstance().getPartyHandler().getParty(owner))
         );
     }
 
@@ -194,13 +206,13 @@ public class BotDuelHandler {
                 0,
                 false,
                 false,
-                "Balanced Split Match"
+                "Balanced Split Match", new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_TEAM_SPLIT_WITH_BOT, teams, BotDifficulty.NORMAL, 0, 1, botTeamIndex, MicetPvP.getInstance().getPartyHandler().getParty(owner))
         );
     }
 
     private PendingBotMatch requestBotMatch(Player owner, List<? extends Collection<UUID>> teams,
             int botTeamIndex, int botCount, KitType kitType, BotDifficulty difficulty, int latencyMillis,
-            boolean requireBotDuelEnabled, boolean requeueAllowed, String displayName) {
+            boolean requireBotDuelEnabled, boolean requeueAllowed, String displayName, eu.bcz.micetpvp.match.MatchContext context) {
         if (owner == null || !owner.isOnline()) {
             return null;
         }
@@ -226,6 +238,8 @@ public class BotDuelHandler {
             return null;
         }
 
+        if (context.isPartyReplayable() && !eu.bcz.micetpvp.party.replay.PartyReplayHandler.getInstance().validate(context, owner, null))
+            return null;
         PendingBotMatch pendingMatch = new PendingBotMatch(
                 owner.getUniqueId(),
                 kitType.getId(),
@@ -238,6 +252,7 @@ public class BotDuelHandler {
                 displayName
         );
 
+        pendingMatch.setContext(context);
         if (pendingBotMatches.putIfAbsent(owner.getUniqueId(), pendingMatch) != null) {
             owner.sendMessage(ChatColor.RED + "You already have a pending bot match request. Please wait...");
             return null;
@@ -357,7 +372,13 @@ public class BotDuelHandler {
 
         try {
             MatchHandler matchHandler = MicetPvP.getInstance().getMatchHandler();
-            Match match = matchHandler.startMatch(pendingMatch.buildTeams(), kitType, false, false);
+            if (pendingMatch.getContext().isPartyReplayable()
+                    && !eu.bcz.micetpvp.party.replay.PartyReplayHandler.getInstance().validate(
+                            pendingMatch.getContext(), owner, pendingMatch.getOwnerUuid())) {
+                abortPendingBotMatch(pendingMatch.getOwnerUuid(), ChatColor.RED + "Party bot request is no longer valid.");
+                return null;
+            }
+            Match match = matchHandler.startMatch(pendingMatch.buildTeams(), kitType, false, false, pendingMatch.getContext());
             if (match == null) {
                 abortPendingBotMatch(pendingMatch.getOwnerUuid(),
                         ChatColor.RED + "Failed to start bot match. No suitable arena is available.");

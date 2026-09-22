@@ -37,6 +37,7 @@ public final class LobbyUtils {
             return;
         }
 
+        if (eu.bcz.micetpvp.Micet.botduel.BotDuelHandler.getInstance().isBotInMatch(player.getUniqueId())) return;
         PartyHandler partyHandler = MicetPvP.getInstance().getPartyHandler();
         PlayerInventory inventory = player.getInventory();
 
@@ -67,6 +68,8 @@ public final class LobbyUtils {
         inventory.setItem(6, PartyItems.OTHER_PARTIES_ITEM);
         inventory.setItem(7, KitItems.OPEN_EDITOR_ITEM);
         inventory.setItem(8, PartyItems.LEAVE_PARTY_ITEM);
+        if (eu.bcz.micetpvp.party.replay.PartyReplayHandler.getInstance().hasReplay(player))
+            inventory.setItem(3, QueueItems.REQUEUE_ITEM.clone());
     }
 
     private void renderSoloItems(Player player, PlayerInventory inventory) {

@@ -118,6 +118,13 @@ public class MatchRequeueListener extends ItemListener {
     }
 
     private void handleRequeue(Player player) {
+        if (BotDuelHandler.getInstance().isBotInMatch(player.getUniqueId())) return;
+        Match current = MicetPvP.getInstance().getMatchHandler().getMatchPlayingOrSpectating(player);
+        if (MicetPvP.getInstance().getPartyHandler().hasParty(player)
+                || (current != null && current.getContext().isPartyReplayable())) {
+            eu.bcz.micetpvp.party.replay.PartyReplayHandler.getInstance().replay(player);
+            return;
+        }
         int requeueSlot = player.getInventory().getHeldItemSlot();
         MatchHandler matchHandler = MicetPvP.getInstance().getMatchHandler();
         Match match = matchHandler.getMatchPlayingOrSpectating(player);
@@ -135,6 +142,10 @@ public class MatchRequeueListener extends ItemListener {
         }
 
         if (attemptBotDuelRequeueFromStoredData(player)) {
+            return;
+        }
+        if (match.getContext().isBotMatch()) {
+            player.sendMessage(ChatColor.RED + "Bot replay has expired. Please request a new bot duel.");
             return;
         }
 

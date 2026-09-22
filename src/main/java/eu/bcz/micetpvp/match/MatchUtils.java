@@ -65,6 +65,8 @@ public final class MatchUtils {
             }
         }
 
+        if (match.getState() == MatchState.ENDING && match.getContext().isPartyReplayable())
+            eu.bcz.micetpvp.party.replay.PartyReplayHandler.getInstance().refresh(player);
         Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), player::updateInventory, 1L);
     }
 

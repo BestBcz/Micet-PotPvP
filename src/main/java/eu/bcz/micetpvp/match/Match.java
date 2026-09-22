@@ -165,6 +165,15 @@ public final class Match {
     @Getter
     private Set<UUID> losingPlayers;
 
+    @Getter private transient MatchContext context = MatchContext.GENERIC;
+    private transient List<Location> ffaSpawns;
+
+    void setContext(MatchContext context, List<Location> spawns) {
+        this.context = context;
+        this.ffaSpawns = spawns;
+        if (context.isPartyReplayable() || context.isBotMatch()) allowRematches = false;
+    }
+
     public Match(KitType kitType, Arena arena, List<MatchTeam> teams, boolean ranked, boolean allowRematches) {
         this.kitType = Preconditions.checkNotNull(kitType, "kitType");
         this.arena = Preconditions.checkNotNull(arena, "arena");
@@ -378,6 +387,7 @@ public final class Match {
         updateCoreCombatKit(null);
         endedAt = new Date();
         endReason = reason;
+        eu.bcz.micetpvp.party.replay.PartyReplayHandler.getInstance().register(this);
 
         try {
             for (MatchTeam matchTeam : this.getTeams()) {
@@ -398,7 +408,13 @@ public final class Match {
                         LunarClientAPI.INSTANCE().resetTeamMates(player);
                     }
 
-                    eu.bcz.micetpvp.Micet.listener.MatchRequeueListener.pushData(player.getUniqueId(), kitType,
+                    if (context.isBotParticipant(playerUuid) || eu.bcz.micetpvp.Micet.botduel.BotDuelHandler.getInstance().isBotInMatch(playerUuid)) {
+                        eu.bcz.micetpvp.Micet.listener.MatchRequeueListener.removeData(playerUuid);
+                        continue;
+                    }
+                    if (!context.isPartyReplayable() && !context.isBotMatch()
+                            && !MicetPvP.getInstance().getPartyHandler().hasParty(player))
+                        eu.bcz.micetpvp.Micet.listener.MatchRequeueListener.pushData(player.getUniqueId(), kitType,
                             isRanked());
 
                     try {
@@ -416,6 +432,11 @@ public final class Match {
                                     // These items replace only the slots they are assigned to.
             
                                     int heldSlot = player.getInventory().getHeldItemSlot();
+                                    if (context.isPartyReplayable() || MicetPvP.getInstance().getPartyHandler().hasParty(player)) {
+                                        eu.bcz.micetpvp.party.replay.PartyReplayHandler.getInstance().refresh(player);
+                                        PostMatchItems.applyReturnToLobbyItem(player, 3);
+                                        return;
+                                    }
 
                                     if (allowRematches) { // allowRematches is false for Ranked
                                         // Slot 0 (1st slot): Requeue Item
@@ -858,6 +879,7 @@ public final class Match {
      * reuses it after the three-second respawn delay.
      */
     public Location getSpawnLocation(MatchTeam team) {
+        if (context.isPartyFfa()) return ffaSpawns.get(teams.indexOf(team)).clone();
         Location spawn = (team == teams.get(0) ? arena.getTeam1Spawn() : arena.getTeam2Spawn()).clone();
         Vector oldDirection = spawn.getDirection();
 
@@ -888,7 +910,7 @@ public final class Match {
     public String getSimpleDescription(boolean includeRankedUnranked) {
         String players;
 
-        if (teams.size() == 2) {
+        if (teams.size() == 2 && !context.isPartyFfa()) {
             MatchTeam teamA = teams.get(0);
             MatchTeam teamB = teams.get(1);
 
@@ -907,7 +929,7 @@ public final class Match {
                 numTotalPlayers += team.getAliveMembers().size();
             }
 
-            players = numTotalPlayers + " player fight";
+            players = numTotalPlayers + (context.isPartyFfa() ? " player Party FFA" : " player fight");
         }
 
         if (includeRankedUnranked) {

@@ -20,6 +20,7 @@ import java.util.UUID;
  */
 public final class PendingBotMatch {
 
+    @lombok.Getter @lombok.Setter private eu.bcz.micetpvp.match.MatchContext context = eu.bcz.micetpvp.match.MatchContext.GENERIC;
     private final UUID ownerUuid;
     private final String kitTypeId;
     private final BotDifficulty difficulty;
