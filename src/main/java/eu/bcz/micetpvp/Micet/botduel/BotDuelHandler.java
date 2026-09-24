@@ -11,10 +11,13 @@ import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
+import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.permissions.PermissionAttachment;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -28,9 +31,10 @@ import java.util.concurrent.ThreadLocalRandom;
 
 public class BotDuelHandler {
 
-    private static final String GRIM_BYPASS_PERMISSION = "hawk.bypass.*";
     private static final String FF_BYPASS_PERMISSION = "fairfight.bypass";
     private static final String VERUS_BYPASS_PERMISSION = "verus.bypass";
+    private static final String HAWK_BYPASS_RESYNC_PERMISSION = "hawk.bypassresync";
+    private static final String VERUS_FAKE_METADATA = "fake";
     private static final String REQUEST_TOKEN_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     private static final int REQUEST_TOKEN_LENGTH = 6;
     private static final String BOT_USERNAME_PREFIX = "_";
@@ -624,7 +628,6 @@ public class BotDuelHandler {
             pendingBotOwners.remove(botUuid);
             Player bot = Bukkit.getPlayer(botUuid);
             if (bot != null && bot.isOnline()) {
-                revokeAntiCheatBypass(bot);
                 bot.kickPlayer(ChatColor.RED + "Bot match setup was cancelled.");
             }
         }
@@ -690,13 +693,39 @@ public class BotDuelHandler {
             return;
         }
 
+        // Verus-fork skips injection of players marked fake, whereas its bypass permission
+        // only suppresses automatic bans and does not stop checks or setbacks.
+        bot.setMetadata(VERUS_FAKE_METADATA, new FixedMetadataValue(MicetPvP.getInstance(), true));
         botBypassAttachments.computeIfAbsent(bot.getUniqueId(), ignored -> {
             PermissionAttachment attachment = bot.addAttachment(MicetPvP.getInstance());
-            attachment.setPermission(GRIM_BYPASS_PERMISSION, true);
             attachment.setPermission(FF_BYPASS_PERMISSION, true);
             attachment.setPermission(VERUS_BYPASS_PERMISSION, true);
+            attachment.setPermission(HAWK_BYPASS_RESYNC_PERMISSION, true);
+            grantHawkCheckBypasses(attachment);
             return attachment;
         });
+    }
+
+    /** Hawk checks query individual nodes; Hawk does not register hawk.bypass.* as a parent. */
+    private void grantHawkCheckBypasses(PermissionAttachment attachment) {
+        Plugin hawk = Bukkit.getPluginManager().getPlugin("Hawk");
+        if (hawk == null || !hawk.isEnabled()) {
+            return;
+        }
+
+        try {
+            Object checkManager = hawk.getClass().getMethod("getCheckManager").invoke(hawk);
+            if (checkManager == null) {
+                return;
+            }
+            Method getChecks = checkManager.getClass().getMethod("getChecks");
+            for (Object check : (Iterable<?>) getChecks.invoke(checkManager)) {
+                String permission = (String) check.getClass().getMethod("getBypassPermission").invoke(check);
+                attachment.setPermission(permission, true);
+            }
+        } catch (ReflectiveOperationException | ClassCastException e) {
+            MicetPvP.getInstance().getLogger().warning("Could not grant Hawk bot bypass permissions: " + e);
+        }
     }
 
     public void revokeAntiCheatBypass(Player player) {
@@ -704,6 +733,7 @@ public class BotDuelHandler {
             return;
         }
 
+        player.removeMetadata(VERUS_FAKE_METADATA, MicetPvP.getInstance());
         PermissionAttachment attachment = botBypassAttachments.remove(player.getUniqueId());
         if (attachment != null) {
             player.removeAttachment(attachment);
@@ -714,6 +744,7 @@ public class BotDuelHandler {
         for (Map.Entry<UUID, PermissionAttachment> entry : botBypassAttachments.entrySet()) {
             Player player = Bukkit.getPlayer(entry.getKey());
             if (player != null) {
+                player.removeMetadata(VERUS_FAKE_METADATA, MicetPvP.getInstance());
                 player.removeAttachment(entry.getValue());
             }
         }

@@ -47,7 +47,18 @@ public class BotDuelListener implements Listener, PluginMessageListener {
             return;
         }
 
+        if (event.getResult() != PlayerLoginEvent.Result.ALLOWED) {
+            return;
+        }
+        handler.grantAntiCheatBypass(joiningBot);
         BotSkin.forDifficulty(pendingDuel.getDifficulty()).apply(joiningBot);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onBotLoginResult(PlayerLoginEvent event) {
+        if (event.getResult() != PlayerLoginEvent.Result.ALLOWED) {
+            handler.revokeAntiCheatBypass(event.getPlayer());
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
