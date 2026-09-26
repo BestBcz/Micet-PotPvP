@@ -121,9 +121,9 @@ public enum Setting {
             ChatColor.WHITE + "★ " + ChatColor.AQUA.toString() + ChatColor.BOLD + "Tournament Join Messages" + ChatColor.WHITE + " ★",
             ImmutableList.of(
                     ChatColor.GRAY + " If enabled, you will see messages",
-                    ChatColor.GRAY + " when people join the tournament",
+                    ChatColor.GRAY + " for tournament announcements and joins",
                     "",
-                    ChatColor.GRAY + " Disable to only see your own party join messages."
+                    ChatColor.GRAY + " Disable to only see your own party's updates."
             ),
             Material.IRON_DOOR,
             ChatColor.GREEN + "Tournament join messages are shown",

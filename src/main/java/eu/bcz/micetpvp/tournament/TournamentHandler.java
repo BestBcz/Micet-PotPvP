@@ -1,36 +1,28 @@
 package eu.bcz.micetpvp.tournament;
 
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.Lists;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.MicetPvPLang;
 import mkremins.fanciful.FancyMessage;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.revils.revilspvp.kt.command.Command;
-import eu.revils.revilspvp.kt.command.CommandHandler;
 import eu.revils.revilspvp.kt.command.data.parameter.Param;
-import eu.revils.revilspvp.kt.uuid.UUIDCache;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.match.MatchTeam;
 import eu.bcz.micetpvp.party.Party;
-import eu.bcz.micetpvp.util.event.HalfHourEvent;
 import lombok.Getter;
 import lombok.Setter;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.Listener;
 import org.bukkit.scheduler.BukkitRunnable;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
-public class TournamentHandler implements Listener {
+public class TournamentHandler {
 
     @Getter
     @Setter
@@ -40,13 +32,10 @@ public class TournamentHandler implements Listener {
     public TournamentHandler() {
         instance = this;
         MicetPvP.getInstance().commandHandler.registerClass(this.getClass());
-        Bukkit.getPluginManager().registerEvents(this, MicetPvP.getInstance());
         Bukkit.getScheduler().scheduleSyncRepeatingTask(MicetPvP.getInstance(), () -> {
             if (tournament != null)
                 tournament.check();
         }, 20L, 20L);
-
-        populateTournamentStatuses();
     }
 
     public boolean isInTournament(Party party) {
@@ -80,18 +69,18 @@ public class TournamentHandler implements Listener {
             return;
         }
 
-        Bukkit.broadcastMessage("");
-        Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███████"));
-        Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7█&b█████&7█"));
-        Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███&b█&7███ &eA tournament has"));
-        Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███&b█&7███ &estarted! Type"));
-        Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███&b█&7███ &d/join &e to play."));
-        Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███&b█&7███"));
-        Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███████"));
-        Bukkit.broadcastMessage("");
+        Tournament tournament = new Tournament(type, teamSize, requiredTeams);
+        instance.setTournament(tournament);
 
-        Tournament tournament;
-        instance.setTournament(tournament = new Tournament(type, teamSize, requiredTeams));
+        tournament.broadcastMessage("");
+        tournament.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███████"));
+        tournament.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7█&b█████&7█"));
+        tournament.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███&b█&7███ &eA tournament has"));
+        tournament.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███&b█&7███ &estarted! Type"));
+        tournament.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███&b█&7███ &d/join &e to play."));
+        tournament.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███&b█&7███"));
+        tournament.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███████"));
+        tournament.broadcastMessage("");
 
         new BukkitRunnable() {
             @Override
@@ -241,7 +230,7 @@ public class TournamentHandler implements Listener {
             return;
         }
 
-        Bukkit.broadcastMessage(
+        instance.getTournament().broadcastMessage(
                 ChatColor.translateAlternateColorCodes('&', "&c&lThe tournament was cancelled by a staff member."));
         instance.setTournament(null);
     }
@@ -262,84 +251,4 @@ public class TournamentHandler implements Listener {
         sender.sendMessage(ChatColor.GREEN + "Force started tournament.");
     }
 
-    private static List<TournamentStatus> allStatuses = Lists.newArrayList();
-
-    private void populateTournamentStatuses() {
-        // 获取所有可用的 Kit
-        List<KitType> viewableKits = KitType.getAllTypes().stream().filter(kit -> !kit.isHidden())
-                .collect(Collectors.toList());
-
-        // 这一部分是原本就有的，是安全的
-        allStatuses.add(new TournamentStatus(0, ImmutableList.of(1), ImmutableList.of(16, 32), viewableKits));
-        allStatuses.add(new TournamentStatus(250, ImmutableList.of(1), ImmutableList.of(32), viewableKits));
-
-        // --- 修改开始 ---
-        // 原代码强行使用了 KitType.byId("NODEBUFF")，如果该 Kit 不存在就会崩服。
-        // 我们这里改回使用 viewableKits，这样无论你有多少 Kit，或者叫什么名字，都不会崩。
-
-        allStatuses.add(new TournamentStatus(300, ImmutableList.of(1), ImmutableList.of(48, 64), viewableKits));
-        allStatuses.add(new TournamentStatus(400, ImmutableList.of(1), ImmutableList.of(64), viewableKits));
-        allStatuses.add(new TournamentStatus(500, ImmutableList.of(1), ImmutableList.of(128), viewableKits));
-        allStatuses.add(new TournamentStatus(600, ImmutableList.of(1), ImmutableList.of(128), viewableKits));
-        allStatuses.add(new TournamentStatus(700, ImmutableList.of(1), ImmutableList.of(128), viewableKits));
-        allStatuses.add(new TournamentStatus(800, ImmutableList.of(1), ImmutableList.of(128), viewableKits));
-        // --- 修改结束 ---
-    }
-
-    @EventHandler
-    public void onHalfHour(HalfHourEvent event) {
-        if (instance.getTournament() != null)
-            return; // already a tournament in progress
-
-        TournamentStatus status = TournamentStatus.forPlayerCount(Bukkit.getOnlinePlayers().size());
-
-        int teamSize = status.getTeamSizes().get(ThreadLocalRandom.current().nextInt(status.getTeamSizes().size()));
-        int teamCount = status.getTeamCounts().get(ThreadLocalRandom.current().nextInt(status.getTeamCounts().size()));
-        KitType kitType = status.getKitTypes().get(ThreadLocalRandom.current().nextInt(status.getKitTypes().size()));
-
-        Tournament tournament;
-        instance.setTournament(tournament = new Tournament(kitType, teamSize, teamCount));
-
-        Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> {
-            if (tournament == instance.getTournament() && instance.getTournament() != null
-                    && instance.getTournament().getCurrentRound() == -1) {
-                instance.getTournament().start();
-            }
-        }, 3 * 20 * 60);
-
-        new BukkitRunnable() {
-            @Override
-            public void run() {
-                if (instance.getTournament() == tournament) {
-                    tournament.broadcastJoinMessage();
-                } else {
-                    cancel();
-                }
-            }
-        }.runTaskTimer(MicetPvP.getInstance(), 60 * 20, 60 * 20);
-    }
-
-    @Getter
-    private static class TournamentStatus {
-        private int minimumPlayerCount;
-        private List<Integer> teamSizes;
-        private List<Integer> teamCounts;
-        private List<KitType> kitTypes;
-
-        public TournamentStatus(int minimumPlayerCount, List<Integer> teamSizes, List<Integer> teamCounts,
-                List<KitType> kitTypes) {
-            this.minimumPlayerCount = minimumPlayerCount;
-            this.teamSizes = teamSizes;
-            this.teamCounts = teamCounts;
-            this.kitTypes = kitTypes;
-        }
-
-        public static TournamentStatus forPlayerCount(int playerCount) {
-            for (int i = allStatuses.size() - 1; 0 <= i; i--) {
-                if (allStatuses.get(i).minimumPlayerCount <= playerCount)
-                    return allStatuses.get(i);
-            }
-            throw new IllegalArgumentException("No suitable sizes found!");
-        }
-    }
 }

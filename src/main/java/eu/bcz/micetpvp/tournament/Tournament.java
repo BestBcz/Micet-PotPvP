@@ -74,6 +74,21 @@ public class Tournament {
         return activeParties.contains(party);
     }
 
+    /** Sends announcements to opted-in players and the teams involved in this tournament. */
+    public void broadcastMessage(String message) {
+        SettingHandler settingHandler = MicetPvP.getInstance().getSettingHandler();
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            UUID playerId = player.getUniqueId();
+            if (settingHandler.getSetting(player, Setting.SEE_TOURNAMENT_JOIN_MESSAGE)
+                    || partyMap.containsKey(playerId)
+                    || activeParties.stream().anyMatch(party -> party.isMember(playerId))
+                    || lost.stream().anyMatch(party -> party.isMember(playerId))) {
+                player.sendMessage(message);
+            }
+        }
+        Bukkit.getConsoleSender().sendMessage(message);
+    }
+
     public void check() {
         checkActiveParties();
         populatePartyMap();
@@ -95,7 +110,7 @@ public class Tournament {
 
             // shouldn't happen, meant that the two last parties disconnected at the last
             // second
-            Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&',
+            broadcastMessage(ChatColor.translateAlternateColorCodes('&',
                     "&9[Tournament] &eThe tournament's last two teams forfeited. Winner by default: &d"
                             + PatchedPlayerUtils.getFormattedName((lost.get(lost.size() - 1)).getLeader())
                             + "&e's team!"));
@@ -143,18 +158,18 @@ public class Tournament {
                 case 2:
                 case 1:
                     if (currentRound == 0) {
-                        Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&',
+                        broadcastMessage(ChatColor.translateAlternateColorCodes('&',
                                 "&9[Tournament] &eThe &d&ltournament &ewill begin in &d" + beginNextRoundIn
                                         + " &esecond" + (beginNextRoundIn == 1 ? "" : "s") + "."));
                     } else {
-                        Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&',
+                        broadcastMessage(ChatColor.translateAlternateColorCodes('&',
                                 "&9[Tournament] &d&lRound #" + (currentRound + 1) + " &ewill begin in &d"
                                         + beginNextRoundIn + " &esecond" + (beginNextRoundIn == 1 ? "" : "s") + "."));
                     }
             }
 
             if (beginNextRoundIn == 30 && currentRound == 0) {
-                Bukkit.broadcastMessage(ChatColor.RED.toString() + ChatColor.BOLD
+                broadcastMessage(ChatColor.RED.toString() + ChatColor.BOLD
                         + "Only donators can join the tournament beyond this point! Only donators can join the tournament beyond this point!");
             }
 
@@ -188,7 +203,7 @@ public class Tournament {
             @Override
             public void run() {
                 if (0 <= --runs) {
-                    Bukkit.broadcastMessage(message);
+                    broadcastMessage(message);
                 } else {
                     cancel();
                 }
@@ -222,9 +237,9 @@ public class Tournament {
         beginNextRoundIn = 31;
         // Next round has begun...
 
-        Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&',
+        broadcastMessage(ChatColor.translateAlternateColorCodes('&',
                 "&9[Tournament] &d&lRound #" + ++currentRound + " &ehas begun. Good luck!"));
-        Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&',
+        broadcastMessage(ChatColor.translateAlternateColorCodes('&',
                 "&9[Tournament] &eUse &b/status &eto see who is fighting."));
 
         List<Party> oldPartyList = Lists.newArrayList(activeParties);
@@ -295,19 +310,19 @@ public class Tournament {
         if (this.getCurrentRound() != -1)
             return;
 
-        Bukkit.broadcastMessage("");
-        Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███████"));
-        Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&',
+        broadcastMessage("");
+        broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███████"));
+        broadcastMessage(ChatColor.translateAlternateColorCodes('&',
                 " &7█&b█████&7█ &bTournament&7: &f" + this.getType().getId()));
-        Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███&b█&7███ &bPlayers&7: &f"
+        broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███&b█&7███ &bPlayers&7: &f"
                 + (this.activeParties.size() * multiplier) + "/" + (requiredTeams * multiplier)));
-        Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&',
+        broadcastMessage(ChatColor.translateAlternateColorCodes('&',
                 " &7███&b█&7███ &bTeam Size&7: &f" + this.getRequiredPartySize()));
-        Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███&b█&7███"));
-        Bukkit.broadcastMessage(
+        broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███&b█&7███"));
+        broadcastMessage(
                 ChatColor.translateAlternateColorCodes('&', " &7███&b█&7███ &bUse &f/join &bto enter the tournament."));
-        Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███████"));
-        Bukkit.broadcastMessage("");
+        broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███████"));
+        broadcastMessage("");
     }
 
     private void broadcastJoinMessage(Party joiningParty) {
@@ -341,7 +356,13 @@ public class Tournament {
                             + (MicetPvP.getInstance().getDominantColor() == ChatColor.LIGHT_PURPLE ? "Revils.eu/store"
                                     : "Revils.eu/store")
                             + "&e."));
-            Bukkit.getOnlinePlayers().forEach(message::send);
+            SettingHandler settingHandler = MicetPvP.getInstance().getSettingHandler();
+            for (Player player : Bukkit.getOnlinePlayers()) {
+                if (joiningParty.isMember(player.getUniqueId())
+                        || settingHandler.getSetting(player, Setting.SEE_TOURNAMENT_JOIN_MESSAGE)) {
+                    message.send(player);
+                }
+            }
             return;
         }
 
