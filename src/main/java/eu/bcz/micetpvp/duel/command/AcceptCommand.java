@@ -24,6 +24,7 @@ public final class AcceptCommand {
 
     @Command(names = { "accept" }, permission = "")
     public static void accept(Player sender, @Param(name = "player") Player target) {
+        if (!sender.isOnline() || target == null || !target.isOnline()) return;
         if (sender == target) {
             sender.sendMessage(MicetPvP.getInstance().getMessageConfig().get("duel.accept.self-error"));
             return;
@@ -68,7 +69,8 @@ public final class AcceptCommand {
         }
     }
 
-    private static void acceptParty(Player sender, Party senderParty, Party targetParty, DuelInvite invite) {
+    private static void acceptParty(Player sender, Party senderParty, Party targetParty, PartyDuelInvite invite) {
+        if (invite.getKitType().isHidden()) return;
         MatchHandler matchHandler = MicetPvP.getInstance().getMatchHandler();
         DuelHandler duelHandler = MicetPvP.getInstance().getDuelHandler();
 
@@ -80,12 +82,17 @@ public final class AcceptCommand {
         if (!MicetPvPValidation.canAcceptDuel(senderParty, targetParty, sender)) {
             return;
         }
+        if (invite.isExpired() || !invite.getSenderLeader().equals(targetParty.getLeader())) {
+            sender.sendMessage(ChatColor.RED + "邀请已过期或邀请方队长已变更，请重新邀请。"); return;
+        }
+        if (!eu.bcz.micetpvp.party.replay.PartyReplayHandler.getInstance().validate(
+                new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_VS_PARTY, senderParty, targetParty), sender, null)) return;
 
         Match match = matchHandler.startMatch(
                 ImmutableList.of(new MatchTeam(senderParty.getMembers()), new MatchTeam(targetParty.getMembers())),
                 invite.getKitType(),
                 false,
-                false, new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_VS_PARTY, senderParty, targetParty)
+                false, new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_VS_PARTY, senderParty, targetParty), invite.getMapRange()
         );
 
         if (match != null) {
@@ -98,18 +105,21 @@ public final class AcceptCommand {
     }
 
     private static void acceptPlayer(Player sender, Player target, DuelInvite invite) {
+        if (invite.getKitType().isHidden()) return;
         MatchHandler matchHandler = MicetPvP.getInstance().getMatchHandler();
         DuelHandler duelHandler = MicetPvP.getInstance().getDuelHandler();
 
-        if (!MicetPvPValidation.canAcceptDuel(sender, target)) {
+        if (invite.isExpired() || !MicetPvPValidation.canAcceptDuel(sender, target)) {
             return;
         }
+        if (!eu.bcz.micetpvp.preference.PreferenceFlow.duelPlayersReady(sender,
+                java.util.Arrays.asList(sender.getUniqueId(), target.getUniqueId()))) return;
 
         Match match = matchHandler.startMatch(
                 ImmutableList.of(new MatchTeam(sender.getUniqueId()), new MatchTeam(target.getUniqueId())),
                 invite.getKitType(),
                 false,
-                true // see Match#allowRematches
+                true, eu.bcz.micetpvp.match.MatchContext.GENERIC, invite.getMapRange() // fixed invitation snapshot
         );
 
         if (match != null) {

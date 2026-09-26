@@ -51,6 +51,20 @@
                         <classpathDependencyExclude>net.hylist:spigot-api</classpathDependencyExclude>
                     </classpathDependencyExcludes>
                 </configuration>
+                <executions>
+                    <execution>
+                        <id>verify-packaged-menu</id>
+                        <phase>verify</phase>
+                        <goals><goal>test</goal></goals>
+                        <configuration>
+                            <includes><include>**/*PackagingIT.java</include></includes>
+                            <reportsDirectory>${project.build.directory}/packaging-test-reports</reportsDirectory>
+                            <systemPropertyVariables>
+                                <packagedPlugin>${project.build.directory}/${project.build.finalName}.jar</packagedPlugin>
+                            </systemPropertyVariables>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
             <!-- Kotlin 编译 -->
             <plugin>

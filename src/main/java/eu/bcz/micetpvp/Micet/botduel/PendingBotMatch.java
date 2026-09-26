@@ -56,6 +56,8 @@ public final class PendingBotMatch {
         return ownerUuid;
     }
 
+    public Set<String> getMapRange() { return context.getMapRange(); }
+
     public String getKitTypeId() {
         return kitTypeId;
     }

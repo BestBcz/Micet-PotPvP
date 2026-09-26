@@ -4,6 +4,7 @@ import java.util.UUID;
 
 public final class PendingBotDuel {
 
+    @lombok.Getter private final java.util.Set<String> mapRange;
     private final UUID playerUuid;
     private final String kitTypeId;
     private final BotDifficulty difficulty;
@@ -13,6 +14,11 @@ public final class PendingBotDuel {
 
     public PendingBotDuel(UUID playerUuid, String kitTypeId, BotDifficulty difficulty, int latencyMillis,
             String requestToken) {
+        this(playerUuid, kitTypeId, difficulty, latencyMillis, requestToken, null);
+    }
+    public PendingBotDuel(UUID playerUuid, String kitTypeId, BotDifficulty difficulty, int latencyMillis,
+            String requestToken, java.util.Set<String> range) {
+        this.mapRange = eu.bcz.micetpvp.preference.PlayerPreferences.snapshot(range);
         this.playerUuid = playerUuid;
         this.kitTypeId = kitTypeId;
         this.difficulty = difficulty;

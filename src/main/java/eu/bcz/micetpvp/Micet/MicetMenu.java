@@ -38,7 +38,7 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
                         "&3&m⇒⇒&8&m-------------&3&m⇐⇐"),
                 null));
 
-        buttons.put(20, new MicetButton(Material.BEACON, (byte) 0,
+        buttons.put(11, new MicetButton(Material.BEACON, (byte) 0,
                 "&bLeaderboard &f- &b排行榜",
                 Arrays.asList(
                         "&3&m⇒⇒&8&m-------------&3&m⇐⇐",
@@ -46,7 +46,7 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
                         "&3&m⇒⇒&8&m-------------&3&m⇐⇐"),
                 Collections.singletonList("leaderboard")));
 
-        buttons.put(22, new MicetButton(Material.ANVIL, (byte) 0,
+        buttons.put(13, new MicetButton(Material.ANVIL, (byte) 0,
                 "&bMatch History &f- &b比赛记录",
                 Arrays.asList(
                         "&3&m⇒⇒&8&m------------------&3&m⇐⇐",
@@ -56,7 +56,7 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
                         "&3&m⇒⇒&8&m------------------&3&m⇐⇐"),
                 Collections.singletonList("mh")));
 
-        buttons.put(24, new MicetButton(Material.GOLD_SWORD, (byte) 0,
+        buttons.put(15, new MicetButton(Material.GOLD_SWORD, (byte) 0,
                 "&bBotDuel &f- &b人机对决",
                 Arrays.asList(
                         "&3&m⇒⇒&8&m-------------&3&m⇐⇐",
@@ -89,6 +89,11 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
                         "&7➤点击打开",
                         "&8此功能为付费功能!"),
                 Collections.singletonList("color")));
+
+        buttons.put(29, new MicetButton(Material.INK_SACK, org.bukkit.DyeColor.ORANGE.getDyeData(),
+                "&bKill Effects &f- &b击杀特效",
+                Arrays.asList("&3&m⇒⇒&8&m-------------&3&m⇐⇐", " &f点击打开击杀特效菜单", " &f所有击杀特效都在此菜单选择", "&3&m⇒⇒&8&m-------------&3&m⇐⇐"),
+                Collections.singletonList("killeffect")));
 
         buttons.put(53, new MicetButton(Material.BOOK, (byte) 0,
                 "&bMicet &f- &bStaff名单",
@@ -176,6 +181,11 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
         public void clicked(Player player, int slot, ClickType clickType, InventoryView view) {
             if (commands != null) {
                 for (String cmd : commands) {
+                    if (cmd.equals("killeffect") && org.bukkit.Bukkit.getPluginCommand(cmd) == null) {
+                        player.closeInventory();
+                        player.sendMessage(ChatColor.RED + "击杀特效插件未安装或未启用。");
+                        return;
+                    }
                     if (cmd.equals("[close]")) {
                         player.closeInventory();
                     } else if (cmd.startsWith("[connect] ")) {

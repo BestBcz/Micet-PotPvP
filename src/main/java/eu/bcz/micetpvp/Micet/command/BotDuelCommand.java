@@ -37,17 +37,17 @@ public final class BotDuelCommand {
             }
 
             sender.closeInventory();
-            new SelectBotDifficultyMenu(kitType, difficulty -> {
-                sender.closeInventory();
-                new SelectBotLatencyMenu(kitType, difficulty, latencyMillis -> {
-                    sender.closeInventory();
-                    requestBotDuel(sender, kitType, difficulty, latencyMillis);
-                }).openMenu(sender);
-            }).openMenu(sender);
+            eu.bcz.micetpvp.preference.PreferenceFlow.bot(sender, kitType, () -> 2,
+                    () -> ready(sender) && !kitType.isHidden() && kitType.isBotDuelEnabled(),
+                    (range, difficulty, latency) -> BotDuelHandler.getInstance().requestBotDuel(sender, kitType, difficulty, latency, range),
+                    () -> botduel(sender));
         }, false, "Select a kit for Bot Duel...", KitType::isBotDuelEnabled).openMenu(sender);
     }
 
-    private static void requestBotDuel(Player sender, KitType kitType, BotDifficulty difficulty, int latencyMillis) {
-        BotDuelHandler.getInstance().requestBotDuel(sender, kitType, difficulty, latencyMillis);
+    private static boolean ready(Player player) {
+        return player.isOnline() && MicetPvP.getInstance().getLobbyHandler().isInLobby(player)
+                && !MicetPvP.getInstance().getPartyHandler().hasParty(player)
+                && !BotDuelHandler.getInstance().hasPendingDuel(player.getUniqueId());
     }
+
 }

@@ -76,7 +76,12 @@ public class MatchRequeueListener extends ItemListener {
     }
 
     public static void pushBotDuelData(UUID uuid, KitType kitType, BotDifficulty difficulty, int botLatencyMillis) {
-        requeueDataMap.put(uuid, new RequeueData(kitType, difficulty, botLatencyMillis, REQUEUE_TIMEOUT_SECONDS));
+        pushBotDuelData(uuid, kitType, difficulty, botLatencyMillis, null);
+    }
+    public static void pushBotDuelData(UUID uuid, KitType kitType, BotDifficulty difficulty, int botLatencyMillis, java.util.Set<String> range) {
+        RequeueData data = new RequeueData(kitType, difficulty, botLatencyMillis, REQUEUE_TIMEOUT_SECONDS);
+        data.mapRange = eu.bcz.micetpvp.preference.PlayerPreferences.snapshot(range);
+        requeueDataMap.put(uuid, data);
     }
     
     public static void removeData(UUID uuid) {
@@ -85,6 +90,7 @@ public class MatchRequeueListener extends ItemListener {
 
     @Getter
     public static class RequeueData {
+        private java.util.Set<String> mapRange;
         private final KitType kitType;
         private final boolean ranked;
         private final BotDifficulty botDifficulty;
@@ -229,7 +235,7 @@ public class MatchRequeueListener extends ItemListener {
                 player,
                 data.getKitType(),
                 data.getBotDifficulty(),
-                data.getBotLatencyMillis()
+                data.getBotLatencyMillis(), data.getMapRange()
         );
     }
 }

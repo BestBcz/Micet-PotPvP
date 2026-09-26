@@ -23,11 +23,15 @@ public final class SelectBotDifficultyMenu extends Menu {
     }
 
     public SelectBotDifficultyMenu(KitType kitType, Callback<BotDifficulty> callback, boolean reset) {
+        this(kitType, callback, reset, () -> {});
+    }
+    public SelectBotDifficultyMenu(KitType kitType, Callback<BotDifficulty> callback, boolean reset, Runnable back) {
         super(ChatColor.DARK_GRAY + "Select Bot Difficulty...");
 
         this.kitType = Preconditions.checkNotNull(kitType, "kitType");
         this.callback = Preconditions.checkNotNull(callback, "callback");
         this.reset = reset;
+        setReadOnly(true);
     }
 
     @Override

@@ -250,6 +250,15 @@ public final class ArenaHandler {
      *                                     is eligible for use.
      * @return The arena which has been allocated for use, or null, if one was not found.
      */
+    public boolean hasUnusedArena(Predicate<ArenaSchematic> predicate) {
+        for (ArenaSchematic schematic : schematics.values()) {
+            if (!predicate.test(schematic)) continue;
+            Map<Integer, Arena> instances = arenaInstances.get(schematic.getName());
+            if (instances != null && instances.values().stream().anyMatch(arena -> !arena.isInUse())) return true;
+        }
+        return false;
+    }
+
     public Optional<Arena> allocateUnusedArena(Predicate<ArenaSchematic> acceptableSchematicPredicate) {
         List<Arena> acceptableArenas = new ArrayList<>();
 

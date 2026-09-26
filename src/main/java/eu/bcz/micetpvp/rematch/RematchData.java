@@ -26,6 +26,8 @@ public final class RematchData {
     @Getter
     private final String arenaName;
 
+    @Getter private final java.util.Set<String> mapRange;
+
     // 追踪重赛请求状态，用于在物品栏刷新时保持正确的物品显示
     @Getter
     @Setter
@@ -35,6 +37,10 @@ public final class RematchData {
     private boolean receivedRequest = false; // 我方是否已收到对方的重赛请求
 
     RematchData(UUID sender, UUID target, KitType kitType, int durationSeconds, String arenaName) {
+        this(sender, target, kitType, durationSeconds, arenaName, null);
+    }
+    RematchData(UUID sender, UUID target, KitType kitType, int durationSeconds, String arenaName, java.util.Set<String> range) {
+        this.mapRange = eu.bcz.micetpvp.preference.PlayerPreferences.snapshot(range);
         this.sender = Preconditions.checkNotNull(sender, "sender");
         this.target = Preconditions.checkNotNull(target, "target");
         this.kitType = Preconditions.checkNotNull(kitType, "kitType");

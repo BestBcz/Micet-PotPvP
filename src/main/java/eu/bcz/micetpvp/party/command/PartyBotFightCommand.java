@@ -35,28 +35,11 @@ public final class PartyBotFightCommand {
             }
 
             sender.closeInventory();
-            new SelectBotDifficultyMenu(kitType, difficulty -> {
-                if (getPartyReadyToStart(sender) == null) {
-                    return;
-                }
-
-                sender.closeInventory();
-                new SelectBotLatencyMenu(kitType, difficulty, latencyMillis -> {
-                    Party currentParty = getPartyReadyToStart(sender);
-                    if (currentParty == null) {
-                        return;
-                    }
-
-                    sender.closeInventory();
-                    BotDuelHandler.getInstance().requestPartyBotFight(
-                            sender,
-                            currentParty.getMembers(),
-                            kitType,
-                            difficulty,
-                            latencyMillis
-                    );
-                }).openMenu(sender);
-            }).openMenu(sender);
+            Party selectedParty = getPartyReadyToStart(sender);
+            eu.bcz.micetpvp.preference.PreferenceFlow.bot(sender, kitType, () -> selectedParty.getMembers().size() * 2,
+                    () -> getPartyReadyToStart(sender) == selectedParty && !kitType.isHidden() && kitType.isBotDuelEnabled(),
+                    (range, difficulty, latency) -> BotDuelHandler.getInstance().requestPartyBotFight(sender, selectedParty.getMembers(), kitType, difficulty, latency, range),
+                    () -> partyBotFight(sender));
         }, false, "Select a kit", KitType::isBotDuelEnabled).openMenu(sender);
     }
 

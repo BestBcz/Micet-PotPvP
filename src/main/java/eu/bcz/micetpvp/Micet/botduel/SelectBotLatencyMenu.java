@@ -16,19 +16,28 @@ public final class SelectBotLatencyMenu extends Menu {
 
     private static final int[] PRESET_LATENCIES = { 0, 20, 40, 60, 80, 100, 140 };
 
+    static boolean isPresetLatency(int latencyMillis) {
+        for (int preset : PRESET_LATENCIES) if (preset == latencyMillis) return true;
+        return false;
+    }
+
     private final KitType kitType;
     private final BotDifficulty difficulty;
     private final Callback<Integer> callback;
 
     public SelectBotLatencyMenu(KitType kitType, BotDifficulty difficulty, Callback<Integer> callback) {
+        this(kitType, difficulty, callback, () -> {});
+    }
+    public SelectBotLatencyMenu(KitType kitType, BotDifficulty difficulty, Callback<Integer> callback, Runnable back) {
         super(ChatColor.DARK_GRAY + "Select Bot Latency...");
 
-        this.kitType = Preconditions.checkNotNull(kitType, "kitType");
-        this.difficulty = Preconditions.checkNotNull(difficulty, "difficulty");
+        this.kitType = kitType;
+        this.difficulty = difficulty;
         this.callback = Preconditions.checkNotNull(callback, "callback");
+        setReadOnly(true);
 
-        // Slot 8 (index 7) is intentionally left empty.
-        setPlaceholder(false);
+        // Frame the selection row with the menu's black glass placeholders.
+        setPlaceholder(true);
     }
 
     @Override
@@ -41,7 +50,7 @@ public final class SelectBotLatencyMenu extends Menu {
         Map<Integer, Button> buttons = new HashMap<>();
 
         for (int slot = 0; slot < PRESET_LATENCIES.length; slot++) {
-            buttons.put(slot, new SelectBotLatencyButton(
+            buttons.put(9 + slot, new SelectBotLatencyButton(
                     kitType,
                     difficulty,
                     PRESET_LATENCIES[slot],
@@ -49,7 +58,12 @@ public final class SelectBotLatencyMenu extends Menu {
             ));
         }
 
-        buttons.put(8, new SelectBotLatencyButton(kitType, difficulty, callback));
+        buttons.put(17, new SelectBotLatencyButton(kitType, difficulty, callback));
+        eu.bcz.micetpvp.preference.PreferenceHandler handler = eu.bcz.micetpvp.MicetPvP.getInstance().getPreferenceHandler();
+        buttons.put(18, new eu.bcz.micetpvp.preference.PreferenceButton("不再显示: " + (handler.get(player).isShowLatency() ? "关闭" : "开启"),
+                handler.get(player).isShowLatency() ? org.bukkit.Material.LEVER : org.bukkit.Material.REDSTONE_TORCH_ON,
+                p -> handler.update(p, prefs -> prefs.withLatency(prefs.getLatency(), !prefs.isShowLatency())),
+                "适用于 BotDuel 与 PartyBotFight", "开启后直接使用上次选择的延迟"));
         return buttons;
     }
 }

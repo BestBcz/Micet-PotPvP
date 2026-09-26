@@ -79,6 +79,13 @@ public final class MatchHandler {
 
     public Match startMatch(List<MatchTeam> teams, KitType kitType, boolean ranked, boolean allowRematches,
             MatchContext context) {
+        return startMatch(teams, kitType, ranked, allowRematches, context, context.getMapRange());
+    }
+
+    public Match startMatch(List<MatchTeam> teams, KitType kitType, boolean ranked, boolean allowRematches,
+            MatchContext context, java.util.Set<String> mapRange) {
+        context = context.withMapRange(mapRange);
+        final java.util.Set<String> range = context.getMapRange();
         if (teams.size() < 2) return null;
         if (context.isPartyFfa() && kitType.isBedFight()) return null;
         if (kitType.isBedFight() && teams.size() != 2) {
@@ -152,26 +159,11 @@ public final class MatchHandler {
         // the left side of the or statement covers the top row, and the
         // right side covers the right side
         Optional<Arena> openArenaOpt = arenaHandler.allocateUnusedArena(schematic ->
-                schematic.isEnabled() &&
-                        !schematic.isTeamFightsOnly() &&
-                        canUseSchematic(kitType, schematic) &&
-                        matchSize <= schematic.getMaxPlayerCount() &&
-                        matchSize >= schematic.getMinPlayerCount() &&
-                        (!ranked || schematic.isSupportsRanked()) &&
-                        (kitType.getId().equals("CAVEUHC") || !schematic.isCaveUHCOnly())
-        );
-
-        if (kitType.equals(KitType.teamFight)) {
-            openArenaOpt = arenaHandler.allocateUnusedArena(schematic ->
-                    schematic.isEnabled() &&
-                            canUseSchematic(kitType, schematic) &&
-                            matchSize <= schematic.getMaxPlayerCount() &&
-                            matchSize >= schematic.getMinPlayerCount() &&
-                            schematic.isTeamFightsOnly()
-            );
-        }
+                canAllocateSchematic(kitType, schematic, matchSize, ranked, range));
 
         if (!openArenaOpt.isPresent()) {
+            if (range != null) for (Player player : onlinePlayers.values())
+                player.sendMessage(org.bukkit.ChatColor.RED + "所选地图没有可用实例或已失效，请重新选择或稍后重试。");
             MicetPvP.getInstance().getLogger().warning("Failed to start match: No open arenas found");
             return null;
         }
@@ -204,6 +196,19 @@ public final class MatchHandler {
         return match;
     }
 
+    public static boolean isEligibleSchematic(KitType kit, ArenaSchematic schematic, long size) {
+        return schematic.isEnabled() && canUseSchematic(kit, schematic)
+                && (kit.equals(KitType.teamFight) == schematic.isTeamFightsOnly())
+                && (size < 0 || (size >= schematic.getMinPlayerCount() && size <= schematic.getMaxPlayerCount()));
+    }
+
+    public static boolean canAllocateSchematic(KitType kit, ArenaSchematic schematic, long size,
+            boolean ranked, Set<String> range) {
+        return isEligibleSchematic(kit, schematic, size)
+                && (range == null || range.contains(schematic.getName()))
+                && (!ranked || schematic.isSupportsRanked());
+    }
+
     public static boolean canUseSchematic(KitType kitType, ArenaSchematic schematic) {
         String kitId = kitType.getId();
 
@@ -213,7 +218,7 @@ public final class MatchHandler {
         if (kitId.equals("BUILDUHC")) return schematic.isBuildUHCOnly();
         if (kitId.equals("SPLEEF")) return schematic.isSpleefOnly();
         if (kitId.equals("SUMO")) return schematic.isSumoOnly();
-        if (kitId.equalsIgnoreCase("BOXING")) return schematic.isBoxingOnly();
+        if (BoxingRules.isBoxingKit(kitType)) return schematic.isBoxingOnly();
         if (kitId.equals("HCF")) return schematic.isHCFOnly();
         if (kitType.equals(KitType.teamFight)) return schematic.isTeamFightsOnly();
 
@@ -221,7 +226,7 @@ public final class MatchHandler {
         if (schematic.isBuildUHCOnly()) return kitId.equals("BUILDUHC");
         if (schematic.isSpleefOnly()) return kitId.equals("SPLEEF");
         if (schematic.isSumoOnly()) return kitId.equals("SUMO");
-        if (schematic.isBoxingOnly()) return kitId.equalsIgnoreCase("BOXING");
+        if (schematic.isBoxingOnly()) return BoxingRules.isBoxingKit(kitType);
         if (schematic.isHCFOnly()) return kitId.equals("HCF");
         if (schematic.isBedFightOnly()) return kitType.isBedFight();
         if (schematic.isTopFightOnly()) return kitType.isTopFight();

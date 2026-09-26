@@ -79,13 +79,13 @@ public class BotDuelHandler {
     }
 
     private PendingBotDuel registerPendingDuel(UUID playerUuid, String kitTypeId, BotDifficulty difficulty,
-            int latencyMillis) {
+            int latencyMillis, java.util.Set<String> range) {
         PendingBotDuel pendingDuel = new PendingBotDuel(
                 playerUuid,
                 kitTypeId,
                 difficulty,
                 latencyMillis,
-                generateRequestToken()
+                generateRequestToken(), range
         );
         pendingBotDuels.put(pendingDuel.getRequestToken(), pendingDuel);
         return pendingDuel;
@@ -151,6 +151,10 @@ public class BotDuelHandler {
 
     public PendingBotDuel requestBotDuel(Player player, KitType kitType, BotDifficulty difficulty,
             int latencyMillis) {
+        return requestBotDuel(player, kitType, difficulty, latencyMillis, null);
+    }
+    public PendingBotDuel requestBotDuel(Player player, KitType kitType, BotDifficulty difficulty,
+            int latencyMillis, java.util.Set<String> range) {
         if (player == null) {
             return null;
         }
@@ -169,13 +173,17 @@ public class BotDuelHandler {
                 latencyMillis,
                 true,
                 true,
-                "Bot Duel", new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.BOT_DUEL, teams, difficulty, latencyMillis, 1, 1)
+                "Bot Duel", new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.BOT_DUEL, teams, difficulty, latencyMillis, 1, 1).withMapRange(range)
         );
         return pendingMatch == null ? null : getPendingDuel(player.getUniqueId());
     }
 
     public PendingBotMatch requestPartyBotFight(Player owner, Collection<UUID> partyMembers, KitType kitType,
             BotDifficulty difficulty, int latencyMillis) {
+        return requestPartyBotFight(owner, partyMembers, kitType, difficulty, latencyMillis, null);
+    }
+    public PendingBotMatch requestPartyBotFight(Player owner, Collection<UUID> partyMembers, KitType kitType,
+            BotDifficulty difficulty, int latencyMillis, java.util.Set<String> range) {
         List<Collection<UUID>> teams = new ArrayList<>();
         teams.add(new ArrayList<>(partyMembers));
         teams.add(Collections.<UUID>emptySet());
@@ -190,7 +198,7 @@ public class BotDuelHandler {
                 latencyMillis,
                 true,
                 false,
-                "Party Vs Bot", new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_BOT_FIGHT, teams, difficulty, latencyMillis, partyMembers.size(), 1, MicetPvP.getInstance().getPartyHandler().getParty(owner))
+                "Party Vs Bot", new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_BOT_FIGHT, teams, difficulty, latencyMillis, partyMembers.size(), 1, MicetPvP.getInstance().getPartyHandler().getParty(owner)).withMapRange(range)
         );
     }
 
@@ -227,13 +235,13 @@ public class BotDuelHandler {
             return null;
         }
 
-        if (requireBotDuelEnabled && !kitType.isBotDuelEnabled()) {
+        if (requireBotDuelEnabled && (!kitType.isBotDuelEnabled() || kitType.isHidden())) {
             owner.sendMessage(ChatColor.RED + "This kit is currently disabled for bot matches.");
             return null;
         }
 
-        if (latencyMillis < 0) {
-            owner.sendMessage(ChatColor.RED + "Bot latency cannot be negative.");
+        if (latencyMillis < 0 || latencyMillis > 1000) {
+            owner.sendMessage(ChatColor.RED + "Bot latency must be 0–1000ms.");
             return null;
         }
 
@@ -244,6 +252,13 @@ public class BotDuelHandler {
 
         if (context.isPartyReplayable() && !eu.bcz.micetpvp.party.replay.PartyReplayHandler.getInstance().validate(context, owner, null))
             return null;
+        if (!ownerReady(owner, context)) return null;
+        int totalSize = botCount + teams.stream().mapToInt(Collection::size).sum();
+        if (!eu.bcz.micetpvp.preference.PreferenceFlow.validateRange(owner, kitType, totalSize, context.getMapRange())) return null;
+        if (context.getMapRange() != null && java.util.Collections.disjoint(context.getMapRange(),
+                eu.bcz.micetpvp.preference.PreferenceFlow.available(kitType, totalSize))) {
+            owner.sendMessage(ChatColor.RED + "所选地图范围已失效，请重新选择地图。"); return null;
+        }
         PendingBotMatch pendingMatch = new PendingBotMatch(
                 owner.getUniqueId(),
                 kitType.getId(),
@@ -293,7 +308,7 @@ public class BotDuelHandler {
                     pendingMatch.getOwnerUuid(),
                     pendingMatch.getKitTypeId(),
                     pendingMatch.getDifficulty(),
-                    pendingMatch.getLatencyMillis()
+                    pendingMatch.getLatencyMillis(), pendingMatch.getContext().getMapRange()
             );
             if (!pendingMatch.addOutstandingRequest(pendingDuel)) {
                 pendingBotDuels.remove(pendingDuel.getRequestToken(), pendingDuel);
@@ -376,6 +391,12 @@ public class BotDuelHandler {
 
         try {
             MatchHandler matchHandler = MicetPvP.getInstance().getMatchHandler();
+            if (!ownerReady(owner, pendingMatch.getContext()) || kitType.isHidden()
+                    || ((pendingMatch.getContext().getKind() == eu.bcz.micetpvp.match.MatchKind.BOT_DUEL
+                        || pendingMatch.getContext().getKind() == eu.bcz.micetpvp.match.MatchKind.PARTY_BOT_FIGHT)
+                        && !kitType.isBotDuelEnabled())) {
+                abortPendingBotMatch(pendingMatch.getOwnerUuid(), ChatColor.RED + "Bot request is no longer valid."); return null;
+            }
             if (pendingMatch.getContext().isPartyReplayable()
                     && !eu.bcz.micetpvp.party.replay.PartyReplayHandler.getInstance().validate(
                             pendingMatch.getContext(), owner, pendingMatch.getOwnerUuid())) {
@@ -412,6 +433,22 @@ public class BotDuelHandler {
                     ChatColor.RED + "Failed to start bot match: " + e.getMessage());
             return null;
         }
+    }
+
+    private boolean ownerReady(Player owner, eu.bcz.micetpvp.match.MatchContext context) {
+        if (context.getKind() == eu.bcz.micetpvp.match.MatchKind.PARTY_BOT_FIGHT) {
+            eu.bcz.micetpvp.party.Party party = MicetPvP.getInstance().getPartyHandler().getParty(owner);
+            return context.matchesParty(party) && party.isLeader(owner.getUniqueId());
+        }
+        if (context.getKind() == eu.bcz.micetpvp.match.MatchKind.BOT_DUEL) {
+            if (MicetPvP.getInstance().getPartyHandler().hasParty(owner)
+                    || MicetPvP.getInstance().getQueueHandler().isQueued(owner.getUniqueId())) return false;
+            Match existing = MicetPvP.getInstance().getMatchHandler().getMatchPlayingOrSpectating(owner);
+            return existing == null ? MicetPvP.getInstance().getLobbyHandler().isInLobby(owner)
+                    : existing.getState() == eu.bcz.micetpvp.match.MatchState.ENDING
+                        || existing.getState() == eu.bcz.micetpvp.match.MatchState.TERMINATED;
+        }
+        return true;
     }
 
     public boolean failPendingDuel(UUID playerUuid, String requestToken, String message) {

@@ -50,11 +50,7 @@ abstract class Button() {
         }
 
         @JvmStatic fun fromItem(item: ItemStack?): Button {
-            return object : Button() {
-                override fun getButtonItem(player: Player): ItemStack {
-                    return item ?: ItemStack(Material.AIR)
-                }
-            }
+            return ItemButton(item)
         }
 
         @JvmStatic internal fun playFail(player: Player) {

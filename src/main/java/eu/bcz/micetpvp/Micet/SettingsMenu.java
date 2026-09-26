@@ -27,10 +27,8 @@ public class SettingsMenu extends Menu {
     public Map<Integer, Button> getButtons(Player player) {
         Map<Integer, Button> buttons = new HashMap<>();
 
-        buttons.put(11, new SettingItemButton(Material.PAPER,
-                "&b击杀特效",
-                Arrays.asList("&7点击打开击杀特效菜单", "&7所有击杀特效都在此菜单选择"),
-                "killeffect"));
+        buttons.put(11, new eu.bcz.micetpvp.preference.PreferenceButton("偏好设置", Material.LEASH,
+                p -> new eu.bcz.micetpvp.preference.PreferencesMenu().openMenu(p), "地图与 Bot 延迟偏好"));
 
         buttons.put(13, new SettingItemButton(Material.BOOK,
                 "&b编辑Kit",

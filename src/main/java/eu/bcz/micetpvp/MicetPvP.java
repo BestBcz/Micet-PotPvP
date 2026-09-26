@@ -118,6 +118,7 @@ public final class MicetPvP extends JavaPlugin {
     private MongoDatabase mongoDatabase;
     @Getter
     private SettingHandler settingHandler;
+    @Getter private eu.bcz.micetpvp.preference.PreferenceHandler preferenceHandler;
     @Getter
     private DuelHandler duelHandler;
     @Getter
@@ -204,6 +205,7 @@ public final class MicetPvP extends JavaPlugin {
         }
 
         settingHandler = new SettingHandler();
+        preferenceHandler = new eu.bcz.micetpvp.preference.PreferenceHandler();
         duelHandler = new DuelHandler();
         kitHandler = new KitHandler();
         lobbyHandler = new LobbyHandler();
@@ -290,6 +292,7 @@ public final class MicetPvP extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (preferenceHandler != null) preferenceHandler.shutdown();
         eu.bcz.micetpvp.util.FancyPlayerInventory.shutdown();
         if (matchHistoryService != null) matchHistoryService.shutdown();
         for (org.bukkit.entity.Player player : Bukkit.getOnlinePlayers()) {

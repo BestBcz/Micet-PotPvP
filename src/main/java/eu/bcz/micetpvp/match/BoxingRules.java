@@ -2,6 +2,7 @@ package eu.bcz.micetpvp.match;
 
 import java.util.Locale;
 import java.util.UUID;
+import eu.bcz.micetpvp.kittype.KitType;
 
 public final class BoxingRules {
 
@@ -11,10 +12,12 @@ public final class BoxingRules {
     }
 
     public static boolean isBoxing(Match match) {
-        return match != null
-                && match.getKitType() != null
-                && match.getKitType().getId() != null
-                && match.getKitType().getId().toUpperCase(Locale.ROOT).contains("BOXING");
+        return match != null && isBoxingKit(match.getKitType());
+    }
+
+    public static boolean isBoxingKit(KitType kit) {
+        return kit != null && kit.getId() != null
+                && kit.getId().toUpperCase(Locale.ROOT).contains("BOXING");
     }
 
     /**

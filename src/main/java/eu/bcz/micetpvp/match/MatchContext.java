@@ -10,6 +10,7 @@ import lombok.Getter;
 public final class MatchContext {
     public static final MatchContext GENERIC = new MatchContext(MatchKind.GENERIC);
     private final MatchKind kind;
+    private final Set<String> mapRange;
     private final Map<UUID, Set<UUID>> rosters;
     private final Map<UUID, Long> rosterVersions;
     private final List<List<UUID>> humanTeams;
@@ -22,6 +23,7 @@ public final class MatchContext {
 
     public MatchContext(MatchKind kind, List<? extends Collection<UUID>> teams,
             BotDifficulty difficulty, int latencyMillis, int botCount, int botTeamIndex, Party... parties) {
+        this.mapRange = null;
         this.kind = kind;
         Map<UUID, Set<UUID>> snapshots = new LinkedHashMap<>();
         Map<UUID, Long> versions = new LinkedHashMap<>();
@@ -39,6 +41,14 @@ public final class MatchContext {
         this.botCount = botCount;
         this.botTeamIndex = botTeamIndex;
     }
+
+    private MatchContext(MatchContext source, Set<String> range) {
+        kind = source.kind; rosters = source.rosters; rosterVersions = source.rosterVersions;
+        humanTeams = source.humanTeams; difficulty = source.difficulty; latencyMillis = source.latencyMillis;
+        botCount = source.botCount; botTeamIndex = source.botTeamIndex;
+        mapRange = eu.bcz.micetpvp.preference.PlayerPreferences.snapshot(range);
+    }
+    public MatchContext withMapRange(Set<String> range) { return new MatchContext(this, range); }
 
     public boolean matchesParty(Party party) {
         return party != null && rosters.containsKey(party.getPartyId())

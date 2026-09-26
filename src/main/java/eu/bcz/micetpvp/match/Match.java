@@ -65,6 +65,7 @@ import eu.bcz.micetpvp.util.VisibilityUtils;
 import org.spigotmc.SpigotConfig;
 
 public final class Match {
+    public java.util.Set<String> getMapRange() { return getContext().getMapRange(); }
 
     private static final int MATCH_END_DELAY_TICKS = 130;
     public static final int MAX_BLOCKED_HITS = 20;
@@ -535,7 +536,8 @@ public final class Match {
         document.addProperty("winner", teams.indexOf(winner)); // replace the full team with their index in the full
                                                                // list
         document.addProperty("arena", arena.getSchematic()); // replace the full arena with its schematic (website
-                                                             // doesn't care which copy we used)
+                                                              // doesn't care which copy we used)
+        document.add("mapRange", MicetPvP.getGson().toJsonTree(getMapRange()));
 
         Bukkit.getScheduler().runTaskAsynchronously(MicetPvP.getInstance(), () -> {
             // The Document#parse call really sucks. It generates literally thousands of

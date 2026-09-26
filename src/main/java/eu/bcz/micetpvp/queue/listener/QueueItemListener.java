@@ -123,13 +123,13 @@ public final class QueueItemListener extends ItemListener {
                 Math.max(1, Math.min(64, ranked ? inQueueRanked + inFightsRanked : inQueueUnranked + inFightsUnranked)),
                 ranked ?  ImmutableList.of(
                         ChatColor.WHITE + " ",
-                        ChatColor.GREEN + "&dPlayers Fighting&7: " + ChatColor.GREEN + inFightsRanked,
-                        ChatColor.GREEN + "&dPlayers In Queue&7: " + ChatColor.GREEN + inQueueRanked,
+                        ChatColor.GREEN + "&fPlayers Fighting&7: " + ChatColor.GREEN + inFightsRanked,
+                        ChatColor.GREEN + "&fPlayers In Queue&7: " + ChatColor.GREEN + inQueueRanked,
                         ChatColor.WHITE + "") :
                 ImmutableList.of(
                         ChatColor.WHITE + " ",
-                        ChatColor.GREEN + "&dPlayers Fighting&7: " + ChatColor.GREEN + inFightsUnranked,
-                        ChatColor.GREEN + "&dPlayers In Queue&7: " + ChatColor.GREEN + inQueueUnranked,
+                        ChatColor.GREEN + "&fPlayers Fighting&7: " + ChatColor.GREEN + inFightsUnranked,
+                        ChatColor.GREEN + "&fPlayers In Queue&7: " + ChatColor.GREEN + inQueueUnranked,
                         ChatColor.WHITE + ""
 
                 )
