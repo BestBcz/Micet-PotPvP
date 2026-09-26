@@ -1,6 +1,7 @@
 package eu.bcz.micetpvp.postmatchinv.menu;
 
 import com.google.common.collect.ImmutableList;
+import eu.bcz.micetpvp.postmatchinv.PostMatchHealthFormatter;
 
 import eu.revils.revilspvp.kt.menu.Button;
 
@@ -20,7 +21,7 @@ final class PostMatchHealthButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.RED.toString() + health + "  ❤";
+        return ChatColor.RED.toString() + PostMatchHealthFormatter.format(health) + "  ❤";
     }
 
     @Override

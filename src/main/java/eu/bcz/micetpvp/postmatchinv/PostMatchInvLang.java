@@ -65,8 +65,7 @@ public final class PostMatchInvLang {
             return "0";
 
         if (showHealth) {
-            double health = player.getHealth();
-            return (health % 1 == 0 ? String.valueOf((int) health) : String.valueOf(health)) + "❤";
+            return PostMatchHealthFormatter.format(player.getHealth()) + "❤";
         } else {
             return String.valueOf(getHealsLeft(player));
         }
