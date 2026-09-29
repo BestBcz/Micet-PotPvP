@@ -135,7 +135,7 @@ abstract class Menu {
     }
 
     private fun getWindowType(size: Int): String {
-        return when (val rows = Math.ceil((size + 1) / 9.0).toInt()) {
+        return when (val rows = Math.ceil(size / 9.0).toInt()) {
             0 -> "minecraft:generic_9x1"
             else -> "minecraft:generic_9x$rows"
         }

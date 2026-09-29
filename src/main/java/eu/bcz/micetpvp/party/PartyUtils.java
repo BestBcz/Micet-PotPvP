@@ -37,17 +37,25 @@ public final class PartyUtils {
             initiator.closeInventory();
 
             if (party.getMembers().size() % 2 == 0) {
-                startTeamSplit(party, initiator, kitType, false);
+                eu.bcz.micetpvp.nomisplace.NoMisplaceKb.choose(initiator, kitType,
+                        kb -> startTeamSplit(party, initiator, kitType, false, kb));
             } else {
                 new OddManOutMenu(addBot -> {
                     initiator.closeInventory();
-                    startTeamSplit(party, initiator, kitType, addBot);
+                    eu.bcz.micetpvp.nomisplace.NoMisplaceKb.choose(initiator, kitType,
+                            kb -> startTeamSplit(party, initiator, kitType, addBot, kb));
                 }).openMenu(initiator);
             }
         }, "Start a Team Split...").openMenu(initiator);
     }
 
     public static void startTeamSplit(Party party, Player initiator, KitType kitType, boolean addBot) {
+        startTeamSplit(party, initiator, kitType, addBot, null);
+    }
+
+    public static void startTeamSplit(Party party, Player initiator, KitType kitType, boolean addBot,
+            eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
+        if (!eu.bcz.micetpvp.nomisplace.NoMisplaceKb.validate(kitType, kbSelection, initiator)) return;
         if (!MicetPvPValidation.canStartTeamSplit(party, initiator)) {
             return;
         }
@@ -73,7 +81,7 @@ public final class PartyUtils {
                     team1,
                     team2,
                     botTeamIndex,
-                    kitType
+                    kitType, kbSelection
             );
             return;
         }
@@ -84,7 +92,7 @@ public final class PartyUtils {
                         new MatchTeam(team2)),
                 kitType,
                 false,
-                false, new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_TEAM_SPLIT, party));
+                false, new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_TEAM_SPLIT, party).withKbSelection(kbSelection));
 
         if (match == null) {
             initiator.sendMessage(ChatColor.RED + "Failed to start team split.");

@@ -340,7 +340,11 @@ public final class MatchGeneralListener implements Listener {
         }
 
         String kitId = match.getKitType().getId().toUpperCase();
-        if (kitId.contains("BOXING") || kitId.contains("COMBO") || match.getKitType().isBedFight()) {
+        if (eu.bcz.micetpvp.nomisplace.NoMisplaceKb.isKit(match.getKitType())
+                && event instanceof EntityDamageByEntityEvent
+                && ((EntityDamageByEntityEvent) event).getDamager() instanceof org.bukkit.entity.EnderPearl) return;
+        if (kitId.contains("BOXING") || kitId.contains("COMBO") || match.getKitType().isBedFight()
+                || eu.bcz.micetpvp.nomisplace.NoMisplaceKb.isKit(match.getKitType())) {
             event.setCancelled(true);
             player.setFallDistance(0.0F);
         }

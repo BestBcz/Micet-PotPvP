@@ -10,7 +10,11 @@ public final class PartyDuelInvite extends DuelInvite<Party> {
         this(sender, target, kitTypes, null);
     }
     public PartyDuelInvite(Party sender, Party target, KitType kit, java.util.Set<String> range) {
-        super(sender, target, kit, range);
+        this(sender, target, kit, range, null);
+    }
+    public PartyDuelInvite(Party sender, Party target, KitType kit, java.util.Set<String> range,
+            eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
+        super(sender, target, kit, range, kbSelection);
         senderLeader = sender.getLeader();
     }
 

@@ -38,6 +38,7 @@ public class Tournament {
     private int requiredPartySize;
     @Getter
     private KitType type;
+    @Getter private final eu.bcz.micetpvp.nomisplace.KbSelection kbSelection;
 
     @Getter
     private List<Match> matches = Lists.newArrayList();
@@ -58,7 +59,13 @@ public class Tournament {
     private long roundStartedAt;
 
     public Tournament(KitType type, int partySize, int requiredPartiesToStart) {
+        this(type, partySize, requiredPartiesToStart, null);
+    }
+
+    public Tournament(KitType type, int partySize, int requiredPartiesToStart,
+            eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
         this.type = type;
+        this.kbSelection = kbSelection;
         this.requiredPartySize = partySize;
         this.requiredPartiesToStart = requiredPartiesToStart;
     }
@@ -234,6 +241,12 @@ public class Tournament {
     }
 
     private void startRound() {
+        if (!eu.bcz.micetpvp.nomisplace.NoMisplaceKb.validate(type, kbSelection, null)) {
+            broadcastMessage(ChatColor.RED + "Tournament stopped: selected KB profile is missing.");
+            stage = TournamentStage.FINISHED;
+            MicetPvP.getInstance().getTournamentHandler().setTournament(null);
+            return;
+        }
         beginNextRoundIn = 31;
         // Next round has begun...
 
@@ -255,7 +268,8 @@ public class Tournament {
 
             matches.add(MicetPvP.getInstance().getMatchHandler().startMatch(
                     ImmutableList.of(new MatchTeam(firstParty.getMembers()), new MatchTeam(secondParty.getMembers())),
-                    type, false, false));
+                    type, false, false,
+                    eu.bcz.micetpvp.match.MatchContext.GENERIC.withKbSelection(kbSelection)));
         }
 
         if (oldPartyList.size() == 1) {

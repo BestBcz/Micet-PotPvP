@@ -176,20 +176,30 @@ public final class Match {
     }
 
     public Match(KitType kitType, Arena arena, List<MatchTeam> teams, boolean ranked, boolean allowRematches) {
+        this(kitType, arena, teams, ranked, allowRematches, MatchContext.GENERIC, null, null);
+    }
+
+    Match(KitType kitType, Arena arena, List<MatchTeam> teams, boolean ranked, boolean allowRematches,
+            MatchContext context, List<Location> spawns, KnockbackProfile selectedKbProfile) {
         this.kitType = Preconditions.checkNotNull(kitType, "kitType");
         this.arena = Preconditions.checkNotNull(arena, "arena");
         this.teams = ImmutableList.copyOf(teams);
         this.ranked = ranked;
         this.allowRematches = allowRematches;
+        setContext(context, spawns);
+        if (eu.bcz.micetpvp.nomisplace.NoMisplaceKb.isKit(kitType))
+            Preconditions.checkNotNull(selectedKbProfile, "NoMisPlace KB profile");
 
         saveState();
         this.bedFightData = kitType.isBedFight() ? new BedFightMatchData(this) : null;
         this.topFightData = kitType.isTopFight() ? new TopFightMatchData(this) : null;
-        applyConfig();
+        applyConfig(selectedKbProfile);
     }
 
-    private void applyConfig() {
-        KnockbackProfile profile = SpigotConfig.knockbackManager.getProfileByName(kitType.getKnockbackProfile());
+    private void applyConfig(KnockbackProfile selectedKbProfile) {
+        KnockbackProfile profile = eu.bcz.micetpvp.nomisplace.NoMisplaceKb.isKit(kitType)
+                ? Preconditions.checkNotNull(selectedKbProfile, "NoMisPlace KB profile")
+                : SpigotConfig.knockbackManager.getProfileByName(kitType.getKnockbackProfile());
         for (MatchTeam team : teams) {
             for (UUID playerUuid : team.getAllMembers()) {
                 Player player = Bukkit.getPlayer(playerUuid);
@@ -416,7 +426,7 @@ public final class Match {
                     if (!context.isPartyReplayable() && !context.isBotMatch()
                             && !MicetPvP.getInstance().getPartyHandler().hasParty(player))
                         eu.bcz.micetpvp.Micet.listener.MatchRequeueListener.pushData(player.getUniqueId(), kitType,
-                            isRanked());
+                            isRanked(), context.getKbSelection());
 
                     try {
                         // Delay giving items by a few ticks to allow for respawn logic / inventory resets to complete

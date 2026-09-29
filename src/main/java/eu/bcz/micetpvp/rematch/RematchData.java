@@ -27,6 +27,7 @@ public final class RematchData {
     private final String arenaName;
 
     @Getter private final java.util.Set<String> mapRange;
+    @Getter private final eu.bcz.micetpvp.nomisplace.KbSelection kbSelection;
 
     // 追踪重赛请求状态，用于在物品栏刷新时保持正确的物品显示
     @Getter
@@ -40,7 +41,12 @@ public final class RematchData {
         this(sender, target, kitType, durationSeconds, arenaName, null);
     }
     RematchData(UUID sender, UUID target, KitType kitType, int durationSeconds, String arenaName, java.util.Set<String> range) {
+        this(sender, target, kitType, durationSeconds, arenaName, range, null);
+    }
+    RematchData(UUID sender, UUID target, KitType kitType, int durationSeconds, String arenaName,
+            java.util.Set<String> range, eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
         this.mapRange = eu.bcz.micetpvp.preference.PlayerPreferences.snapshot(range);
+        this.kbSelection = kbSelection;
         this.sender = Preconditions.checkNotNull(sender, "sender");
         this.target = Preconditions.checkNotNull(target, "target");
         this.kitType = Preconditions.checkNotNull(kitType, "kitType");

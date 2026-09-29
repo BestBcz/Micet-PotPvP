@@ -11,6 +11,7 @@ public final class PendingBotDuel {
     private final int latencyMillis;
     private final String requestToken;
     private final long createdAtMillis;
+    @lombok.Getter private final eu.bcz.micetpvp.nomisplace.KbSelection kbSelection;
 
     public PendingBotDuel(UUID playerUuid, String kitTypeId, BotDifficulty difficulty, int latencyMillis,
             String requestToken) {
@@ -18,6 +19,10 @@ public final class PendingBotDuel {
     }
     public PendingBotDuel(UUID playerUuid, String kitTypeId, BotDifficulty difficulty, int latencyMillis,
             String requestToken, java.util.Set<String> range) {
+        this(playerUuid, kitTypeId, difficulty, latencyMillis, requestToken, range, null);
+    }
+    public PendingBotDuel(UUID playerUuid, String kitTypeId, BotDifficulty difficulty, int latencyMillis,
+            String requestToken, java.util.Set<String> range, eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
         this.mapRange = eu.bcz.micetpvp.preference.PlayerPreferences.snapshot(range);
         this.playerUuid = playerUuid;
         this.kitTypeId = kitTypeId;
@@ -25,6 +30,7 @@ public final class PendingBotDuel {
         this.latencyMillis = latencyMillis;
         this.requestToken = requestToken;
         this.createdAtMillis = System.currentTimeMillis();
+        this.kbSelection = kbSelection;
     }
 
     public UUID getPlayerUuid() {

@@ -38,7 +38,7 @@ public final class PartyBotFightCommand {
             Party selectedParty = getPartyReadyToStart(sender);
             eu.bcz.micetpvp.preference.PreferenceFlow.bot(sender, kitType, () -> selectedParty.getMembers().size() * 2,
                     () -> getPartyReadyToStart(sender) == selectedParty && !kitType.isHidden() && kitType.isBotDuelEnabled(),
-                    (range, difficulty, latency) -> BotDuelHandler.getInstance().requestPartyBotFight(sender, selectedParty.getMembers(), kitType, difficulty, latency, range),
+                    (range, difficulty, latency, kb) -> BotDuelHandler.getInstance().requestPartyBotFight(sender, selectedParty.getMembers(), kitType, difficulty, latency, range, kb),
                     () -> partyBotFight(sender));
         }, false, "Select a kit", KitType::isBotDuelEnabled).openMenu(sender);
     }

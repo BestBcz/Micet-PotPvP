@@ -11,7 +11,11 @@ public final class PlayerDuelInvite extends DuelInvite<UUID> {
         this(sender, target, kitType, null);
     }
     public PlayerDuelInvite(Player sender, Player target, KitType kitType, java.util.Set<String> range) {
-        super(sender.getUniqueId(), target.getUniqueId(), kitType, range);
+        this(sender, target, kitType, range, null);
+    }
+    public PlayerDuelInvite(Player sender, Player target, KitType kitType, java.util.Set<String> range,
+            eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
+        super(sender.getUniqueId(), target.getUniqueId(), kitType, range, kbSelection);
     }
 
 }

@@ -279,6 +279,8 @@ public final class MicetPvP extends JavaPlugin {
                 eu.bcz.micetpvp.Micet.botduel.BotLatencyInputListener.getInstance(),
                 this
         );
+        getServer().getPluginManager().registerEvents(
+                eu.bcz.micetpvp.nomisplace.KbInputListener.getInstance(), this);
         eu.bcz.micetpvp.Micet.botduel.BotDuelHandler.getInstance().startPendingCleanupTask(this);
 
         // Start Bot Guide Task only when guide sync is enabled.

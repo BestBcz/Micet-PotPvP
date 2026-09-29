@@ -18,7 +18,10 @@ public final class PartyMatchQueueEntry extends MatchQueueEntry {
     @Getter private final Party party;
 
     PartyMatchQueueEntry(MatchQueue queue, Party party) {
-        super(queue);
+        this(queue, party, null);
+    }
+    PartyMatchQueueEntry(MatchQueue queue, Party party, eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
+        super(queue, kbSelection);
 
         this.party = Preconditions.checkNotNull(party, "party");
     }

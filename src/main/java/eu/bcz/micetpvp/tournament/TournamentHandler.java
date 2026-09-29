@@ -48,7 +48,8 @@ public class TournamentHandler {
 
     @Command(names = { "tournament start" }, permission = "tournament.create")
     public static void tournamentCreate(CommandSender sender, @Param(name = "kit-type") KitType type,
-            @Param(name = "teamSize") int teamSize, @Param(name = "requiredTeams") int requiredTeams) {
+            @Param(name = "teamSize") int teamSize, @Param(name = "requiredTeams") int requiredTeams,
+            @Param(name = "KB", defaultValue = "none", wildcard = true) String kbArgs) {
         if (instance.getTournament() != null) {
             sender.sendMessage(ChatColor.RED + "There's already an ongoing tournament!");
             return;
@@ -69,10 +70,37 @@ public class TournamentHandler {
             return;
         }
 
-        Tournament tournament = new Tournament(type, teamSize, requiredTeams);
+        if (eu.bcz.micetpvp.nomisplace.NoMisplaceKb.isKit(type)) {
+            if (sender instanceof Player) {
+                eu.bcz.micetpvp.nomisplace.NoMisplaceKb.choose((Player) sender, type,
+                        kb -> createTournament(sender, type, teamSize, requiredTeams, kb));
+                return;
+            }
+            try {
+                createTournament(sender, type, teamSize, requiredTeams,
+                        eu.bcz.micetpvp.nomisplace.NoMisplaceKb.parseConsole(kbArgs));
+            } catch (IllegalArgumentException exception) {
+                sender.sendMessage(ChatColor.RED + exception.getMessage());
+            }
+            return;
+        }
+        createTournament(sender, type, teamSize, requiredTeams, null);
+    }
+
+    private static void createTournament(CommandSender sender, KitType type, int teamSize, int requiredTeams,
+            eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
+        if (instance.getTournament() != null) {
+            sender.sendMessage(ChatColor.RED + "There's already an ongoing tournament!");
+            return;
+        }
+        if (!eu.bcz.micetpvp.nomisplace.NoMisplaceKb.validate(type, kbSelection, sender)) return;
+
+        Tournament tournament = new Tournament(type, teamSize, requiredTeams, kbSelection);
         instance.setTournament(tournament);
 
         tournament.broadcastMessage("");
+        if (kbSelection != null)
+            tournament.broadcastMessage(ChatColor.GRAY + "Tournament KB: " + kbSelection.getDisplayName());
         tournament.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███████"));
         tournament.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7█&b█████&7█"));
         tournament.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███&b█&7███ &eA tournament has"));

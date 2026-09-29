@@ -16,6 +16,7 @@ public final class MatchContext {
     private final List<List<UUID>> humanTeams;
     private final BotDifficulty difficulty;
     private final int latencyMillis, botCount, botTeamIndex;
+    private final eu.bcz.micetpvp.nomisplace.KbSelection kbSelection;
 
     public MatchContext(MatchKind kind, Party... parties) {
         this(kind, Collections.emptyList(), null, 0, 0, -1, parties);
@@ -40,6 +41,7 @@ public final class MatchContext {
         this.latencyMillis = latencyMillis;
         this.botCount = botCount;
         this.botTeamIndex = botTeamIndex;
+        this.kbSelection = null;
     }
 
     private MatchContext(MatchContext source, Set<String> range) {
@@ -47,8 +49,19 @@ public final class MatchContext {
         humanTeams = source.humanTeams; difficulty = source.difficulty; latencyMillis = source.latencyMillis;
         botCount = source.botCount; botTeamIndex = source.botTeamIndex;
         mapRange = eu.bcz.micetpvp.preference.PlayerPreferences.snapshot(range);
+        kbSelection = source.kbSelection;
     }
     public MatchContext withMapRange(Set<String> range) { return new MatchContext(this, range); }
+
+    private MatchContext(MatchContext source, eu.bcz.micetpvp.nomisplace.KbSelection selection) {
+        kind = source.kind; rosters = source.rosters; rosterVersions = source.rosterVersions;
+        humanTeams = source.humanTeams; difficulty = source.difficulty; latencyMillis = source.latencyMillis;
+        botCount = source.botCount; botTeamIndex = source.botTeamIndex; mapRange = source.mapRange;
+        kbSelection = selection;
+    }
+    public MatchContext withKbSelection(eu.bcz.micetpvp.nomisplace.KbSelection selection) {
+        return new MatchContext(this, selection);
+    }
 
     public boolean matchesParty(Party party) {
         return party != null && rosters.containsKey(party.getPartyId())

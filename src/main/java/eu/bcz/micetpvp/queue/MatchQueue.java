@@ -37,6 +37,19 @@ public final class MatchQueue {
         // (sometimes matches fail to create [ex no maps open] and
         // we should retry)
         List<MatchQueueEntry> entriesCopy = new ArrayList<>(entries);
+        if (eu.bcz.micetpvp.nomisplace.NoMisplaceKb.isKit(kitType)) {
+            for (MatchQueueEntry entry : new ArrayList<>(entriesCopy)) {
+                if (!eu.bcz.micetpvp.nomisplace.NoMisplaceKb.validate(kitType, entry.getKbSelection(), null)) {
+                    entriesCopy.remove(entry);
+                    entries.remove(entry);
+                    MicetPvP.getInstance().getQueueHandler().removeFromQueueCache(entry);
+                    for (java.util.UUID uuid : entry.getMembers()) {
+                        org.bukkit.entity.Player player = org.bukkit.Bukkit.getPlayer(uuid);
+                        if (player != null) player.sendMessage(ChatColor.RED + "Selected KB profile is missing. You left the queue.");
+                    }
+                }
+            }
+        }
         EloHandler eloHandler = MicetPvP.getInstance().getEloHandler();
 
         // ranked match algorithm requires entries are in
@@ -47,26 +60,24 @@ public final class MatchQueue {
         }
 
         while (entriesCopy.size() >= 2) {
-            // remove from 0 both times because index shifts down
             MatchQueueEntry a = entriesCopy.remove(0);
-            MatchQueueEntry b = entriesCopy.remove(0);
-
-            // the algorithm for ranked and unranked queues is actually very similar,
-            // except for the fact ranked matches can't be made if the elo window for
-            // both players don't overlap
-            if (ranked) {
-                int aElo = eloHandler.getElo(a.getMembers(), kitType);
-                int bElo = eloHandler.getElo(b.getMembers(), kitType);
-
-                int aEloWindow = a.getWaitSeconds() * QueueHandler.RANKED_WINDOW_GROWTH_PER_SECOND;
-                int bEloWindow = b.getWaitSeconds() * QueueHandler.RANKED_WINDOW_GROWTH_PER_SECOND;
-
-                if (Math.abs(aElo - bElo) > Math.max(aEloWindow, bEloWindow)) {
-                    continue;
+            int partner = -1;
+            int limit = eu.bcz.micetpvp.nomisplace.NoMisplaceKb.isKit(kitType) ? entriesCopy.size() : 1;
+            for (int i = 0; i < limit; i++) {
+                MatchQueueEntry candidate = entriesCopy.get(i);
+                if (eu.bcz.micetpvp.nomisplace.NoMisplaceKb.isKit(kitType)
+                        && !java.util.Objects.equals(a.getKbSelection(), candidate.getKbSelection())) continue;
+                if (ranked) {
+                    int aElo = eloHandler.getElo(a.getMembers(), kitType);
+                    int bElo = eloHandler.getElo(candidate.getMembers(), kitType);
+                    int window = Math.max(a.getWaitSeconds(), candidate.getWaitSeconds())
+                            * QueueHandler.RANKED_WINDOW_GROWTH_PER_SECOND;
+                    if (Math.abs(aElo - bElo) > window) continue;
                 }
+                partner = i;
+                break;
             }
-
-            createMatchAndRemoveEntries(a, b);
+            if (partner >= 0) createMatchAndRemoveEntries(a, entriesCopy.remove(partner));
         }
     }
 
@@ -99,7 +110,8 @@ public final class MatchQueue {
             ImmutableList.of(teamA, teamB),
             kitType,
             ranked,
-            !ranked // allowRematches is the inverse of ranked
+            !ranked, // allowRematches is the inverse of ranked
+            eu.bcz.micetpvp.match.MatchContext.GENERIC.withKbSelection(entryA.getKbSelection())
         );
 
         // only remove entries if match creation was successfull

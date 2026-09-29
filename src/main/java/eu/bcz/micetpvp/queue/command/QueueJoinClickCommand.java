@@ -46,6 +46,7 @@ public final class QueueJoinClickCommand {
             }
         }
 
-        MicetPvP.getInstance().getQueueHandler().joinQueue(player, kitType, ranked);
+        eu.bcz.micetpvp.nomisplace.NoMisplaceKb.choose(player, kitType,
+                kb -> MicetPvP.getInstance().getQueueHandler().joinQueue(player, kitType, ranked, kb));
     }
 }

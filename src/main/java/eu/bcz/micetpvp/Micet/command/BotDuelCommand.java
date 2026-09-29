@@ -39,7 +39,7 @@ public final class BotDuelCommand {
             sender.closeInventory();
             eu.bcz.micetpvp.preference.PreferenceFlow.bot(sender, kitType, () -> 2,
                     () -> ready(sender) && !kitType.isHidden() && kitType.isBotDuelEnabled(),
-                    (range, difficulty, latency) -> BotDuelHandler.getInstance().requestBotDuel(sender, kitType, difficulty, latency, range),
+                    (range, difficulty, latency, kb) -> BotDuelHandler.getInstance().requestBotDuel(sender, kitType, difficulty, latency, range, kb),
                     () -> botduel(sender));
         }, false, "Select a kit for Bot Duel...", KitType::isBotDuelEnabled).openMenu(sender);
     }

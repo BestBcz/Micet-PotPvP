@@ -85,6 +85,7 @@ public final class AcceptCommand {
         if (invite.isExpired() || !invite.getSenderLeader().equals(targetParty.getLeader())) {
             sender.sendMessage(ChatColor.RED + "邀请已过期或邀请方队长已变更，请重新邀请。"); return;
         }
+        if (!eu.bcz.micetpvp.nomisplace.NoMisplaceKb.validate(invite.getKitType(), invite.getKbSelection(), sender)) return;
         if (!eu.bcz.micetpvp.party.replay.PartyReplayHandler.getInstance().validate(
                 new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_VS_PARTY, senderParty, targetParty), sender, null)) return;
 
@@ -92,7 +93,7 @@ public final class AcceptCommand {
                 ImmutableList.of(new MatchTeam(senderParty.getMembers()), new MatchTeam(targetParty.getMembers())),
                 invite.getKitType(),
                 false,
-                false, new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_VS_PARTY, senderParty, targetParty), invite.getMapRange()
+                false, new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_VS_PARTY, senderParty, targetParty).withKbSelection(invite.getKbSelection()), invite.getMapRange()
         );
 
         if (match != null) {
@@ -112,6 +113,7 @@ public final class AcceptCommand {
         if (invite.isExpired() || !MicetPvPValidation.canAcceptDuel(sender, target)) {
             return;
         }
+        if (!eu.bcz.micetpvp.nomisplace.NoMisplaceKb.validate(invite.getKitType(), invite.getKbSelection(), sender)) return;
         if (!eu.bcz.micetpvp.preference.PreferenceFlow.duelPlayersReady(sender,
                 java.util.Arrays.asList(sender.getUniqueId(), target.getUniqueId()))) return;
 
@@ -119,7 +121,7 @@ public final class AcceptCommand {
                 ImmutableList.of(new MatchTeam(sender.getUniqueId()), new MatchTeam(target.getUniqueId())),
                 invite.getKitType(),
                 false,
-                true, eu.bcz.micetpvp.match.MatchContext.GENERIC, invite.getMapRange() // fixed invitation snapshot
+                true, eu.bcz.micetpvp.match.MatchContext.GENERIC.withKbSelection(invite.getKbSelection()), invite.getMapRange() // fixed invitation snapshot
         );
 
         if (match != null) {

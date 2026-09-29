@@ -79,13 +79,13 @@ public class BotDuelHandler {
     }
 
     private PendingBotDuel registerPendingDuel(UUID playerUuid, String kitTypeId, BotDifficulty difficulty,
-            int latencyMillis, java.util.Set<String> range) {
+            int latencyMillis, java.util.Set<String> range, eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
         PendingBotDuel pendingDuel = new PendingBotDuel(
                 playerUuid,
                 kitTypeId,
                 difficulty,
                 latencyMillis,
-                generateRequestToken(), range
+                generateRequestToken(), range, kbSelection
         );
         pendingBotDuels.put(pendingDuel.getRequestToken(), pendingDuel);
         return pendingDuel;
@@ -155,6 +155,10 @@ public class BotDuelHandler {
     }
     public PendingBotDuel requestBotDuel(Player player, KitType kitType, BotDifficulty difficulty,
             int latencyMillis, java.util.Set<String> range) {
+        return requestBotDuel(player, kitType, difficulty, latencyMillis, range, null);
+    }
+    public PendingBotDuel requestBotDuel(Player player, KitType kitType, BotDifficulty difficulty,
+            int latencyMillis, java.util.Set<String> range, eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
         if (player == null) {
             return null;
         }
@@ -173,7 +177,7 @@ public class BotDuelHandler {
                 latencyMillis,
                 true,
                 true,
-                "Bot Duel", new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.BOT_DUEL, teams, difficulty, latencyMillis, 1, 1).withMapRange(range)
+                "Bot Duel", new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.BOT_DUEL, teams, difficulty, latencyMillis, 1, 1).withMapRange(range).withKbSelection(kbSelection)
         );
         return pendingMatch == null ? null : getPendingDuel(player.getUniqueId());
     }
@@ -184,6 +188,11 @@ public class BotDuelHandler {
     }
     public PendingBotMatch requestPartyBotFight(Player owner, Collection<UUID> partyMembers, KitType kitType,
             BotDifficulty difficulty, int latencyMillis, java.util.Set<String> range) {
+        return requestPartyBotFight(owner, partyMembers, kitType, difficulty, latencyMillis, range, null);
+    }
+    public PendingBotMatch requestPartyBotFight(Player owner, Collection<UUID> partyMembers, KitType kitType,
+            BotDifficulty difficulty, int latencyMillis, java.util.Set<String> range,
+            eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
         List<Collection<UUID>> teams = new ArrayList<>();
         teams.add(new ArrayList<>(partyMembers));
         teams.add(Collections.<UUID>emptySet());
@@ -198,12 +207,17 @@ public class BotDuelHandler {
                 latencyMillis,
                 true,
                 false,
-                "Party Vs Bot", new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_BOT_FIGHT, teams, difficulty, latencyMillis, partyMembers.size(), 1, MicetPvP.getInstance().getPartyHandler().getParty(owner)).withMapRange(range)
+                "Party Vs Bot", new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_BOT_FIGHT, teams, difficulty, latencyMillis, partyMembers.size(), 1, MicetPvP.getInstance().getPartyHandler().getParty(owner)).withMapRange(range).withKbSelection(kbSelection)
         );
     }
 
     public PendingBotMatch requestSplitBotBalance(Player owner, Collection<UUID> teamOne,
             Collection<UUID> teamTwo, int botTeamIndex, KitType kitType) {
+        return requestSplitBotBalance(owner, teamOne, teamTwo, botTeamIndex, kitType, null);
+    }
+    public PendingBotMatch requestSplitBotBalance(Player owner, Collection<UUID> teamOne,
+            Collection<UUID> teamTwo, int botTeamIndex, KitType kitType,
+            eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
         List<Collection<UUID>> teams = new ArrayList<>();
         teams.add(new ArrayList<>(teamOne));
         teams.add(new ArrayList<>(teamTwo));
@@ -218,7 +232,7 @@ public class BotDuelHandler {
                 0,
                 false,
                 false,
-                "Balanced Split Match", new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_TEAM_SPLIT_WITH_BOT, teams, BotDifficulty.NORMAL, 0, 1, botTeamIndex, MicetPvP.getInstance().getPartyHandler().getParty(owner))
+                "Balanced Split Match", new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_TEAM_SPLIT_WITH_BOT, teams, BotDifficulty.NORMAL, 0, 1, botTeamIndex, MicetPvP.getInstance().getPartyHandler().getParty(owner)).withKbSelection(kbSelection)
         );
     }
 
@@ -228,6 +242,7 @@ public class BotDuelHandler {
         if (owner == null || !owner.isOnline()) {
             return null;
         }
+        if (!eu.bcz.micetpvp.nomisplace.NoMisplaceKb.validate(kitType, context.getKbSelection(), owner)) return null;
 
         if (kitType == null || difficulty == null || teams.size() < 2
                 || botTeamIndex < 0 || botTeamIndex >= teams.size() || botCount < 1) {
@@ -281,6 +296,8 @@ public class BotDuelHandler {
                 + " (" + ChatColor.WHITE + ChatColor.stripColor(kitType.getDisplayName())
                 + ChatColor.GRAY + ", " + difficulty.getFormattedName()
                 + ChatColor.GRAY + ", " + ChatColor.WHITE + latencyMillis + "ms" + ChatColor.AQUA + ")...");
+        if (context.getKbSelection() != null)
+            owner.sendMessage(ChatColor.GRAY + "KB: " + context.getKbSelection().getDisplayName());
 
         if (requestMissingBots(pendingMatch) < 1) {
             abortPendingBotMatch(owner.getUniqueId(), ChatColor.RED + "Failed to send bot match request.");
@@ -308,7 +325,8 @@ public class BotDuelHandler {
                     pendingMatch.getOwnerUuid(),
                     pendingMatch.getKitTypeId(),
                     pendingMatch.getDifficulty(),
-                    pendingMatch.getLatencyMillis(), pendingMatch.getContext().getMapRange()
+                    pendingMatch.getLatencyMillis(), pendingMatch.getContext().getMapRange(),
+                    pendingMatch.getContext().getKbSelection()
             );
             if (!pendingMatch.addOutstandingRequest(pendingDuel)) {
                 pendingBotDuels.remove(pendingDuel.getRequestToken(), pendingDuel);

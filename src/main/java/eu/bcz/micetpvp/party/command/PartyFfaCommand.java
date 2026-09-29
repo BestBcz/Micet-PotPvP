@@ -40,10 +40,11 @@ public final class PartyFfaCommand {
 
             new SelectKitTypeMenu(kitType -> {
                 sender.closeInventory();
-
+                eu.bcz.micetpvp.nomisplace.NoMisplaceKb.choose(sender, kitType, kb -> {
                 if (!MicetPvPValidation.canStartFfa(party, sender)) {
                     return;
                 }
+                if (!eu.bcz.micetpvp.nomisplace.NoMisplaceKb.validate(kitType, kb, sender)) return;
 
                 List<MatchTeam> teams = new ArrayList<>();
 
@@ -51,8 +52,9 @@ public final class PartyFfaCommand {
                     teams.add(new MatchTeam(member));
                 }
 
-                if (matchHandler.startMatch(teams, kitType, false, false, new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_FFA, party)) == null)
+                if (matchHandler.startMatch(teams, kitType, false, false, new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_FFA, party).withKbSelection(kb)) == null)
                     sender.sendMessage(org.bukkit.ChatColor.RED + "Party FFA could not start. Check arena availability and safe center spawns.");
+                });
             }, "Start a Party FFA...", kit -> !kit.isBedFight()).openMenu(sender);
         }
     }
@@ -79,10 +81,11 @@ public final class PartyFfaCommand {
 
             new SelectKitTypeMenu(kitType -> {
                 sender.closeInventory();
-
+                eu.bcz.micetpvp.nomisplace.NoMisplaceKb.choose(sender, kitType, kb -> {
                 if (!MicetPvPValidation.canStartFfa(party, sender)) {
                     return;
                 }
+                if (!eu.bcz.micetpvp.nomisplace.NoMisplaceKb.validate(kitType, kb, sender)) return;
 
                 List<UUID> availableMembers = new ArrayList<>(party.getMembers());
                 Collections.shuffle(availableMembers);
@@ -99,13 +102,14 @@ public final class PartyFfaCommand {
                     teams.add(new MatchTeam(teamMembers));
                 }
 
-                Match match = matchHandler.startMatch(teams, kitType, false, false, new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_FFA, party));
+                Match match = matchHandler.startMatch(teams, kitType, false, false, new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_FFA, party).withKbSelection(kb));
 
                 if (match != null) {
                     for (UUID leftOut : availableMembers) {
                         match.addSpectator(Bukkit.getPlayer(leftOut), null);
                     }
                 }
+                });
             }, "Start Dev Party FFA...", kit -> !kit.isBedFight()).openMenu(sender);
         }
     }

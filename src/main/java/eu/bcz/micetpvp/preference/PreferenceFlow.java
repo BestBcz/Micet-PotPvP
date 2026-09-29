@@ -11,7 +11,8 @@ import java.util.*;
 import java.util.function.*;
 public final class PreferenceFlow {
     private PreferenceFlow() {}
-    public interface BotStart { void start(Set<String> range, BotDifficulty difficulty, int latency); }
+    public interface BotStart { void start(Set<String> range, BotDifficulty difficulty, int latency,
+            eu.bcz.micetpvp.nomisplace.KbSelection kbSelection); }
     public static void bot(Player player, KitType kit, IntSupplier size, BooleanSupplier valid, BotStart start, Runnable back) {
         maps(player, kit, size, valid, range -> botWithRange(player, kit, size, valid, start, back, range), back);
     }
@@ -27,7 +28,10 @@ public final class PreferenceFlow {
                             updated -> botWithRange(player, kit, size, valid, start, back, updated), back, "地图选择").openMenu(player);
                     return;
                 }
-                player.closeInventory(); start.start(range, difficulty, latency);
+                eu.bcz.micetpvp.nomisplace.NoMisplaceKb.choose(player, kit, selection -> {
+                    if (!valid.getAsBoolean() || !eu.bcz.micetpvp.nomisplace.NoMisplaceKb.validate(kit, selection, player)) return;
+                    player.closeInventory(); start.start(range, difficulty, latency, selection);
+                });
             }, () -> botWithRange(player, kit, size, valid, start, back, range));
         }, true, () -> new SelectArenaMenu(kit, size, valid,
                 updated -> botWithRange(player, kit, size, valid, start, back, updated), back, "地图选择").openMenu(player)).openMenu(player);

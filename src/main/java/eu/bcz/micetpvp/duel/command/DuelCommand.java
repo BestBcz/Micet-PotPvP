@@ -59,7 +59,8 @@ public final class DuelCommand {
                                 () -> partyHandler.getParty(sender) == newSenderParty && partyHandler.getParty(target) == newTargetParty
                                         && newSenderParty.isLeader(sender.getUniqueId()) && !kitType.isHidden()
                                         && MicetPvPValidation.canSendDuel(newSenderParty, newTargetParty, sender),
-                                range -> duel(sender, newSenderParty, newTargetParty, kitType, range),
+                                range -> eu.bcz.micetpvp.nomisplace.NoMisplaceKb.choose(sender, kitType,
+                                        kb -> duel(sender, newSenderParty, newTargetParty, kitType, range, kb)),
                                 () -> duel(sender, target));
                     } else {
                         sender.sendMessage(MicetPvPLang.NOT_LEADER_OF_PARTY);
@@ -85,7 +86,8 @@ public final class DuelCommand {
                         () -> sender.isOnline() && target.isOnline() && !kitType.isHidden()
                                 && !partyHandler.hasParty(sender) && !partyHandler.hasParty(target)
                                 && MicetPvPValidation.canSendDuel(sender, target),
-                        range -> duel(sender, target, kitType, range), () -> duel(sender, target));
+                        range -> eu.bcz.micetpvp.nomisplace.NoMisplaceKb.choose(sender, kitType,
+                                kb -> duel(sender, target, kitType, range, kb)), () -> duel(sender, target));
             }, "Select a kit type...").openMenu(sender);
         } else if (senderParty == null) {
             // player dueling party (illegal)
@@ -100,6 +102,11 @@ public final class DuelCommand {
         return duel(sender, target, kitType, null);
     }
     public static boolean duel(Player sender, Player target, KitType kitType, java.util.Set<String> range) {
+        return duel(sender, target, kitType, range, null);
+    }
+    public static boolean duel(Player sender, Player target, KitType kitType, java.util.Set<String> range,
+            eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
+        if (!eu.bcz.micetpvp.nomisplace.NoMisplaceKb.validate(kitType, kbSelection, sender)) return false;
         if (!sender.isOnline() || !target.isOnline() || kitType.isHidden()
                 || MicetPvP.getInstance().getPartyHandler().hasParty(sender)
                 || MicetPvP.getInstance().getPartyHandler().hasParty(target)
@@ -114,7 +121,8 @@ public final class DuelCommand {
 
         // if two players duel each other for the same thing automatically
         // accept it to make their life a bit easier.
-        if (autoAcceptInvite != null && autoAcceptInvite.getKitType() == kitType) {
+        if (autoAcceptInvite != null && autoAcceptInvite.getKitType() == kitType
+                && java.util.Objects.equals(autoAcceptInvite.getKbSelection(), kbSelection)) {
             AcceptCommand.accept(sender, target);
             return true;
         }
@@ -122,7 +130,8 @@ public final class DuelCommand {
         DuelInvite alreadySentInvite = duelHandler.findInvite(sender, target);
 
         if (alreadySentInvite != null) {
-            if (alreadySentInvite.getKitType() == kitType) {
+            if (alreadySentInvite.getKitType() == kitType
+                    && java.util.Objects.equals(alreadySentInvite.getKbSelection(), kbSelection)) {
                 sender.sendMessage(MicetPvP.getInstance().getMessageConfig().get("duel.already-invited"));
                 return false;
             } else {
@@ -136,10 +145,11 @@ public final class DuelCommand {
                 .replace("<sender>", sender.getName())
                 .replace("<kit>", kitType.getDisplayName()));
         if (range != null) target.sendMessage(ChatColor.GRAY + "地图: " + String.join(", ", range));
+        if (kbSelection != null) target.sendMessage(ChatColor.GRAY + "KB: " + kbSelection.getDisplayName());
         target.spigot().sendMessage(createInviteNotification(sender.getName()));
 
         sender.sendMessage(MicetPvP.getInstance().getMessageConfig().get("duel.sent-invite"));
-        duelHandler.insertInvite(new PlayerDuelInvite(sender, target, kitType, range));
+        duelHandler.insertInvite(new PlayerDuelInvite(sender, target, kitType, range, kbSelection));
         return true;
     }
 
@@ -147,6 +157,11 @@ public final class DuelCommand {
         duel(sender, senderParty, targetParty, kitType, null);
     }
     public static void duel(Player sender, Party senderParty, Party targetParty, KitType kitType, java.util.Set<String> range) {
+        duel(sender, senderParty, targetParty, kitType, range, null);
+    }
+    public static void duel(Player sender, Party senderParty, Party targetParty, KitType kitType,
+            java.util.Set<String> range, eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
+        if (!eu.bcz.micetpvp.nomisplace.NoMisplaceKb.validate(kitType, kbSelection, sender)) return;
         if (kitType.isHidden() || !sender.isOnline()
                 || MicetPvP.getInstance().getPartyHandler().getParty(sender) != senderParty
                 || !senderParty.isLeader(sender.getUniqueId())) return;
@@ -162,7 +177,8 @@ public final class DuelCommand {
 
         // if two players duel each other for the same thing automatically
         // accept it to make their life a bit easier.
-        if (autoAcceptInvite != null && autoAcceptInvite.getKitType() == kitType) {
+        if (autoAcceptInvite != null && autoAcceptInvite.getKitType() == kitType
+                && java.util.Objects.equals(autoAcceptInvite.getKbSelection(), kbSelection)) {
             AcceptCommand.accept(sender, Bukkit.getPlayer(targetParty.getLeader()));
             return;
         }
@@ -170,7 +186,8 @@ public final class DuelCommand {
         DuelInvite alreadySentInvite = duelHandler.findInvite(senderParty, targetParty);
 
         if (alreadySentInvite != null) {
-            if (alreadySentInvite.getKitType() == kitType) {
+            if (alreadySentInvite.getKitType() == kitType
+                    && java.util.Objects.equals(alreadySentInvite.getKbSelection(), kbSelection)) {
                 sender.sendMessage(
                         ChatColor.translateAlternateColorCodes('&', "&cThat party has already been invited."));
                 return;
@@ -184,10 +201,11 @@ public final class DuelCommand {
         targetParty.message(ChatColor.translateAlternateColorCodes('&', "&3" + sender.getName() + "&7 has sent a ''"
                 + kitType.getDisplayName() + "&7'' duel request, type &3/duel accept " + sender.getName() + "&7."));
         if (range != null) targetParty.message(ChatColor.GRAY + "地图: " + String.join(", ", range));
+        if (kbSelection != null) targetParty.message(ChatColor.GRAY + "KB: " + kbSelection.getDisplayName());
         Bukkit.getPlayer(targetParty.getLeader()).spigot().sendMessage(createInviteNotification(sender.getName()));
 
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&bYou have sent a match request!"));
-        duelHandler.insertInvite(new PartyDuelInvite(senderParty, targetParty, kitType, range));
+        duelHandler.insertInvite(new PartyDuelInvite(senderParty, targetParty, kitType, range, kbSelection));
     }
 
     private static TextComponent[] createInviteNotification(String sender) {

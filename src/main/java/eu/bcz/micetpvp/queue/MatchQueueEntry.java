@@ -18,9 +18,11 @@ public abstract class MatchQueueEntry {
      * Time this MatchQueueEntry joined its {@link MatchQueue}
      */
     @Getter private final Instant timeJoined;
+    @Getter private final eu.bcz.micetpvp.nomisplace.KbSelection kbSelection;
 
-    MatchQueueEntry(MatchQueue queue) {
+    MatchQueueEntry(MatchQueue queue, eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
         this.queue = queue;
+        this.kbSelection = kbSelection;
         this.timeJoined = Instant.now();
     }
 

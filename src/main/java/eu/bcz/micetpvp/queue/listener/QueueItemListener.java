@@ -70,8 +70,9 @@ public final class QueueItemListener extends ItemListener {
 
             if (MicetPvPValidation.canJoinQueue(player)) {
                 new CustomSelectKitTypeMenu(kitType -> {
-                    queueHandler.joinQueue(player, kitType, ranked);
                     player.closeInventory();
+                    eu.bcz.micetpvp.nomisplace.NoMisplaceKb.choose(player, kitType,
+                            kb -> queueHandler.joinQueue(player, kitType, ranked, kb));
                 }, ranked ? selectionAdditionRanked : selectionAdditionUnranked, ChatColor.DARK_GRAY + "Join " + (ranked ? "Ranked" : "Unranked") + " Queue...", ranked).openMenu(player);
             }
         };
@@ -101,8 +102,9 @@ public final class QueueItemListener extends ItemListener {
             // (will be called again in QueueHandler#joinQueue)
             if (MicetPvPValidation.canJoinQueue(party)) {
                 new CustomSelectKitTypeMenu(kitType -> {
-                    queueHandler.joinQueue(party, kitType, ranked);
                     player.closeInventory();
+                    eu.bcz.micetpvp.nomisplace.NoMisplaceKb.choose(player, kitType,
+                            kb -> queueHandler.joinQueue(party, kitType, ranked, kb));
                 }, ranked ? selectionAdditionRanked : selectionAdditionUnranked, "Play " + (ranked ? "Ranked" : "Unranked"), ranked).openMenu(player);
             }
         };

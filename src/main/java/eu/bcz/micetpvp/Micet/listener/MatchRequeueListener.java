@@ -72,14 +72,23 @@ public class MatchRequeueListener extends ItemListener {
     }
 
     public static void pushData(UUID uuid, KitType kitType, boolean ranked) {
-        requeueDataMap.put(uuid, new RequeueData(kitType, ranked, REQUEUE_TIMEOUT_SECONDS));
+        pushData(uuid, kitType, ranked, null);
+    }
+    public static void pushData(UUID uuid, KitType kitType, boolean ranked,
+            eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
+        requeueDataMap.put(uuid, new RequeueData(kitType, ranked, REQUEUE_TIMEOUT_SECONDS, kbSelection));
     }
 
     public static void pushBotDuelData(UUID uuid, KitType kitType, BotDifficulty difficulty, int botLatencyMillis) {
         pushBotDuelData(uuid, kitType, difficulty, botLatencyMillis, null);
     }
     public static void pushBotDuelData(UUID uuid, KitType kitType, BotDifficulty difficulty, int botLatencyMillis, java.util.Set<String> range) {
-        RequeueData data = new RequeueData(kitType, difficulty, botLatencyMillis, REQUEUE_TIMEOUT_SECONDS);
+        pushBotDuelData(uuid, kitType, difficulty, botLatencyMillis, range, null);
+    }
+    public static void pushBotDuelData(UUID uuid, KitType kitType, BotDifficulty difficulty, int botLatencyMillis,
+            java.util.Set<String> range, eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
+        RequeueData data = new RequeueData(kitType, false, difficulty, botLatencyMillis,
+                REQUEUE_TIMEOUT_SECONDS, kbSelection);
         data.mapRange = eu.bcz.micetpvp.preference.PlayerPreferences.snapshot(range);
         requeueDataMap.put(uuid, data);
     }
@@ -96,22 +105,28 @@ public class MatchRequeueListener extends ItemListener {
         private final BotDifficulty botDifficulty;
         private final int botLatencyMillis;
         private final Instant expiresAt;
+        private final eu.bcz.micetpvp.nomisplace.KbSelection kbSelection;
         
         public RequeueData(KitType kitType, boolean ranked, int durationSeconds) {
-            this(kitType, ranked, null, 0, durationSeconds);
+            this(kitType, ranked, durationSeconds, null);
+        }
+        public RequeueData(KitType kitType, boolean ranked, int durationSeconds,
+                eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
+            this(kitType, ranked, null, 0, durationSeconds, kbSelection);
         }
 
         public RequeueData(KitType kitType, BotDifficulty botDifficulty, int botLatencyMillis, int durationSeconds) {
-            this(kitType, false, botDifficulty, botLatencyMillis, durationSeconds);
+            this(kitType, false, botDifficulty, botLatencyMillis, durationSeconds, null);
         }
 
         private RequeueData(KitType kitType, boolean ranked, BotDifficulty botDifficulty, int botLatencyMillis,
-                int durationSeconds) {
+                int durationSeconds, eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
             this.kitType = kitType;
             this.ranked = ranked;
             this.botDifficulty = botDifficulty;
             this.botLatencyMillis = botLatencyMillis;
             this.expiresAt = Instant.now().plusSeconds(durationSeconds);
+            this.kbSelection = kbSelection;
         }
 
         public boolean isBotDuel() {
@@ -174,7 +189,8 @@ public class MatchRequeueListener extends ItemListener {
             return;
         }
 
-        boolean joined = queueHandler.joinQueueFromPostMatchRequeueItem(player, match.getKitType(), ranked, requeueSlot);
+        boolean joined = queueHandler.joinQueueFromPostMatchRequeueItem(player, match.getKitType(), ranked,
+                requeueSlot, match.getContext().getKbSelection());
         if (joined) {
             player.updateInventory();
         }
@@ -196,8 +212,8 @@ public class MatchRequeueListener extends ItemListener {
             }
 
             boolean joined = postMatchRequeueSlot == null
-                    ? queueHandler.joinQueue(player, data.getKitType(), data.isRanked())
-                    : queueHandler.joinQueueFromPostMatchRequeueItem(player, data.getKitType(), data.isRanked(), postMatchRequeueSlot);
+                    ? queueHandler.joinQueue(player, data.getKitType(), data.isRanked(), data.getKbSelection())
+                    : queueHandler.joinQueueFromPostMatchRequeueItem(player, data.getKitType(), data.isRanked(), postMatchRequeueSlot, data.getKbSelection());
 
             if (joined) {
                 player.updateInventory();
@@ -235,7 +251,7 @@ public class MatchRequeueListener extends ItemListener {
                 player,
                 data.getKitType(),
                 data.getBotDifficulty(),
-                data.getBotLatencyMillis(), data.getMapRange()
+                data.getBotLatencyMillis(), data.getMapRange(), data.getKbSelection()
         );
     }
 }

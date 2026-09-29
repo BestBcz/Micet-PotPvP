@@ -29,7 +29,7 @@ public final class RematchItemListener extends ItemListener {
                 }
 
                 // Try to send the duel request - only update items if successful
-                boolean success = DuelCommand.duel(player, target, rematchData.getKitType(), rematchData.getMapRange());
+                boolean success = DuelCommand.duel(player, target, rematchData.getKitType(), rematchData.getMapRange(), rematchData.getKbSelection());
 
                 if (!success) {
                     // Duel request failed validation, don't update items

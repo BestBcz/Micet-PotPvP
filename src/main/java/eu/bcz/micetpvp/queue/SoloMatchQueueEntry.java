@@ -17,7 +17,10 @@ public final class SoloMatchQueueEntry extends MatchQueueEntry {
     @Getter private final UUID player;
 
     SoloMatchQueueEntry(MatchQueue queue, UUID player) {
-        super(queue);
+        this(queue, player, null);
+    }
+    SoloMatchQueueEntry(MatchQueue queue, UUID player, eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
+        super(queue, kbSelection);
 
         this.player = Preconditions.checkNotNull(player, "player");
     }

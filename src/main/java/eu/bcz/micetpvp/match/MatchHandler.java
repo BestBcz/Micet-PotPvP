@@ -111,6 +111,18 @@ public final class MatchHandler {
             }
         }
 
+        net.hylist.profile.KnockbackProfile selectedKbProfile = null;
+        if (eu.bcz.micetpvp.nomisplace.NoMisplaceKb.isKit(kitType)) {
+            eu.bcz.micetpvp.nomisplace.KbSelection selected = context.getKbSelection();
+            if (selected != null) selectedKbProfile = selected.resolve();
+            if (selectedKbProfile == null) {
+                String message = selected == null ? "Please select a NoMisPlace KB before starting."
+                        : "KB profile '" + selected.getDisplayName() + "' is missing. Match not started.";
+                for (Player player : onlinePlayers.values()) player.sendMessage(org.bukkit.ChatColor.RED + message);
+                return null;
+            }
+        }
+
         boolean anyOps = false;
 
         for (MatchTeam team : teams) {
@@ -176,8 +188,8 @@ public final class MatchHandler {
                 player.sendMessage(org.bukkit.ChatColor.RED + "Cannot start Party FFA: no safe ground around arena center.");
             return null;
         }
-        Match match = new Match(kitType, openArenaOpt.get(), teams, ranked, allowRematches);
-        match.setContext(context, spawns);
+        Match match = new Match(kitType, openArenaOpt.get(), teams, ranked, allowRematches,
+                context, spawns, selectedKbProfile);
 
         for (UUID member : onlinePlayers.keySet()) {
             Match previous = getMatchPlayingOrSpectating(onlinePlayers.get(member));
