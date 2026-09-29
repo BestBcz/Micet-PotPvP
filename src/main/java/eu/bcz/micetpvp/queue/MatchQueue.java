@@ -39,13 +39,13 @@ public final class MatchQueue {
         List<MatchQueueEntry> entriesCopy = new ArrayList<>(entries);
         if (eu.bcz.micetpvp.nomisplace.NoMisplaceKb.isKit(kitType)) {
             for (MatchQueueEntry entry : new ArrayList<>(entriesCopy)) {
-                if (!eu.bcz.micetpvp.nomisplace.NoMisplaceKb.validate(kitType, entry.getKbSelection(), null)) {
+                if (!eu.bcz.micetpvp.nomisplace.NoMisplaceKb.validateQueue(kitType, entry.getKbSelection(), null)) {
                     entriesCopy.remove(entry);
                     entries.remove(entry);
                     MicetPvP.getInstance().getQueueHandler().removeFromQueueCache(entry);
                     for (java.util.UUID uuid : entry.getMembers()) {
                         org.bukkit.entity.Player player = org.bukkit.Bukkit.getPlayer(uuid);
-                        if (player != null) player.sendMessage(ChatColor.RED + "Selected KB profile is missing. You left the queue.");
+                        if (player != null) player.sendMessage(ChatColor.RED + "Selected KB is unavailable for public matchmaking. You left the queue.");
                     }
                 }
             }
@@ -95,6 +95,14 @@ public final class MatchQueue {
         entries.add(entry);
     }
 
+    public int countPlayersQueued(eu.bcz.micetpvp.nomisplace.KbSelection selection) {
+        int count = 0;
+        for (MatchQueueEntry entry : entries) {
+            if (java.util.Objects.equals(selection, entry.getKbSelection())) count += entry.getMembers().size();
+        }
+        return count;
+    }
+
     void removeFromQueue(MatchQueueEntry entry) {
         entries.remove(entry);
     }
@@ -111,7 +119,9 @@ public final class MatchQueue {
             kitType,
             ranked,
             !ranked, // allowRematches is the inverse of ranked
-            eu.bcz.micetpvp.match.MatchContext.GENERIC.withKbSelection(entryA.getKbSelection())
+            new eu.bcz.micetpvp.match.MatchContext(entryA instanceof PartyMatchQueueEntry
+                    ? eu.bcz.micetpvp.match.MatchKind.PARTY_QUEUE
+                    : eu.bcz.micetpvp.match.MatchKind.SOLO_QUEUE).withKbSelection(entryA.getKbSelection())
         );
 
         // only remove entries if match creation was successfull

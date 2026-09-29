@@ -287,6 +287,15 @@ public final class MatchHandler {
         return result;
     }
 
+    public int countPlayersPlayingQueueMatches(KitType kit, boolean ranked, boolean party,
+            eu.bcz.micetpvp.nomisplace.KbSelection selection) {
+        MatchKind kind = party ? MatchKind.PARTY_QUEUE : MatchKind.SOLO_QUEUE;
+        return countPlayersPlayingMatches(match -> match.getKitType() == kit
+                && match.isRanked() == ranked && match.getContext().getKind() == kind
+                && java.util.Objects.equals(selection, match.getContext().getKbSelection())
+                && (match.getState() == MatchState.COUNTDOWN || match.getState() == MatchState.IN_PROGRESS));
+    }
+
     /**
      * Gets the match currently being played by the player provided.
      * In this context, played means a player who alive and fighting on a team

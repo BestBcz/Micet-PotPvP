@@ -8,6 +8,8 @@ import eu.bcz.micetpvp.match.MatchHandler;
 import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.match.MatchTeam;
 import eu.bcz.micetpvp.match.PostMatchItems;
+import eu.bcz.micetpvp.nomisplace.KbSelection;
+import eu.bcz.micetpvp.nomisplace.NoMisplaceKb;
 import eu.bcz.micetpvp.queue.QueueHandler;
 import eu.bcz.micetpvp.queue.QueueItems;
 import eu.bcz.micetpvp.util.InventoryUtils;
@@ -189,11 +191,8 @@ public class MatchRequeueListener extends ItemListener {
             return;
         }
 
-        boolean joined = queueHandler.joinQueueFromPostMatchRequeueItem(player, match.getKitType(), ranked,
+        joinPublicQueue(player, match.getKitType(), ranked,
                 requeueSlot, match.getContext().getKbSelection());
-        if (joined) {
-            player.updateInventory();
-        }
     }
 
     private boolean attemptRequeueFromStoredData(Player player, Integer postMatchRequeueSlot) {
@@ -211,21 +210,26 @@ public class MatchRequeueListener extends ItemListener {
                 return true;
             }
 
-            boolean joined = postMatchRequeueSlot == null
-                    ? queueHandler.joinQueue(player, data.getKitType(), data.isRanked(), data.getKbSelection())
-                    : queueHandler.joinQueueFromPostMatchRequeueItem(player, data.getKitType(), data.isRanked(), postMatchRequeueSlot, data.getKbSelection());
-
-            if (joined) {
-                player.updateInventory();
-            }
-
-            // Optionally remove data after use?
-            // requeueDataMap.remove(player.getUniqueId()); // Keep it for now so they can
-            // spam it if they want?
-            // Usually we might want to keep it until they join a new match or quit.
-            return joined;
+            return joinPublicQueue(player, data.getKitType(), data.isRanked(),
+                    postMatchRequeueSlot, data.getKbSelection());
         }
         return false;
+    }
+
+    private boolean joinPublicQueue(Player player, KitType kit, boolean ranked, Integer requeueSlot,
+            KbSelection selection) {
+        if (!player.isOnline()) return false;
+        if (NoMisplaceKb.isKit(kit) && (selection == null || selection.isCustom())) {
+            NoMisplaceKb.chooseQueue(player, kit, ranked, false,
+                    preset -> joinPublicQueue(player, kit, ranked, requeueSlot, preset));
+            return true; // Handled by the menu; closing it does not join a queue.
+        }
+        QueueHandler queues = MicetPvP.getInstance().getQueueHandler();
+        boolean joined = requeueSlot == null
+                ? queues.joinQueue(player, kit, ranked, selection)
+                : queues.joinQueueFromPostMatchRequeueItem(player, kit, ranked, requeueSlot, selection);
+        if (joined) player.updateInventory();
+        return joined;
     }
 
     private boolean attemptBotDuelRequeueFromStoredData(Player player) {

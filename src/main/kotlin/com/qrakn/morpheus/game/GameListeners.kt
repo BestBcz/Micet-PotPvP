@@ -6,6 +6,7 @@ import org.bukkit.Bukkit
 import org.bukkit.ChatColor
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
+import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.entity.EntityDamageByEntityEvent
 import org.bukkit.event.entity.EntityDamageEvent
@@ -18,12 +19,14 @@ import org.bukkit.event.player.PlayerQuitEvent
 
 class GameListeners : Listener {
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST)
     fun onPlayerDamageEvent(event: EntityDamageEvent) {
         if (event.entity is Player) {
             val game = GameQueue.getCurrentGame(event.entity as Player)
 
-            if (game != null && game.state == GameState.STARTING && game.players.contains(event.entity as Player)) {
+            if (game != null && game.spectators.contains(event.entity as Player)) {
+                event.isCancelled = true
+            } else if (game != null && game.state == GameState.STARTING && game.players.contains(event.entity as Player)) {
                 event.isCancelled = true
             }
         }
@@ -109,8 +112,8 @@ class GameListeners : Listener {
     @EventHandler
     fun onFoodLevelChangeEvent(event: FoodLevelChangeEvent) {
         val game = GameQueue.getCurrentGame(event.entity as Player)
-        if (game != null && game.state == GameState.STARTING && game.spectators.contains(event.entity as Player)) {
-            event.foodLevel = 20
+        if (game != null && game.spectators.contains(event.entity as Player)) {
+            event.isCancelled = true
         }
     }
 

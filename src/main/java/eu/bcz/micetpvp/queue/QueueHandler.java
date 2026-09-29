@@ -100,6 +100,15 @@ public final class QueueHandler {
         return joinQueue(player, kitType, ranked, null, null);
     }
 
+    public eu.bcz.micetpvp.nomisplace.KbQueuePopulation getKbPopulation(KitType kitType, boolean ranked,
+            boolean party, eu.bcz.micetpvp.nomisplace.KbSelection selection) {
+        MatchQueue queue = (party ? partyQueues : soloQueues).get(kitType, ranked);
+        int queued = queue == null ? 0 : queue.countPlayersQueued(selection);
+        int fighting = MicetPvP.getInstance().getMatchHandler()
+                .countPlayersPlayingQueueMatches(kitType, ranked, party, selection);
+        return new eu.bcz.micetpvp.nomisplace.KbQueuePopulation(queued, fighting);
+    }
+
     public boolean joinQueue(Player player, KitType kitType, boolean ranked,
             eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
         return joinQueue(player, kitType, ranked, null, kbSelection);
@@ -116,7 +125,8 @@ public final class QueueHandler {
 
     private boolean joinQueue(Player player, KitType kitType, boolean ranked, Integer requeueSlot,
             eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
-        if (!eu.bcz.micetpvp.nomisplace.NoMisplaceKb.validate(kitType, kbSelection, player)) return false;
+        if (!player.isOnline()) return false;
+        if (!eu.bcz.micetpvp.nomisplace.NoMisplaceKb.validateQueue(kitType, kbSelection, player)) return false;
         if (!MicetPvPValidation.canJoinQueue(player)) {
             return false;
         }
@@ -175,7 +185,8 @@ public final class QueueHandler {
     public boolean joinQueue(Party party, KitType kitType, boolean ranked,
             eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
         Player leader = Bukkit.getPlayer(party.getLeader());
-        if (!eu.bcz.micetpvp.nomisplace.NoMisplaceKb.validate(kitType, kbSelection, leader)) return false;
+        if (leader == null || !leader.isOnline()) return false;
+        if (!eu.bcz.micetpvp.nomisplace.NoMisplaceKb.validateQueue(kitType, kbSelection, leader)) return false;
         if (!MicetPvPValidation.canJoinQueue(party)) {
             return false;
         }

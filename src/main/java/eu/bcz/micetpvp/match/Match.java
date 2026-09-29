@@ -699,8 +699,9 @@ public final class Match {
 
         VisibilityUtils.updateVisibility(player);
         
-        // Always reset player state (health, gamemode, etc) to ensure they 'respawn' properly
-        PatchedPlayerUtils.resetInventory(player, GameMode.CREATIVE, true);
+        // Keep spectators in survival. The client prints "gameMode.changed" for
+        // every game-mode packet, including the creative/survival round trip.
+        PatchedPlayerUtils.resetInventory(player, GameMode.SURVIVAL, true);
         
         // Only skip the delayed inventory reset (which clears inventory) if ending
         // This preserves the rematch/requeue items given in endMatch

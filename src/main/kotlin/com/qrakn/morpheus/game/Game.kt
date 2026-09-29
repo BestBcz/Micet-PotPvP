@@ -70,7 +70,9 @@ class Game(val event: GameEvent, val host: Player, val parameters: List<GamePara
         player.inventory.clear()
         player.inventory.heldItemSlot = 0
         player.inventory.armorContents = null
-        player.gameMode = GameMode.CREATIVE
+        player.gameMode = GameMode.SURVIVAL
+        player.allowFlight = true
+        player.isFlying = true
         player.inventory.addItem(*event.getLobbyItems().toTypedArray())
         player.inventory.setItem(8, GameEvent.leaveItem)
         player.health = player.maxHealth
@@ -110,6 +112,8 @@ class Game(val event: GameEvent, val host: Player, val parameters: List<GamePara
         player.inventory.heldItemSlot = 0
         player.inventory.armorContents = null
         player.gameMode = GameMode.SURVIVAL
+        player.isFlying = false
+        player.allowFlight = false
         player.inventory.addItem(*event.getLobbyItems().toTypedArray())
         player.inventory.setItem(8, GameEvent.leaveItem)
         player.health = player.maxHealth
