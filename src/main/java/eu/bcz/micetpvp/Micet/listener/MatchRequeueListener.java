@@ -78,7 +78,11 @@ public class MatchRequeueListener extends ItemListener {
     }
     public static void pushData(UUID uuid, KitType kitType, boolean ranked,
             eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
-        requeueDataMap.put(uuid, new RequeueData(kitType, ranked, REQUEUE_TIMEOUT_SECONDS, kbSelection));
+        pushData(uuid, kitType, ranked, kbSelection, eu.bcz.micetpvp.builduhc.BuildUhcMode.NORMAL);
+    }
+    public static void pushData(UUID uuid, KitType kitType, boolean ranked,
+            eu.bcz.micetpvp.nomisplace.KbSelection kbSelection, eu.bcz.micetpvp.builduhc.BuildUhcMode mode) {
+        requeueDataMap.put(uuid, new RequeueData(kitType, ranked, REQUEUE_TIMEOUT_SECONDS, kbSelection, mode));
     }
 
     public static void pushBotDuelData(UUID uuid, KitType kitType, BotDifficulty difficulty, int botLatencyMillis) {
@@ -89,8 +93,14 @@ public class MatchRequeueListener extends ItemListener {
     }
     public static void pushBotDuelData(UUID uuid, KitType kitType, BotDifficulty difficulty, int botLatencyMillis,
             java.util.Set<String> range, eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
+        pushBotDuelData(uuid, kitType, difficulty, botLatencyMillis, range, kbSelection,
+                eu.bcz.micetpvp.builduhc.BuildUhcMode.NORMAL);
+    }
+    public static void pushBotDuelData(UUID uuid, KitType kitType, BotDifficulty difficulty, int botLatencyMillis,
+            java.util.Set<String> range, eu.bcz.micetpvp.nomisplace.KbSelection kbSelection,
+            eu.bcz.micetpvp.builduhc.BuildUhcMode mode) {
         RequeueData data = new RequeueData(kitType, false, difficulty, botLatencyMillis,
-                REQUEUE_TIMEOUT_SECONDS, kbSelection);
+                REQUEUE_TIMEOUT_SECONDS, kbSelection, mode);
         data.mapRange = eu.bcz.micetpvp.preference.PlayerPreferences.snapshot(range);
         requeueDataMap.put(uuid, data);
     }
@@ -108,6 +118,7 @@ public class MatchRequeueListener extends ItemListener {
         private final int botLatencyMillis;
         private final Instant expiresAt;
         private final eu.bcz.micetpvp.nomisplace.KbSelection kbSelection;
+        private final eu.bcz.micetpvp.builduhc.BuildUhcMode buildUhcMode;
         
         public RequeueData(KitType kitType, boolean ranked, int durationSeconds) {
             this(kitType, ranked, durationSeconds, null);
@@ -117,18 +128,30 @@ public class MatchRequeueListener extends ItemListener {
             this(kitType, ranked, null, 0, durationSeconds, kbSelection);
         }
 
+        public RequeueData(KitType kitType, boolean ranked, int durationSeconds,
+                eu.bcz.micetpvp.nomisplace.KbSelection kbSelection, eu.bcz.micetpvp.builduhc.BuildUhcMode mode) {
+            this(kitType, ranked, null, 0, durationSeconds, kbSelection, mode);
+        }
+
         public RequeueData(KitType kitType, BotDifficulty botDifficulty, int botLatencyMillis, int durationSeconds) {
             this(kitType, false, botDifficulty, botLatencyMillis, durationSeconds, null);
         }
 
         private RequeueData(KitType kitType, boolean ranked, BotDifficulty botDifficulty, int botLatencyMillis,
                 int durationSeconds, eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
+            this(kitType, ranked, botDifficulty, botLatencyMillis, durationSeconds, kbSelection,
+                    eu.bcz.micetpvp.builduhc.BuildUhcMode.NORMAL);
+        }
+        private RequeueData(KitType kitType, boolean ranked, BotDifficulty botDifficulty, int botLatencyMillis,
+                int durationSeconds, eu.bcz.micetpvp.nomisplace.KbSelection kbSelection,
+                eu.bcz.micetpvp.builduhc.BuildUhcMode mode) {
             this.kitType = kitType;
             this.ranked = ranked;
             this.botDifficulty = botDifficulty;
             this.botLatencyMillis = botLatencyMillis;
             this.expiresAt = Instant.now().plusSeconds(durationSeconds);
             this.kbSelection = kbSelection;
+            this.buildUhcMode = java.util.Objects.requireNonNull(mode, "buildUhcMode");
         }
 
         public boolean isBotDuel() {
@@ -192,7 +215,7 @@ public class MatchRequeueListener extends ItemListener {
         }
 
         joinPublicQueue(player, match.getKitType(), ranked,
-                requeueSlot, match.getContext().getKbSelection());
+                requeueSlot, match.getContext().getKbSelection(), match.getContext().getBuildUhcMode());
     }
 
     private boolean attemptRequeueFromStoredData(Player player, Integer postMatchRequeueSlot) {
@@ -211,23 +234,23 @@ public class MatchRequeueListener extends ItemListener {
             }
 
             return joinPublicQueue(player, data.getKitType(), data.isRanked(),
-                    postMatchRequeueSlot, data.getKbSelection());
+                    postMatchRequeueSlot, data.getKbSelection(), data.getBuildUhcMode());
         }
         return false;
     }
 
     private boolean joinPublicQueue(Player player, KitType kit, boolean ranked, Integer requeueSlot,
-            KbSelection selection) {
+            KbSelection selection, eu.bcz.micetpvp.builduhc.BuildUhcMode mode) {
         if (!player.isOnline()) return false;
         if (NoMisplaceKb.isKit(kit) && (selection == null || selection.isCustom())) {
             NoMisplaceKb.chooseQueue(player, kit, ranked, false,
-                    preset -> joinPublicQueue(player, kit, ranked, requeueSlot, preset));
+                    preset -> joinPublicQueue(player, kit, ranked, requeueSlot, preset, mode));
             return true; // Handled by the menu; closing it does not join a queue.
         }
         QueueHandler queues = MicetPvP.getInstance().getQueueHandler();
         boolean joined = requeueSlot == null
-                ? queues.joinQueue(player, kit, ranked, selection)
-                : queues.joinQueueFromPostMatchRequeueItem(player, kit, ranked, requeueSlot, selection);
+                ? queues.joinQueue(player, kit, ranked, selection, mode)
+                : queues.joinQueueFromPostMatchRequeueItem(player, kit, ranked, requeueSlot, selection, mode);
         if (joined) player.updateInventory();
         return joined;
     }
@@ -255,7 +278,7 @@ public class MatchRequeueListener extends ItemListener {
                 player,
                 data.getKitType(),
                 data.getBotDifficulty(),
-                data.getBotLatencyMillis(), data.getMapRange(), data.getKbSelection()
+                data.getBotLatencyMillis(), data.getMapRange(), data.getKbSelection(), data.getBuildUhcMode()
         );
     }
 }

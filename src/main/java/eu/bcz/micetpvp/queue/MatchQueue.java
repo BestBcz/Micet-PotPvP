@@ -61,24 +61,29 @@ public final class MatchQueue {
 
         while (entriesCopy.size() >= 2) {
             MatchQueueEntry a = entriesCopy.remove(0);
-            int partner = -1;
-            int limit = eu.bcz.micetpvp.nomisplace.NoMisplaceKb.isKit(kitType) ? entriesCopy.size() : 1;
-            for (int i = 0; i < limit; i++) {
-                MatchQueueEntry candidate = entriesCopy.get(i);
-                if (eu.bcz.micetpvp.nomisplace.NoMisplaceKb.isKit(kitType)
-                        && !java.util.Objects.equals(a.getKbSelection(), candidate.getKbSelection())) continue;
-                if (ranked) {
-                    int aElo = eloHandler.getElo(a.getMembers(), kitType);
-                    int bElo = eloHandler.getElo(candidate.getMembers(), kitType);
-                    int window = Math.max(a.getWaitSeconds(), candidate.getWaitSeconds())
-                            * QueueHandler.RANKED_WINDOW_GROWTH_PER_SECOND;
-                    if (Math.abs(aElo - bElo) > window) continue;
-                }
-                partner = i;
-                break;
-            }
+            int partner = findPartner(a, entriesCopy, eloHandler);
             if (partner >= 0) createMatchAndRemoveEntries(a, entriesCopy.remove(partner));
         }
+    }
+
+    int findPartner(MatchQueueEntry entry, List<MatchQueueEntry> candidates, EloHandler eloHandler) {
+        boolean kbQueue = eu.bcz.micetpvp.nomisplace.NoMisplaceKb.isKit(kitType);
+        boolean buildUhcQueue = eu.bcz.micetpvp.builduhc.BuildUhcRules.isKit(kitType);
+        int limit = kbQueue || buildUhcQueue ? candidates.size() : Math.min(1, candidates.size());
+        for (int i = 0; i < limit; i++) {
+            MatchQueueEntry candidate = candidates.get(i);
+            if (kbQueue && !java.util.Objects.equals(entry.getKbSelection(), candidate.getKbSelection())) continue;
+            if (buildUhcQueue && entry.getBuildUhcMode() != candidate.getBuildUhcMode()) continue;
+            if (ranked) {
+                int entryElo = eloHandler.getElo(entry.getMembers(), kitType);
+                int candidateElo = eloHandler.getElo(candidate.getMembers(), kitType);
+                int window = Math.max(entry.getWaitSeconds(), candidate.getWaitSeconds())
+                        * QueueHandler.RANKED_WINDOW_GROWTH_PER_SECOND;
+                if (Math.abs(entryElo - candidateElo) > window) continue;
+            }
+            return i;
+        }
+        return -1;
     }
 
     public int countPlayersQueued() {
@@ -107,6 +112,14 @@ public final class MatchQueue {
         entries.remove(entry);
     }
 
+    public int countPlayersQueued(eu.bcz.micetpvp.builduhc.BuildUhcMode mode) {
+        int count = 0;
+        for (MatchQueueEntry entry : entries) {
+            if (entry.getBuildUhcMode() == mode) count += entry.getMembers().size();
+        }
+        return count;
+    }
+
     private void createMatchAndRemoveEntries(MatchQueueEntry entryA, MatchQueueEntry entryB) {
         MatchHandler matchHandler = MicetPvP.getInstance().getMatchHandler();
         QueueHandler queueHandler = MicetPvP.getInstance().getQueueHandler();
@@ -122,6 +135,7 @@ public final class MatchQueue {
             new eu.bcz.micetpvp.match.MatchContext(entryA instanceof PartyMatchQueueEntry
                     ? eu.bcz.micetpvp.match.MatchKind.PARTY_QUEUE
                     : eu.bcz.micetpvp.match.MatchKind.SOLO_QUEUE).withKbSelection(entryA.getKbSelection())
+                    .withBuildUhcMode(entryA.getBuildUhcMode())
         );
 
         // only remove entries if match creation was successfull

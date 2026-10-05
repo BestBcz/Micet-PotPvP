@@ -93,7 +93,7 @@ public final class AcceptCommand {
                 ImmutableList.of(new MatchTeam(senderParty.getMembers()), new MatchTeam(targetParty.getMembers())),
                 invite.getKitType(),
                 false,
-                false, new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_VS_PARTY, senderParty, targetParty).withKbSelection(invite.getKbSelection()), invite.getMapRange()
+                false, new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_VS_PARTY, senderParty, targetParty).withKbSelection(invite.getKbSelection()).withBuildUhcMode(invite.getBuildUhcMode()), invite.getMapRange()
         );
 
         if (match != null) {
@@ -121,7 +121,7 @@ public final class AcceptCommand {
                 ImmutableList.of(new MatchTeam(sender.getUniqueId()), new MatchTeam(target.getUniqueId())),
                 invite.getKitType(),
                 false,
-                true, eu.bcz.micetpvp.match.MatchContext.GENERIC.withKbSelection(invite.getKbSelection()), invite.getMapRange() // fixed invitation snapshot
+                true, eu.bcz.micetpvp.match.MatchContext.GENERIC.withKbSelection(invite.getKbSelection()).withBuildUhcMode(invite.getBuildUhcMode()), invite.getMapRange() // fixed invitation snapshot
         );
 
         if (match != null) {

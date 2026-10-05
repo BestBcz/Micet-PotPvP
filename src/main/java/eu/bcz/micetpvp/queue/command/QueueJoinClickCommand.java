@@ -15,7 +15,7 @@ public final class QueueJoinClickCommand {
     @Command(names = { "_queuejoin" }, permission = "")
     public static void execute(Player player, @Param(name = "kitTypeId") String kitTypeId,
                                @Param(name = "queueType") String queueType,
-                               @Param(name = "kbPreset", defaultValue = "none") String kbPreset) {
+                               @Param(name = "selection", defaultValue = "none") String selection) {
         KitType kitType = KitType.byId(kitTypeId);
 
         if (kitType == null) {
@@ -49,10 +49,10 @@ public final class QueueJoinClickCommand {
             }
         }
 
-        if (NoMisplaceKb.isKit(kitType) && !"none".equalsIgnoreCase(kbPreset)) {
+        if (NoMisplaceKb.isKit(kitType) && !"none".equalsIgnoreCase(selection)) {
             KbSelection kbSelection;
             try {
-                kbSelection = KbSelection.preset(kbPreset);
+                kbSelection = KbSelection.preset(selection);
             } catch (IllegalArgumentException exception) {
                 player.sendMessage(ChatColor.RED + "That queue's KB profile is no longer available.");
                 return;
@@ -61,7 +61,19 @@ public final class QueueJoinClickCommand {
             return;
         }
 
-        NoMisplaceKb.chooseQueue(player, kitType, ranked, false,
-                kb -> MicetPvP.getInstance().getQueueHandler().joinQueue(player, kitType, ranked, kb));
+        if (eu.bcz.micetpvp.builduhc.BuildUhcRules.isKit(kitType) && !"none".equalsIgnoreCase(selection)) {
+            eu.bcz.micetpvp.builduhc.BuildUhcMode mode;
+            try {
+                mode = eu.bcz.micetpvp.builduhc.BuildUhcMode.parse(selection);
+            } catch (IllegalArgumentException exception) {
+                player.sendMessage(ChatColor.RED + exception.getMessage());
+                return;
+            }
+            MicetPvP.getInstance().getQueueHandler().joinQueue(player, kitType, ranked, null, mode);
+            return;
+        }
+
+        eu.bcz.micetpvp.match.MatchOptionFlow.chooseQueue(player, kitType, ranked, false,
+                (kb, mode) -> MicetPvP.getInstance().getQueueHandler().joinQueue(player, kitType, ranked, kb, mode));
     }
 }

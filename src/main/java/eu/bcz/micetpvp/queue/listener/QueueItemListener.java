@@ -71,8 +71,8 @@ public final class QueueItemListener extends ItemListener {
             if (MicetPvPValidation.canJoinQueue(player)) {
                 new CustomSelectKitTypeMenu(kitType -> {
                     player.closeInventory();
-                    eu.bcz.micetpvp.nomisplace.NoMisplaceKb.chooseQueue(player, kitType, ranked, false,
-                            kb -> queueHandler.joinQueue(player, kitType, ranked, kb));
+                    eu.bcz.micetpvp.match.MatchOptionFlow.chooseQueue(player, kitType, ranked, false,
+                            (kb, mode) -> queueHandler.joinQueue(player, kitType, ranked, kb, mode));
                 }, ranked ? selectionAdditionRanked : selectionAdditionUnranked, ChatColor.DARK_GRAY + "Join " + (ranked ? "Ranked" : "Unranked") + " Queue...", ranked).openMenu(player);
             }
         };
@@ -103,13 +103,14 @@ public final class QueueItemListener extends ItemListener {
             if (MicetPvPValidation.canJoinQueue(party)) {
                 new CustomSelectKitTypeMenu(kitType -> {
                     player.closeInventory();
-                    eu.bcz.micetpvp.nomisplace.NoMisplaceKb.chooseQueue(player, kitType, ranked, true, kb -> {
+                    eu.bcz.micetpvp.match.MatchOptionFlow.chooseQueue(player, kitType, ranked, true, (kb, mode) -> {
                         if (!player.isOnline()
                                 || MicetPvP.getInstance().getPartyHandler().getParty(player) != party
                                 || !party.isLeader(player.getUniqueId())) return;
-                        if (eu.bcz.micetpvp.nomisplace.NoMisplaceKb.isKit(kitType)
+                        if ((eu.bcz.micetpvp.nomisplace.NoMisplaceKb.isKit(kitType)
+                                || eu.bcz.micetpvp.builduhc.BuildUhcRules.isKit(kitType))
                                 && !eu.bcz.micetpvp.preference.PreferenceFlow.duelPlayersReady(player, party.getMembers())) return;
-                        queueHandler.joinQueue(party, kitType, ranked, kb);
+                        queueHandler.joinQueue(party, kitType, ranked, kb, mode);
                     });
                 }, ranked ? selectionAdditionRanked : selectionAdditionUnranked, "Play " + (ranked ? "Ranked" : "Unranked"), ranked).openMenu(player);
             }

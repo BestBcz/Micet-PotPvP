@@ -40,7 +40,7 @@ public final class PartyFfaCommand {
 
             new SelectKitTypeMenu(kitType -> {
                 sender.closeInventory();
-                eu.bcz.micetpvp.nomisplace.NoMisplaceKb.choose(sender, kitType, kb -> {
+                eu.bcz.micetpvp.match.MatchOptionFlow.choose(sender, kitType, (kb, mode) -> {
                 if (!MicetPvPValidation.canStartFfa(party, sender)) {
                     return;
                 }
@@ -52,7 +52,7 @@ public final class PartyFfaCommand {
                     teams.add(new MatchTeam(member));
                 }
 
-                if (matchHandler.startMatch(teams, kitType, false, false, new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_FFA, party).withKbSelection(kb)) == null)
+                if (matchHandler.startMatch(teams, kitType, false, false, new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_FFA, party).withKbSelection(kb).withBuildUhcMode(mode)) == null)
                     sender.sendMessage(org.bukkit.ChatColor.RED + "Party FFA could not start. Check arena availability and safe center spawns.");
                 });
             }, "Start a Party FFA...", kit -> !kit.isBedFight()).openMenu(sender);
@@ -81,7 +81,7 @@ public final class PartyFfaCommand {
 
             new SelectKitTypeMenu(kitType -> {
                 sender.closeInventory();
-                eu.bcz.micetpvp.nomisplace.NoMisplaceKb.choose(sender, kitType, kb -> {
+                eu.bcz.micetpvp.match.MatchOptionFlow.choose(sender, kitType, (kb, mode) -> {
                 if (!MicetPvPValidation.canStartFfa(party, sender)) {
                     return;
                 }
@@ -102,7 +102,7 @@ public final class PartyFfaCommand {
                     teams.add(new MatchTeam(teamMembers));
                 }
 
-                Match match = matchHandler.startMatch(teams, kitType, false, false, new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_FFA, party).withKbSelection(kb));
+                Match match = matchHandler.startMatch(teams, kitType, false, false, new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_FFA, party).withKbSelection(kb).withBuildUhcMode(mode));
 
                 if (match != null) {
                     for (UUID leftOut : availableMembers) {

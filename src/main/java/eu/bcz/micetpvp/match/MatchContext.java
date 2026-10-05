@@ -17,6 +17,7 @@ public final class MatchContext {
     private final BotDifficulty difficulty;
     private final int latencyMillis, botCount, botTeamIndex;
     private final eu.bcz.micetpvp.nomisplace.KbSelection kbSelection;
+    private final eu.bcz.micetpvp.builduhc.BuildUhcMode buildUhcMode;
 
     public MatchContext(MatchKind kind, Party... parties) {
         this(kind, Collections.emptyList(), null, 0, 0, -1, parties);
@@ -42,6 +43,7 @@ public final class MatchContext {
         this.botCount = botCount;
         this.botTeamIndex = botTeamIndex;
         this.kbSelection = null;
+        this.buildUhcMode = eu.bcz.micetpvp.builduhc.BuildUhcMode.NORMAL;
     }
 
     private MatchContext(MatchContext source, Set<String> range) {
@@ -50,6 +52,7 @@ public final class MatchContext {
         botCount = source.botCount; botTeamIndex = source.botTeamIndex;
         mapRange = eu.bcz.micetpvp.preference.PlayerPreferences.snapshot(range);
         kbSelection = source.kbSelection;
+        buildUhcMode = source.buildUhcMode;
     }
     public MatchContext withMapRange(Set<String> range) { return new MatchContext(this, range); }
 
@@ -58,9 +61,22 @@ public final class MatchContext {
         humanTeams = source.humanTeams; difficulty = source.difficulty; latencyMillis = source.latencyMillis;
         botCount = source.botCount; botTeamIndex = source.botTeamIndex; mapRange = source.mapRange;
         kbSelection = selection;
+        buildUhcMode = source.buildUhcMode;
     }
     public MatchContext withKbSelection(eu.bcz.micetpvp.nomisplace.KbSelection selection) {
         return new MatchContext(this, selection);
+    }
+
+    private MatchContext(MatchContext source, eu.bcz.micetpvp.builduhc.BuildUhcMode mode) {
+        kind = source.kind; rosters = source.rosters; rosterVersions = source.rosterVersions;
+        humanTeams = source.humanTeams; difficulty = source.difficulty; latencyMillis = source.latencyMillis;
+        botCount = source.botCount; botTeamIndex = source.botTeamIndex; mapRange = source.mapRange;
+        kbSelection = source.kbSelection;
+        buildUhcMode = java.util.Objects.requireNonNull(mode, "buildUhcMode");
+    }
+
+    public MatchContext withBuildUhcMode(eu.bcz.micetpvp.builduhc.BuildUhcMode mode) {
+        return new MatchContext(this, mode);
     }
 
     public boolean matchesParty(Party party) {

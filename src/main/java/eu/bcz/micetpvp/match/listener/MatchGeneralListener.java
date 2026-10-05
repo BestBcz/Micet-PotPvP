@@ -404,6 +404,12 @@ public final class MatchGeneralListener implements Listener {
             MatchTeam victimTeam = match.getTeam(victim.getUniqueId());
             MatchTeam damagerTeam = match.getTeam(damager.getUniqueId());
 
+            if (event.getDamager() instanceof org.bukkit.entity.Arrow
+                    && eu.bcz.micetpvp.builduhc.BuildUhcRules.allowsSelfArrow(
+                            match, damager.getUniqueId(), victim.getUniqueId())) {
+                return;
+            }
+
             if (match.getState() == MatchState.IN_PROGRESS
                     && victimTeam != null && damagerTeam != null && victimTeam != damagerTeam) {
                 match.getLastDamagers().put(victim.getUniqueId(), damager.getUniqueId());

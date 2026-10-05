@@ -74,6 +74,11 @@ public final class QueueInviteListener implements Listener {
             joinCommand += " " + kbSelection.getDisplayName();
         }
 
+        if (eu.bcz.micetpvp.builduhc.BuildUhcRules.isKit(kitType)) {
+            kitDisplayName += "(" + entry.getBuildUhcMode().getDisplayName() + ")";
+            joinCommand += " " + entry.getBuildUhcMode().getCommandName();
+        }
+
         inviteCooldowns.put(player.getUniqueId(), System.currentTimeMillis() + INVITE_COOLDOWN_MILLIS);
 
         TextComponent inviteMessage = new TextComponent("");

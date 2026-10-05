@@ -14,7 +14,12 @@ public final class PartyDuelInvite extends DuelInvite<Party> {
     }
     public PartyDuelInvite(Party sender, Party target, KitType kit, java.util.Set<String> range,
             eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
-        super(sender, target, kit, range, kbSelection);
+        this(sender, target, kit, range, kbSelection, eu.bcz.micetpvp.builduhc.BuildUhcMode.NORMAL);
+    }
+
+    public PartyDuelInvite(Party sender, Party target, KitType kit, java.util.Set<String> range,
+            eu.bcz.micetpvp.nomisplace.KbSelection kbSelection, eu.bcz.micetpvp.builduhc.BuildUhcMode mode) {
+        super(sender, target, kit, range, kbSelection, mode);
         senderLeader = sender.getLeader();
     }
 

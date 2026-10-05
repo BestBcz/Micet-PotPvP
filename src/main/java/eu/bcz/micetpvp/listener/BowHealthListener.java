@@ -26,7 +26,7 @@ public final class BowHealthListener implements Listener {
         Player hit = (Player) event.getEntity();
         Player damager = PlayerUtils.getDamageSource(event.getDamager());
 
-        if (damager != null) {
+        if (damager != null && !damager.getUniqueId().equals(hit.getUniqueId())) {
             Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> {
                 // in case the player died because of this hit
                 if (!matchHandler.isPlayingMatch(hit)) {

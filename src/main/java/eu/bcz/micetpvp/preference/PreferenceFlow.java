@@ -14,10 +14,16 @@ public final class PreferenceFlow {
     public interface BotStart { void start(Set<String> range, BotDifficulty difficulty, int latency,
             eu.bcz.micetpvp.nomisplace.KbSelection kbSelection); }
     public static void bot(Player player, KitType kit, IntSupplier size, BooleanSupplier valid, BotStart start, Runnable back) {
+        bot(player, kit, size, valid, (range, difficulty, latency, kb, mode) ->
+                start.start(range, difficulty, latency, kb), back);
+    }
+    public interface BotModeStart { void start(Set<String> range, BotDifficulty difficulty, int latency,
+            eu.bcz.micetpvp.nomisplace.KbSelection kbSelection, eu.bcz.micetpvp.builduhc.BuildUhcMode mode); }
+    public static void bot(Player player, KitType kit, IntSupplier size, BooleanSupplier valid, BotModeStart start, Runnable back) {
         maps(player, kit, size, valid, range -> botWithRange(player, kit, size, valid, start, back, range), back);
     }
     private static void botWithRange(Player player, KitType kit, IntSupplier size, BooleanSupplier valid,
-            BotStart start, Runnable back, Set<String> range) {
+            BotModeStart start, Runnable back, Set<String> range) {
         new SelectBotDifficultyMenu(kit, difficulty -> {
             if (!valid.getAsBoolean()) return;
             latency(player, kit, difficulty, latency -> {
@@ -28,9 +34,9 @@ public final class PreferenceFlow {
                             updated -> botWithRange(player, kit, size, valid, start, back, updated), back, "地图选择").openMenu(player);
                     return;
                 }
-                eu.bcz.micetpvp.nomisplace.NoMisplaceKb.choose(player, kit, selection -> {
+                eu.bcz.micetpvp.match.MatchOptionFlow.choose(player, kit, (selection, mode) -> {
                     if (!valid.getAsBoolean() || !eu.bcz.micetpvp.nomisplace.NoMisplaceKb.validate(kit, selection, player)) return;
-                    player.closeInventory(); start.start(range, difficulty, latency, selection);
+                    player.closeInventory(); start.start(range, difficulty, latency, selection, mode);
                 });
             }, () -> botWithRange(player, kit, size, valid, start, back, range));
         }, true, () -> new SelectArenaMenu(kit, size, valid,

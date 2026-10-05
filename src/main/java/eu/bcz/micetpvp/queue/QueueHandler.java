@@ -97,7 +97,7 @@ public final class QueueHandler {
     }
 
     public boolean joinQueue(Player player, KitType kitType, boolean ranked) {
-        return joinQueue(player, kitType, ranked, null, null);
+        return joinQueue(player, kitType, ranked, null);
     }
 
     public eu.bcz.micetpvp.nomisplace.KbQueuePopulation getKbPopulation(KitType kitType, boolean ranked,
@@ -109,22 +109,42 @@ public final class QueueHandler {
         return new eu.bcz.micetpvp.nomisplace.KbQueuePopulation(queued, fighting);
     }
 
+    public eu.bcz.micetpvp.builduhc.BuildUhcQueuePopulation getBuildUhcPopulation(KitType kitType,
+            boolean ranked, boolean party, eu.bcz.micetpvp.builduhc.BuildUhcMode mode) {
+        MatchQueue queue = (party ? partyQueues : soloQueues).get(kitType, ranked);
+        int queued = queue == null ? 0 : queue.countPlayersQueued(mode);
+        int fighting = MicetPvP.getInstance().getMatchHandler()
+                .countPlayersPlayingBuildUhcQueueMatches(kitType, ranked, party, mode);
+        return new eu.bcz.micetpvp.builduhc.BuildUhcQueuePopulation(queued, fighting);
+    }
+
     public boolean joinQueue(Player player, KitType kitType, boolean ranked,
             eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
-        return joinQueue(player, kitType, ranked, null, kbSelection);
+        return joinQueue(player, kitType, ranked, kbSelection, eu.bcz.micetpvp.builduhc.BuildUhcMode.NORMAL);
+    }
+
+    public boolean joinQueue(Player player, KitType kitType, boolean ranked,
+            eu.bcz.micetpvp.nomisplace.KbSelection kbSelection, eu.bcz.micetpvp.builduhc.BuildUhcMode mode) {
+        return joinQueue(player, kitType, ranked, null, kbSelection, mode);
     }
 
     public boolean joinQueueFromPostMatchRequeueItem(Player player, KitType kitType, boolean ranked, int requeueSlot) {
-        return joinQueue(player, kitType, ranked, QueueItems.normalizeHotbarSlot(requeueSlot), null);
+        return joinQueueFromPostMatchRequeueItem(player, kitType, ranked, requeueSlot, null);
     }
 
     public boolean joinQueueFromPostMatchRequeueItem(Player player, KitType kitType, boolean ranked, int requeueSlot,
             eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
-        return joinQueue(player, kitType, ranked, QueueItems.normalizeHotbarSlot(requeueSlot), kbSelection);
+        return joinQueueFromPostMatchRequeueItem(player, kitType, ranked, requeueSlot, kbSelection,
+                eu.bcz.micetpvp.builduhc.BuildUhcMode.NORMAL);
+    }
+
+    public boolean joinQueueFromPostMatchRequeueItem(Player player, KitType kitType, boolean ranked, int requeueSlot,
+            eu.bcz.micetpvp.nomisplace.KbSelection kbSelection, eu.bcz.micetpvp.builduhc.BuildUhcMode mode) {
+        return joinQueue(player, kitType, ranked, QueueItems.normalizeHotbarSlot(requeueSlot), kbSelection, mode);
     }
 
     private boolean joinQueue(Player player, KitType kitType, boolean ranked, Integer requeueSlot,
-            eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
+            eu.bcz.micetpvp.nomisplace.KbSelection kbSelection, eu.bcz.micetpvp.builduhc.BuildUhcMode mode) {
         if (!player.isOnline()) return false;
         if (!eu.bcz.micetpvp.nomisplace.NoMisplaceKb.validateQueue(kitType, kbSelection, player)) return false;
         if (!MicetPvPValidation.canJoinQueue(player)) {
@@ -132,7 +152,7 @@ public final class QueueHandler {
         }
 
         MatchQueue queue = soloQueues.get(kitType, ranked);
-        SoloMatchQueueEntry entry = new SoloMatchQueueEntry(queue, player.getUniqueId(), kbSelection);
+        SoloMatchQueueEntry entry = new SoloMatchQueueEntry(queue, player.getUniqueId(), kbSelection, mode);
 
         queue.addToQueue(entry);
         soloQueueCache.put(player.getUniqueId(), entry);
@@ -141,6 +161,8 @@ public final class QueueHandler {
 
         player.sendMessage(String.format(JOIN_SOLO_MESSAGE, ranked ? "Ranked" : "Unranked", ChatColor.AQUA + kitType.getDisplayName()));
         if (kbSelection != null) player.sendMessage(ChatColor.GRAY + "KB: " + kbSelection.getDisplayName());
+        if (eu.bcz.micetpvp.builduhc.BuildUhcRules.isKit(kitType))
+            player.sendMessage(ChatColor.GRAY + "玩法: " + mode.getDisplayName());
 
         if (requeueSlot != null) {
             applyPostMatchRequeueQueueItems(player, ranked, requeueSlot);
@@ -184,6 +206,11 @@ public final class QueueHandler {
 
     public boolean joinQueue(Party party, KitType kitType, boolean ranked,
             eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
+        return joinQueue(party, kitType, ranked, kbSelection, eu.bcz.micetpvp.builduhc.BuildUhcMode.NORMAL);
+    }
+
+    public boolean joinQueue(Party party, KitType kitType, boolean ranked,
+            eu.bcz.micetpvp.nomisplace.KbSelection kbSelection, eu.bcz.micetpvp.builduhc.BuildUhcMode mode) {
         Player leader = Bukkit.getPlayer(party.getLeader());
         if (leader == null || !leader.isOnline()) return false;
         if (!eu.bcz.micetpvp.nomisplace.NoMisplaceKb.validateQueue(kitType, kbSelection, leader)) return false;
@@ -192,7 +219,7 @@ public final class QueueHandler {
         }
 
         MatchQueue queue = partyQueues.get(kitType, ranked);
-        PartyMatchQueueEntry entry = new PartyMatchQueueEntry(queue, party, kbSelection);
+        PartyMatchQueueEntry entry = new PartyMatchQueueEntry(queue, party, kbSelection, mode);
 
         queue.addToQueue(entry);
         partyQueueCache.put(party, entry);
@@ -200,6 +227,8 @@ public final class QueueHandler {
 
         party.message(String.format(JOIN_PARTY_MESSAGE, ranked ? "Ranked" : "Unranked", ChatColor.AQUA + kitType.getDisplayName()));
         if (kbSelection != null) party.message(ChatColor.GRAY + "KB: " + kbSelection.getDisplayName());
+        if (eu.bcz.micetpvp.builduhc.BuildUhcRules.isKit(kitType))
+            party.message(ChatColor.GRAY + "玩法: " + mode.getDisplayName());
         party.resetInventoriesDelayed();
         return true;
     }

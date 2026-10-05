@@ -20,7 +20,12 @@ public final class SoloMatchQueueEntry extends MatchQueueEntry {
         this(queue, player, null);
     }
     SoloMatchQueueEntry(MatchQueue queue, UUID player, eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
-        super(queue, kbSelection);
+        this(queue, player, kbSelection, eu.bcz.micetpvp.builduhc.BuildUhcMode.NORMAL);
+    }
+
+    SoloMatchQueueEntry(MatchQueue queue, UUID player, eu.bcz.micetpvp.nomisplace.KbSelection kbSelection,
+            eu.bcz.micetpvp.builduhc.BuildUhcMode mode) {
+        super(queue, kbSelection, mode);
 
         this.player = Preconditions.checkNotNull(player, "player");
     }

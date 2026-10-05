@@ -37,13 +37,13 @@ public final class PartyUtils {
             initiator.closeInventory();
 
             if (party.getMembers().size() % 2 == 0) {
-                eu.bcz.micetpvp.nomisplace.NoMisplaceKb.choose(initiator, kitType,
-                        kb -> startTeamSplit(party, initiator, kitType, false, kb));
+                eu.bcz.micetpvp.match.MatchOptionFlow.choose(initiator, kitType,
+                        (kb, mode) -> startTeamSplit(party, initiator, kitType, false, kb, mode));
             } else {
                 new OddManOutMenu(addBot -> {
                     initiator.closeInventory();
-                    eu.bcz.micetpvp.nomisplace.NoMisplaceKb.choose(initiator, kitType,
-                            kb -> startTeamSplit(party, initiator, kitType, addBot, kb));
+                    eu.bcz.micetpvp.match.MatchOptionFlow.choose(initiator, kitType,
+                            (kb, mode) -> startTeamSplit(party, initiator, kitType, addBot, kb, mode));
                 }).openMenu(initiator);
             }
         }, "Start a Team Split...").openMenu(initiator);
@@ -55,6 +55,11 @@ public final class PartyUtils {
 
     public static void startTeamSplit(Party party, Player initiator, KitType kitType, boolean addBot,
             eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
+        startTeamSplit(party, initiator, kitType, addBot, kbSelection, eu.bcz.micetpvp.builduhc.BuildUhcMode.NORMAL);
+    }
+
+    public static void startTeamSplit(Party party, Player initiator, KitType kitType, boolean addBot,
+            eu.bcz.micetpvp.nomisplace.KbSelection kbSelection, eu.bcz.micetpvp.builduhc.BuildUhcMode mode) {
         if (!eu.bcz.micetpvp.nomisplace.NoMisplaceKb.validate(kitType, kbSelection, initiator)) return;
         if (!MicetPvPValidation.canStartTeamSplit(party, initiator)) {
             return;
@@ -81,7 +86,7 @@ public final class PartyUtils {
                     team1,
                     team2,
                     botTeamIndex,
-                    kitType, kbSelection
+                    kitType, kbSelection, mode
             );
             return;
         }
@@ -92,7 +97,7 @@ public final class PartyUtils {
                         new MatchTeam(team2)),
                 kitType,
                 false,
-                false, new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_TEAM_SPLIT, party).withKbSelection(kbSelection));
+                false, new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_TEAM_SPLIT, party).withKbSelection(kbSelection).withBuildUhcMode(mode));
 
         if (match == null) {
             initiator.sendMessage(ChatColor.RED + "Failed to start team split.");

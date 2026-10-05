@@ -49,7 +49,7 @@ public class TournamentHandler {
     @Command(names = { "tournament start" }, permission = "tournament.create")
     public static void tournamentCreate(CommandSender sender, @Param(name = "kit-type") KitType type,
             @Param(name = "teamSize") int teamSize, @Param(name = "requiredTeams") int requiredTeams,
-            @Param(name = "KB", defaultValue = "none", wildcard = true) String kbArgs) {
+            @Param(name = "selection", defaultValue = "none", wildcard = true) String kbArgs) {
         if (instance.getTournament() != null) {
             sender.sendMessage(ChatColor.RED + "There's already an ongoing tournament!");
             return;
@@ -84,23 +84,46 @@ public class TournamentHandler {
             }
             return;
         }
+        if (eu.bcz.micetpvp.builduhc.BuildUhcRules.isKit(type)) {
+            if (sender instanceof Player) {
+                eu.bcz.micetpvp.builduhc.BuildUhcRules.choose((Player) sender, type,
+                        mode -> createTournament(sender, type, teamSize, requiredTeams, null, mode));
+                return;
+            }
+            try {
+                eu.bcz.micetpvp.builduhc.BuildUhcMode mode = "none".equalsIgnoreCase(kbArgs)
+                        ? eu.bcz.micetpvp.builduhc.BuildUhcMode.NORMAL
+                        : eu.bcz.micetpvp.builduhc.BuildUhcMode.parse(kbArgs);
+                createTournament(sender, type, teamSize, requiredTeams, null, mode);
+            } catch (IllegalArgumentException exception) {
+                sender.sendMessage(ChatColor.RED + exception.getMessage());
+            }
+            return;
+        }
         createTournament(sender, type, teamSize, requiredTeams, null);
     }
 
     private static void createTournament(CommandSender sender, KitType type, int teamSize, int requiredTeams,
             eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
+        createTournament(sender, type, teamSize, requiredTeams, kbSelection, eu.bcz.micetpvp.builduhc.BuildUhcMode.NORMAL);
+    }
+
+    private static void createTournament(CommandSender sender, KitType type, int teamSize, int requiredTeams,
+            eu.bcz.micetpvp.nomisplace.KbSelection kbSelection, eu.bcz.micetpvp.builduhc.BuildUhcMode mode) {
         if (instance.getTournament() != null) {
             sender.sendMessage(ChatColor.RED + "There's already an ongoing tournament!");
             return;
         }
         if (!eu.bcz.micetpvp.nomisplace.NoMisplaceKb.validate(type, kbSelection, sender)) return;
 
-        Tournament tournament = new Tournament(type, teamSize, requiredTeams, kbSelection);
+        Tournament tournament = new Tournament(type, teamSize, requiredTeams, kbSelection, mode);
         instance.setTournament(tournament);
 
         tournament.broadcastMessage("");
         if (kbSelection != null)
             tournament.broadcastMessage(ChatColor.GRAY + "Tournament KB: " + kbSelection.getDisplayName());
+        if (eu.bcz.micetpvp.builduhc.BuildUhcRules.isKit(type))
+            tournament.broadcastMessage(ChatColor.GRAY + "Tournament 玩法: " + mode.getDisplayName());
         tournament.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███████"));
         tournament.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7█&b█████&7█"));
         tournament.broadcastMessage(ChatColor.translateAlternateColorCodes('&', " &7███&b█&7███ &eA tournament has"));

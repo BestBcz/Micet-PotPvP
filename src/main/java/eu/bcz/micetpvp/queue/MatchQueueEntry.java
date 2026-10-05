@@ -19,10 +19,17 @@ public abstract class MatchQueueEntry {
      */
     @Getter private final Instant timeJoined;
     @Getter private final eu.bcz.micetpvp.nomisplace.KbSelection kbSelection;
+    @Getter private final eu.bcz.micetpvp.builduhc.BuildUhcMode buildUhcMode;
 
     MatchQueueEntry(MatchQueue queue, eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
+        this(queue, kbSelection, eu.bcz.micetpvp.builduhc.BuildUhcMode.NORMAL);
+    }
+
+    MatchQueueEntry(MatchQueue queue, eu.bcz.micetpvp.nomisplace.KbSelection kbSelection,
+            eu.bcz.micetpvp.builduhc.BuildUhcMode mode) {
         this.queue = queue;
         this.kbSelection = kbSelection;
+        this.buildUhcMode = java.util.Objects.requireNonNull(mode, "buildUhcMode");
         this.timeJoined = Instant.now();
     }
 

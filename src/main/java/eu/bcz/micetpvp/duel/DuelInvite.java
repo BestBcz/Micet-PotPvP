@@ -17,6 +17,7 @@ public abstract class DuelInvite<T> {
     @Getter private final KitType kitType;
     @Getter private final Instant timeSent;
     @Getter private final eu.bcz.micetpvp.nomisplace.KbSelection kbSelection;
+    @Getter private final eu.bcz.micetpvp.builduhc.BuildUhcMode buildUhcMode;
 
     public DuelInvite(T sender, T target, KitType kitType) {
         this(sender, target, kitType, null);
@@ -27,12 +28,18 @@ public abstract class DuelInvite<T> {
     }
     public DuelInvite(T sender, T target, KitType kitType, java.util.Set<String> mapRange,
             eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
+        this(sender, target, kitType, mapRange, kbSelection, eu.bcz.micetpvp.builduhc.BuildUhcMode.NORMAL);
+    }
+
+    public DuelInvite(T sender, T target, KitType kitType, java.util.Set<String> mapRange,
+            eu.bcz.micetpvp.nomisplace.KbSelection kbSelection, eu.bcz.micetpvp.builduhc.BuildUhcMode mode) {
         this.mapRange = eu.bcz.micetpvp.preference.PlayerPreferences.snapshot(mapRange);
         this.sender = Preconditions.checkNotNull(sender, "sender");
         this.target = Preconditions.checkNotNull(target, "target");
         this.kitType = Preconditions.checkNotNull(kitType, "kitType");
         this.timeSent = Instant.now();
         this.kbSelection = kbSelection;
+        this.buildUhcMode = java.util.Objects.requireNonNull(mode, "buildUhcMode");
     }
 
     public boolean isExpired() {

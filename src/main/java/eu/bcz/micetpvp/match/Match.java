@@ -426,7 +426,7 @@ public final class Match {
                     if (!context.isPartyReplayable() && !context.isBotMatch()
                             && !MicetPvP.getInstance().getPartyHandler().hasParty(player))
                         eu.bcz.micetpvp.Micet.listener.MatchRequeueListener.pushData(player.getUniqueId(), kitType,
-                            isRanked(), context.getKbSelection());
+                            isRanked(), context.getKbSelection(), context.getBuildUhcMode());
 
                     try {
                         // Delay giving items by a few ticks to allow for respawn logic / inventory resets to complete

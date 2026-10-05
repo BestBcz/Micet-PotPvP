@@ -39,6 +39,7 @@ public class Tournament {
     @Getter
     private KitType type;
     @Getter private final eu.bcz.micetpvp.nomisplace.KbSelection kbSelection;
+    @Getter private final eu.bcz.micetpvp.builduhc.BuildUhcMode buildUhcMode;
 
     @Getter
     private List<Match> matches = Lists.newArrayList();
@@ -64,8 +65,14 @@ public class Tournament {
 
     public Tournament(KitType type, int partySize, int requiredPartiesToStart,
             eu.bcz.micetpvp.nomisplace.KbSelection kbSelection) {
+        this(type, partySize, requiredPartiesToStart, kbSelection, eu.bcz.micetpvp.builduhc.BuildUhcMode.NORMAL);
+    }
+
+    public Tournament(KitType type, int partySize, int requiredPartiesToStart,
+            eu.bcz.micetpvp.nomisplace.KbSelection kbSelection, eu.bcz.micetpvp.builduhc.BuildUhcMode mode) {
         this.type = type;
         this.kbSelection = kbSelection;
+        this.buildUhcMode = java.util.Objects.requireNonNull(mode, "buildUhcMode");
         this.requiredPartySize = partySize;
         this.requiredPartiesToStart = requiredPartiesToStart;
     }
@@ -269,7 +276,7 @@ public class Tournament {
             matches.add(MicetPvP.getInstance().getMatchHandler().startMatch(
                     ImmutableList.of(new MatchTeam(firstParty.getMembers()), new MatchTeam(secondParty.getMembers())),
                     type, false, false,
-                    eu.bcz.micetpvp.match.MatchContext.GENERIC.withKbSelection(kbSelection)));
+                    eu.bcz.micetpvp.match.MatchContext.GENERIC.withKbSelection(kbSelection).withBuildUhcMode(buildUhcMode)));
         }
 
         if (oldPartyList.size() == 1) {

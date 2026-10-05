@@ -296,6 +296,15 @@ public final class MatchHandler {
                 && (match.getState() == MatchState.COUNTDOWN || match.getState() == MatchState.IN_PROGRESS));
     }
 
+    public int countPlayersPlayingBuildUhcQueueMatches(KitType kit, boolean ranked, boolean party,
+            eu.bcz.micetpvp.builduhc.BuildUhcMode mode) {
+        MatchKind kind = party ? MatchKind.PARTY_QUEUE : MatchKind.SOLO_QUEUE;
+        return countPlayersPlayingMatches(match -> match.getKitType() == kit
+                && match.isRanked() == ranked && match.getContext().getKind() == kind
+                && match.getContext().getBuildUhcMode() == mode
+                && (match.getState() == MatchState.COUNTDOWN || match.getState() == MatchState.IN_PROGRESS));
+    }
+
     /**
      * Gets the match currently being played by the player provided.
      * In this context, played means a player who alive and fighting on a team
