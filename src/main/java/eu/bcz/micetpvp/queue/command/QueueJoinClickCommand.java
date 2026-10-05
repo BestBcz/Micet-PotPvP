@@ -3,6 +3,8 @@ package eu.bcz.micetpvp.queue.command;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.listener.RankedMatchQualificationListener;
+import eu.bcz.micetpvp.nomisplace.KbSelection;
+import eu.bcz.micetpvp.nomisplace.NoMisplaceKb;
 import eu.revils.revilspvp.kt.command.Command;
 import eu.revils.revilspvp.kt.command.data.parameter.Param;
 import org.bukkit.ChatColor;
@@ -12,7 +14,8 @@ public final class QueueJoinClickCommand {
 
     @Command(names = { "_queuejoin" }, permission = "")
     public static void execute(Player player, @Param(name = "kitTypeId") String kitTypeId,
-                               @Param(name = "queueType") String queueType) {
+                               @Param(name = "queueType") String queueType,
+                               @Param(name = "kbPreset", defaultValue = "none") String kbPreset) {
         KitType kitType = KitType.byId(kitTypeId);
 
         if (kitType == null) {
@@ -46,7 +49,19 @@ public final class QueueJoinClickCommand {
             }
         }
 
-        eu.bcz.micetpvp.nomisplace.NoMisplaceKb.chooseQueue(player, kitType, ranked, false,
+        if (NoMisplaceKb.isKit(kitType) && !"none".equalsIgnoreCase(kbPreset)) {
+            KbSelection kbSelection;
+            try {
+                kbSelection = KbSelection.preset(kbPreset);
+            } catch (IllegalArgumentException exception) {
+                player.sendMessage(ChatColor.RED + "That queue's KB profile is no longer available.");
+                return;
+            }
+            MicetPvP.getInstance().getQueueHandler().joinQueue(player, kitType, ranked, kbSelection);
+            return;
+        }
+
+        NoMisplaceKb.chooseQueue(player, kitType, ranked, false,
                 kb -> MicetPvP.getInstance().getQueueHandler().joinQueue(player, kitType, ranked, kb));
     }
 }

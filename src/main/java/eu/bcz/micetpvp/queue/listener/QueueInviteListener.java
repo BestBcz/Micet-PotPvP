@@ -1,5 +1,8 @@
 package eu.bcz.micetpvp.queue.listener;
 
+import eu.bcz.micetpvp.kittype.KitType;
+import eu.bcz.micetpvp.nomisplace.KbSelection;
+import eu.bcz.micetpvp.nomisplace.NoMisplaceKb;
 import eu.bcz.micetpvp.queue.QueueHandler;
 import eu.bcz.micetpvp.queue.QueueItems;
 import eu.bcz.micetpvp.queue.SoloMatchQueueEntry;
@@ -57,17 +60,29 @@ public final class QueueInviteListener implements Listener {
             return;
         }
 
+        KitType kitType = entry.getQueue().getKitType();
+        String kitDisplayName = QueueHandler.getCleanKitDisplayName(kitType);
+        String joinCommand = "/_queuejoin " + kitType.getId() + " "
+                + (entry.getQueue().isRanked() ? "ranked" : "unranked");
+
+        if (NoMisplaceKb.isKit(kitType)) {
+            KbSelection kbSelection = entry.getKbSelection();
+            if (!NoMisplaceKb.validateQueue(kitType, kbSelection, player)) {
+                return;
+            }
+            kitDisplayName += "(" + kbSelection.getDisplayName() + ")";
+            joinCommand += " " + kbSelection.getDisplayName();
+        }
+
         inviteCooldowns.put(player.getUniqueId(), System.currentTimeMillis() + INVITE_COOLDOWN_MILLIS);
 
         TextComponent inviteMessage = new TextComponent("");
         inviteMessage.addExtra(new TextComponent(ChatColor.translateAlternateColorCodes('&',
-                "&f\u6a21\u5f0f\uff1a&b" + QueueHandler.getCleanKitDisplayName(entry.getQueue().getKitType())
+                "&f\u6a21\u5f0f\uff1a&b" + kitDisplayName
                         + " &f\u5f53\u524d\u6709\u4eba\u6b63\u5728\u5339\u914d\uff0c&f\u70b9\u51fb ")));
 
         TextComponent joinButton = new TextComponent(ChatColor.translateAlternateColorCodes('&', "&b&l[\u7acb\u5373\u52a0\u5165]"));
-        joinButton.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,
-                "/_queuejoin " + entry.getQueue().getKitType().getId() + " "
-                        + (entry.getQueue().isRanked() ? "ranked" : "unranked")));
+        joinButton.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, joinCommand));
         joinButton.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
                 new BaseComponent[] {
                         new TextComponent(ChatColor.GRAY + "\u70b9\u51fb\u52a0\u5165" + ChatColor.AQUA + "\u8fd9\u4e2a\u961f\u5217")
