@@ -44,13 +44,11 @@ public final class SelectBuildUhcModeMenu extends Menu {
                 return ChatColor.AQUA + (mode == BuildUhcMode.NORMAL ? "正常模式" : "BowBoost 模式");
             }
             @Override public Material getMaterial(Player p) {
-                return mode == BuildUhcMode.NORMAL ? Material.PAPER : Material.BOW;
+                return mode == BuildUhcMode.NORMAL ? Material.LAVA_BUCKET : Material.BOW;
             }
             @Override public int getAmount(Player p) { return counts == null ? 1 : counts.getStackSize(); }
             @Override public List<String> getDescription(Player p) {
                 List<String> lore = new ArrayList<>();
-                lore.add(ChatColor.GRAY + (mode == BuildUhcMode.NORMAL
-                        ? "原有 BuildUHC 规则，不允许箭矢自射。" : "允许自己的箭造成伤害和击退。"));
                 if (counts != null) {
                     lore.add(ChatColor.WHITE + "Players Fighting" + ChatColor.GRAY + ": " + ChatColor.GREEN + counts.getFighting());
                     lore.add(ChatColor.WHITE + "Players In Queue" + ChatColor.GRAY + ": " + ChatColor.GREEN + counts.getQueued());
