@@ -21,7 +21,7 @@ public final class SelectBuildUhcModeMenu extends Menu {
 
     public SelectBuildUhcModeMenu(Callback<BuildUhcMode> callback,
             Function<BuildUhcMode, BuildUhcQueuePopulation> population) {
-        super(ChatColor.DARK_GRAY + "选择 BuildUHC 玩法...");
+        super(ChatColor.DARK_GRAY + "Choose Mode...");
         this.callback = callback;
         this.population = population;
         setReadOnly(true);
@@ -41,7 +41,7 @@ public final class SelectBuildUhcModeMenu extends Menu {
         BuildUhcQueuePopulation counts = population == null ? null : population.apply(mode);
         return new Button() {
             @Override public String getName(Player p) {
-                return ChatColor.AQUA + (mode == BuildUhcMode.NORMAL ? "正常模式" : "BowBoost 模式");
+                return ChatColor.AQUA + (mode == BuildUhcMode.NORMAL ? "Normal" : "BowBoost");
             }
             @Override public Material getMaterial(Player p) {
                 return mode == BuildUhcMode.NORMAL ? Material.LAVA_BUCKET : Material.BOW;
