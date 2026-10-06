@@ -52,7 +52,12 @@ public final class BasicPreventionListener implements Listener {
     @EventHandler
     public void onProjectileHit(ProjectileHitEvent event) {
         if (event.getEntityType() == EntityType.ARROW) {
-            event.getEntity().remove();
+            org.bukkit.entity.Arrow arrow = (org.bukkit.entity.Arrow) event.getEntity();
+            Bukkit.getScheduler().runTask(MicetPvP.getInstance(), () -> {
+                if (!arrow.isDead() && ((org.bukkit.craftbukkit.v1_7_R4.entity.CraftArrow) arrow).getHandle().inGround) {
+                    arrow.remove();
+                }
+            });
         }
     }
 

@@ -12,6 +12,7 @@ import eu.bcz.micetpvp.duel.DuelInvite;
 import eu.bcz.micetpvp.elo.EloHandler;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.listener.BowHealthListener;
+import eu.bcz.micetpvp.listener.BasicPreventionListener;
 import eu.bcz.micetpvp.match.*;
 import eu.bcz.micetpvp.match.listener.MatchGeneralListener;
 import eu.bcz.micetpvp.nomisplace.KbSelection;
@@ -28,9 +29,15 @@ import org.bukkit.*;
 import org.bukkit.craftbukkit.v1_7_R4.CraftServer;
 import org.bukkit.craftbukkit.v1_7_R4.entity.CraftArrow;
 import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer;
+import org.bukkit.craftbukkit.v1_7_R4.scheduler.CraftScheduler;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Arrow;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityShootBowEvent;
+import org.bukkit.event.entity.ProjectileHitEvent;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -205,13 +212,16 @@ public class BuildUhcModeTest {
         assertEquals(9, menu.size(buttons));
         assertTrue(menu.getPlaceholder());
         assertTrue(menu.getAutoUpdate());
-        assertEquals(Material.PAPER, buttons.get(3).getMaterial(null));
+        assertEquals(Material.LAVA_BUCKET, buttons.get(3).getMaterial(null));
         assertEquals(Material.BOW, buttons.get(5).getMaterial(null));
         assertEquals(2, buttons.get(3).getAmount(null));
         counts.put(BuildUhcMode.BOWBOOST, new BuildUhcQueuePopulation(30, 50));
         buttons = menu.getButtons(null);
         assertEquals(64, buttons.get(5).getAmount(null));
-        assertTrue(ChatColor.stripColor(buttons.get(5).getDescription(null).get(2)).endsWith("30"));
+        assertEquals(2, buttons.get(5).getDescription(null).size());
+        assertTrue(ChatColor.stripColor(buttons.get(5).getDescription(null).get(1)).endsWith("30"));
+        assertTrue(new SelectBuildUhcModeMenu(selected::set, null).getButtons(null)
+                .get(3).getDescription(null).isEmpty());
         TestPlayer player = player();
         menu.onClose(player, true);
         assertNull(selected.get());
@@ -247,6 +257,64 @@ public class BuildUhcModeTest {
         MatchRequeueListener.removeData(player.id);
         assertEquals(BuildUhcMode.NORMAL, new MatchRequeueListener.RequeueData(kit, false, 30).getBuildUhcMode());
         assertEquals(BuildUhcMode.BOWBOOST, new Tournament(kit, 1, 4, null, BuildUhcMode.BOWBOOST).getBuildUhcMode());
+    }
+
+    @Test public void onlyActiveLivingBowboostShootersEnableNativeSelfBoost() throws Exception {
+        TestPlayer player = player();
+        Match match = match(kit, MatchKind.SOLO_QUEUE, false, BuildUhcMode.BOWBOOST,
+                MatchState.IN_PROGRESS, player);
+        TestArrow arrow = allocate(TestArrow.class);
+        EntityShootBowEvent shot = new EntityShootBowEvent(player, new org.bukkit.inventory.ItemStack(Material.BOW), arrow, 0.2F);
+        arrow.shooter = player;
+        BuildUhcBowListener listener = new BuildUhcBowListener();
+        listener.onShoot(shot);
+        assertTrue(arrow.selfBoost);
+        arrow.shooter = player();
+        listener.onShoot(shot);
+        assertFalse(arrow.selfBoost);
+        arrow.shooter = player;
+        field(Match.class, "context").set(match, match.getContext().withBuildUhcMode(BuildUhcMode.NORMAL));
+        listener.onShoot(shot);
+        assertFalse(arrow.selfBoost);
+        field(Match.class, "context").set(match, match.getContext().withBuildUhcMode(BuildUhcMode.BOWBOOST));
+        field(Match.class, "state").set(match, MatchState.COUNTDOWN);
+        listener.onShoot(shot);
+        assertFalse(arrow.selfBoost);
+        field(Match.class, "state").set(match, MatchState.IN_PROGRESS);
+        field(Match.class, "teams").set(match, Collections.singletonList(new MatchTeam(Collections.emptySet())));
+        listener.onShoot(shot);
+        assertFalse(arrow.selfBoost);
+        field(Match.class, "teams").set(match, Collections.singletonList(new MatchTeam(player.id)));
+        shot.setCancelled(true);
+        listener.onShoot(shot);
+        assertFalse(arrow.selfBoost);
+        shot.setCancelled(false);
+        playing.remove(player.id);
+        listener.onShoot(shot);
+        assertFalse(arrow.selfBoost);
+    }
+
+    @Test public void arrowCleanupWaitsForNativeResultAndOnlyRemovesGroundedArrows() throws Exception {
+        RecordingScheduler scheduler = allocate(RecordingScheduler.class);
+        scheduler.pending = new ArrayList<>();
+        field(CraftServer.class, "scheduler").set(server, scheduler);
+        BasicPreventionListener listener = new BasicPreventionListener();
+        TestArrow arrow = allocate(TestArrow.class);
+        arrow.handle = allocate(net.minecraft.server.v1_7_R4.EntityArrow.class);
+        listener.onProjectileHit(new ProjectileHitEvent(arrow));
+        assertEquals(0, arrow.removals);
+        scheduler.pending.remove(0).run();
+        assertEquals(0, arrow.removals); // Buffered and rebounding arrows stay alive.
+        listener.onProjectileHit(new ProjectileHitEvent(arrow));
+        arrow.handle.inGround = true;
+        scheduler.pending.remove(0).run();
+        assertEquals(1, arrow.removals);
+        arrow.dead = false;
+        arrow.handle.inGround = false;
+        listener.onProjectileHit(new ProjectileHitEvent(arrow));
+        arrow.dead = true; // A successful native hit already removed the arrow.
+        scheduler.pending.remove(0).run();
+        assertEquals(1, arrow.removals);
     }
 
     @Test public void rematchRegistrationAndPartyReplayKeepOriginalMode() throws Exception {
@@ -350,8 +418,29 @@ public class BuildUhcModeTest {
 
     public static class TestArrow extends CraftArrow {
         ProjectileSource shooter;
+        boolean selfBoost;
+        boolean dead;
+        int removals;
+        net.minecraft.server.v1_7_R4.EntityArrow handle;
         public TestArrow() { super(null, null); }
         @Override public ProjectileSource getShooter() { return shooter; }
+        @Override public net.minecraft.server.v1_7_R4.EntityArrow getHandle() { return handle; }
+        @Override public boolean isDead() { return dead; }
+        @Override public void remove() { removals++; dead = true; }
+        @Override public Arrow.Spigot spigot() {
+            return new Arrow.Spigot() {
+                @Override public boolean isSelfBoostEnabled() { return selfBoost; }
+                @Override public void setSelfBoostEnabled(boolean enabled) { selfBoost = enabled; }
+            };
+        }
+    }
+
+    public static class RecordingScheduler extends CraftScheduler {
+        List<Runnable> pending;
+        @Override public BukkitTask runTask(Plugin plugin, Runnable runnable) {
+            pending.add(runnable);
+            return null;
+        }
     }
 
     private static Object proxy(Class<?> type, Object result) {

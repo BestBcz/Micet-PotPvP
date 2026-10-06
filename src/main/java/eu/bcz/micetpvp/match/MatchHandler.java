@@ -60,6 +60,7 @@ public final class MatchHandler {
         Bukkit.getPluginManager().registerEvents(new BedFightListener(), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new TopFightListener(), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new MatchGeneralListener(), MicetPvP.getInstance());
+        Bukkit.getPluginManager().registerEvents(new eu.bcz.micetpvp.builduhc.BuildUhcBowListener(), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new MatchHardcoreHealingListener(), MicetPvP.getInstance());
         MatchHealthDisplayListener healthDisplayListener = new MatchHealthDisplayListener();
         Bukkit.getPluginManager().registerEvents(healthDisplayListener, MicetPvP.getInstance());
