@@ -13,7 +13,7 @@ import org.bukkit.util.BlockVector;
 import java.io.IOException;
 import java.util.*;
 
-/** Independent of combat guide synchronization. All Bukkit access stays on the main thread. */
+/** Synchronizes navigation permissions and confirms block actions on the Bukkit main thread. */
 public final class BotNavigationTask extends BukkitRunnable implements PluginMessageListener {
     private static final class Session {
         Match match; String token; UUID world;

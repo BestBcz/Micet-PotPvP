@@ -13,8 +13,6 @@ LocalRedis:
 BackboneRedis:
   Host: localhost
   Port: 6379
-BotGuide:
-  Enabled: true
 
 # Optional HolographicDisplays 2.x ELO boards. Create or move boards in-game
 # with /lbholo setglobal <id>, /lbholo setkit <id> <kit>, or
