@@ -273,6 +273,11 @@ public final class MicetPvP extends JavaPlugin {
                 new eu.bcz.micetpvp.Micet.botduel.BotDuelListener();
         this.getServer().getMessenger().registerIncomingPluginChannel(this, "MineralBot", botDuelListener);
 
+        eu.bcz.micetpvp.Micet.botduel.BotNavigationTask navigationTask =
+                new eu.bcz.micetpvp.Micet.botduel.BotNavigationTask();
+        this.getServer().getMessenger().registerIncomingPluginChannel(this, "MineralBot", navigationTask);
+        navigationTask.runTaskTimer(this, 1L, 1L);
+
         // Register Bot Duel Listener
         getServer().getPluginManager().registerEvents(botDuelListener, this);
         getServer().getPluginManager().registerEvents(

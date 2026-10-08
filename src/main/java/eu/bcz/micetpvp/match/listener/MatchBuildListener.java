@@ -4,7 +4,7 @@ import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchHandler;
 import eu.bcz.micetpvp.match.MatchState;
-import eu.revils.revilspvp.kt.util.Cuboid;
+
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -20,10 +20,6 @@ import org.bukkit.inventory.ItemStack;
 
 public final class MatchBuildListener implements Listener {
 
-    // Controls how far a new block can be from existing solid, non-breakable terrain
-    // to still be considered valid placement. Increasing this raises practical tower
-    // height from the old 4-block cap to 7 blocks.
-    private static final int SEARCH_RADIUS = 6;
 
     @EventHandler
     public void onBlockBreak(BlockBreakEvent event) {
@@ -45,9 +41,10 @@ public final class MatchBuildListener implements Listener {
         if (!match.allowsBuilding() || match.getState() != MatchState.IN_PROGRESS) {
             event.setCancelled(true);
         } else {
-            if (!match.canBeBroken(event.getBlock())) {
+            if (!eu.bcz.micetpvp.match.MatchBuildRules.canBreak(match, player, event.getBlock())) {
                 event.setCancelled(true);
             } else {
+                match.navigationChanged();
                 if (match.getKitType().getId().equals("SPLEEF") &&
                         event.getBlock().getType() == Material.SNOW_BLOCK &&
                         player.getItemInHand().getType().name().contains("SPADE")) {
@@ -85,7 +82,7 @@ public final class MatchBuildListener implements Listener {
             return;
         }
 
-        if (!canBePlaced(event.getBlock(), match, player)) {
+        if (!eu.bcz.micetpvp.match.MatchBuildRules.canPlace(match, player, event.getBlock())) {
             player.sendMessage(ChatColor.RED + "You can't build here.");
             event.setCancelled(true);
             correctGhostBlock(player, event.getBlockReplacedState());
@@ -123,7 +120,7 @@ public final class MatchBuildListener implements Listener {
             return;
         }
 
-        if (!canBePlaced(event.getBlockClicked(), match, player)) {
+        if (!eu.bcz.micetpvp.match.MatchBuildRules.canPlace(match, player, event.getBlockClicked())) {
             player.sendMessage(ChatColor.RED + "You can't build here.");
             event.setCancelled(true);
         }
@@ -154,76 +151,6 @@ public final class MatchBuildListener implements Listener {
      */
     private void correctGhostBlock(Player player, BlockState replacedState) {
         player.sendBlockChange(replacedState.getLocation(), replacedState.getType(), replacedState.getRawData());
-    }
-
-    private boolean canBePlaced(Block placedBlock, Match match, Player player) {
-        if (match.getKitType().isBedFight()) {
-            return match.getArena().getBounds().contains(placedBlock)
-                    && placedBlock.getY() <= match.getBedFightData().getMaxBuildY(player)
-                    && !match.getBedFightData().isSpawnBuildProtected(placedBlock);
-        }
-
-        if (match.getKitType().isTopFight()) {
-            return match.getArena().getBounds().contains(placedBlock);
-        }
-
-        if (match.getKitType().getId().equals("CAVEUHC")) {
-            return match.getArena().getBounds().contains(placedBlock);
-        }
-
-        for (int x = -SEARCH_RADIUS; x <= SEARCH_RADIUS; x++) {
-            for (int y = -SEARCH_RADIUS; y <= SEARCH_RADIUS; y++) {
-                for (int z = -SEARCH_RADIUS; z <= SEARCH_RADIUS; z++) {
-                    if (x == 0 && y == 0 && z == 0) {
-                        continue;
-                    }
-
-                    Block current = placedBlock.getRelative(x, y, z);
-
-                    if (current.isEmpty()) {
-                        continue;
-                    }
-
-                    if (isBlacklistedBlock(current)) {
-                        continue;
-                    }
-
-                    if (isBorderGlass(current, match)) {
-                        continue;
-                    }
-
-                    if (!match.canBeBroken(current)) {
-                        return true;
-                    }
-                }
-            }
-        }
-
-        return false;
-    }
-
-    private boolean isBlacklistedBlock(Block block) {
-        return block.isLiquid() || block.getType().name().contains("LOG") || block.getType().name().contains("LEAVES");
-    }
-
-    private boolean isBorderGlass(Block block, Match match) {
-        if (block.getType() != Material.GLASS) {
-            return false;
-        }
-
-        Cuboid cuboid = match.getArena().getBounds();
-
-        // the reason we do a buffer of 3 blocks here is because sometimes
-        // schematics aren't perfectly copied and the glass isn't exactly on the
-        // limit of the arena.
-        return (getDistanceBetween(block.getX(), cuboid.getLowerX()) <= 3
-                || getDistanceBetween(block.getX(), cuboid.getUpperX()) <= 3)
-                || (getDistanceBetween(block.getZ(), cuboid.getLowerZ()) <= 3
-                        || getDistanceBetween(block.getZ(), cuboid.getUpperZ()) <= 3);
-    }
-
-    private int getDistanceBetween(int x, int z) {
-        return Math.abs(x - z);
     }
 
 }

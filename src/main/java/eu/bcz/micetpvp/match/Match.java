@@ -115,6 +115,9 @@ public final class Match {
     // this will keep track of blocks placed by players during this match.
     // it'll only be populated if the KitType allows building in the first place.
     private final Set<BlockVector> placedBlocks = new HashSet<>();
+    private long navigationRevision;
+    public long getNavigationRevision() { return navigationRevision; }
+    public void navigationChanged() { navigationRevision++; }
 
     @Getter
     private final transient BedFightMatchData bedFightData;
@@ -1042,8 +1045,16 @@ public final class Match {
      * Records a placed block during this match. Used to keep track of which blocks
      * can be broken.
      */
+    /** A defensive copy of server-authorized edit candidates, including formed blocks. */
+    public Set<BlockVector> getNavigationCandidates() {
+        Set<BlockVector> result = new HashSet<>(placedBlocks);
+        if (bedFightData != null) result.addAll(bedFightData.getNavigationCandidates());
+        return result;
+    }
+
     public void recordPlacedBlock(Block block) {
         placedBlocks.add(block.getLocation().toVector().toBlockVector());
+        navigationChanged();
     }
 
     /**

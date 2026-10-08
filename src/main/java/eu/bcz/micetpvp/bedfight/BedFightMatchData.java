@@ -79,6 +79,12 @@ public final class BedFightMatchData {
         return bedOwners.get(vectorOf(block));
     }
 
+    public Set<BlockVector> getNavigationCandidates() {
+        Set<BlockVector> result = new HashSet<>(originalDefenceBlocks);
+        result.addAll(bedOwners.keySet());
+        return result;
+    }
+
     public boolean isBedOrOriginalDefence(Block block) {
         BlockVector vector = vectorOf(block);
         return bedOwners.containsKey(vector) || originalDefenceBlocks.contains(vector);
@@ -285,6 +291,7 @@ public final class BedFightMatchData {
         }
 
         bedsAlive.put(owner, false);
+        match.navigationChanged();
         Set<BlockVector> blocks = bedBlocks.get(owner);
         if (blocks != null) {
             World world = match.getArena().getBounds().getWorld();
