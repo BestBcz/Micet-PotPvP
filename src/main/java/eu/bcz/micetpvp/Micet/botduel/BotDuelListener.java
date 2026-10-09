@@ -38,6 +38,9 @@ public class BotDuelListener implements Listener, PluginMessageListener {
     private static final String SUB_CHANNEL_BOT_REPAIR_MATCH_ENTITIES = "BotRepairMatchEntities";
 
     private final BotDuelHandler handler = BotDuelHandler.getInstance();
+    private BotIdentityBridge identityBridge;
+
+    public void initializeIdentityBridge() { this.identityBridge = new BotIdentityBridge(); }
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onBotLogin(PlayerLoginEvent event) {
@@ -48,6 +51,10 @@ public class BotDuelListener implements Listener, PluginMessageListener {
         }
 
         if (event.getResult() != PlayerLoginEvent.Result.ALLOWED) {
+            return;
+        }
+        if (!BotIdentityBridge.isRegisteredBot(joiningBot.getUniqueId())) {
+            event.disallow(PlayerLoginEvent.Result.KICK_OTHER, ChatColor.RED + "Bot identity has not been registered.");
             return;
         }
         handler.grantAntiCheatBypass(joiningBot);
@@ -70,6 +77,10 @@ public class BotDuelListener implements Listener, PluginMessageListener {
             return;
         }
 
+        if (!BotIdentityBridge.isRegisteredBot(joiningBot.getUniqueId())) {
+            joiningBot.kickPlayer(ChatColor.RED + "Bot identity has not been registered.");
+            return;
+        }
         handler.grantAntiCheatBypass(joiningBot);
 
         UUID botUuid = joiningBot.getUniqueId();
@@ -299,7 +310,9 @@ public class BotDuelListener implements Listener, PluginMessageListener {
         ByteArrayDataInput in = ByteStreams.newDataInput(message);
         try {
             String subChannel = in.readUTF();
-            if (SUB_CHANNEL_BOT_DUEL_FAILED.equals(subChannel)) {
+            if (gg.mineral.bot.identity.BotIdentityProtocol.REGISTER.equals(subChannel)) {
+                if (identityBridge != null) identityBridge.receive(message);
+            } else if (SUB_CHANNEL_BOT_DUEL_FAILED.equals(subChannel)) {
                 handleBotDuelFailed(in);
             } else if (SUB_CHANNEL_BOT_REPAIR_MATCH_ENTITIES.equals(subChannel)) {
                 handleBotRepairMatchEntities(in);

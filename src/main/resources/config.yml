@@ -28,3 +28,7 @@ LeaderboardHolograms:
   Footer: "&7Refresh: &f{refresh_seconds}s"
   SwitchHint: "&7Left-click: Previous &8| &7Right-click: Next"
   Boards: {}
+
+# Must contain the same secret as MineralBot/Velocity forwarding.secret. Relative to plugins/MicetPvP.
+BotIdentity:
+  SecretFile: "../../forwarding.secret"

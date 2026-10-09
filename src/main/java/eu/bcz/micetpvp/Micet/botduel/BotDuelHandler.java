@@ -339,6 +339,11 @@ public class BotDuelHandler {
             return 0;
         }
 
+        if (!BotIdentityBridge.isReady()) {
+            abortPendingBotMatch(pendingMatch.getOwnerUuid(), ChatColor.RED
+                    + "Bot identity registration unavailable. Ask an administrator to check AquaCore and BotIdentity.SecretFile.");
+            return 0;
+        }
         int missingCount = pendingMatch.getMissingRequestCount();
         int requestedCount = 0;
         for (int index = 0; index < missingCount; index++) {
@@ -363,6 +368,7 @@ public class BotDuelHandler {
                 out.writeUTF(pendingMatch.getDifficulty().getId());
                 out.writeUTF(pendingDuel.getRequestToken());
                 out.writeInt(pendingMatch.getLatencyMillis());
+                out.writeInt(gg.mineral.bot.identity.BotIdentityProtocol.VERSION);
 
                 owner.sendPluginMessage(MicetPvP.getInstance(), "MineralBot", out.toByteArray());
                 requestedCount++;
@@ -582,31 +588,11 @@ public class BotDuelHandler {
     }
 
     private boolean matchesCurrentBotUsername(String username) {
-        if (username == null
-                || username.length() != BOT_USERNAME_PREFIX.length() + REQUEST_TOKEN_LENGTH
-                || !username.startsWith(BOT_USERNAME_PREFIX)) {
-            return false;
-        }
-
-        return this.isValidRequestToken(
-                username.substring(BOT_USERNAME_PREFIX.length()),
-                REQUEST_TOKEN_LENGTH
-        );
+        return BotUsernameRules.matchesCurrent(username);
     }
 
     private boolean matchesLegacyBotUsername(String username, String kitTypeId) {
-        String prefix = this.toLegacyBotUsernamePrefix(kitTypeId);
-        if (username == null
-                || prefix == null
-                || username.length() != prefix.length() + LEGACY_REQUEST_TOKEN_LENGTH
-                || !username.regionMatches(true, 0, prefix, 0, prefix.length())) {
-            return false;
-        }
-
-        return this.isValidRequestToken(
-                username.substring(prefix.length()),
-                LEGACY_REQUEST_TOKEN_LENGTH
-        );
+        return BotUsernameRules.matchesLegacy(username, kitTypeId);
     }
 
     private String toLegacyBotUsernamePrefix(String kitTypeId) {

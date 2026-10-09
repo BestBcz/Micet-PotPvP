@@ -270,6 +270,7 @@ public final class MicetPvP extends JavaPlugin {
 
         eu.bcz.micetpvp.Micet.botduel.BotDuelListener botDuelListener =
                 new eu.bcz.micetpvp.Micet.botduel.BotDuelListener();
+        botDuelListener.initializeIdentityBridge();
         this.getServer().getMessenger().registerIncomingPluginChannel(this, "MineralBot", botDuelListener);
 
         eu.bcz.micetpvp.Micet.botduel.BotNavigationTask navigationTask =
