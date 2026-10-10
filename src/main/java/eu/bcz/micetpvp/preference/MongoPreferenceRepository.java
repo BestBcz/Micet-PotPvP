@@ -22,12 +22,14 @@ public final class MongoPreferenceRepository implements PreferenceRepository {
                 document.getInteger("latency", 0), document.getBoolean("showLatency", true));
     }
     public PlayerPreferences load(UUID uuid) throws IOException {
+        if (eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.isBot(uuid)) return new PlayerPreferences();
         try { return decode(MongoUtils.getCollection("playerPreferences").find(new Document("_id", uuid.toString())).first()); }
         catch (RuntimeException ex) { throw new IOException(ex); }
     }
     public void save(UUID uuid, PlayerPreferences snapshot) throws IOException {
-        try { MongoUtils.getCollection("playerPreferences").updateOne(new Document("_id", uuid.toString()),
-                new Document("$set", encode(snapshot)), MongoUtils.UPSERT_OPTIONS); }
+        if (eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.isBot(uuid)) return;
+        try { eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.write(uuid, () -> MongoUtils.getCollection("playerPreferences").updateOne(new Document("_id", uuid.toString()),
+                new Document("$set", encode(snapshot)), MongoUtils.UPSERT_OPTIONS)); }
         catch (RuntimeException ex) { throw new IOException(ex); }
     }
 }

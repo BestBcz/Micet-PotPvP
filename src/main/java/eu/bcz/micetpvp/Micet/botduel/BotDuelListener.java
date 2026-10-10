@@ -53,8 +53,8 @@ public class BotDuelListener implements Listener, PluginMessageListener {
         if (event.getResult() != PlayerLoginEvent.Result.ALLOWED) {
             return;
         }
-        if (!BotIdentityBridge.isRegisteredBot(joiningBot.getUniqueId())) {
-            event.disallow(PlayerLoginEvent.Result.KICK_OTHER, ChatColor.RED + "Bot identity has not been registered.");
+        if (!BotIdentityBridge.authenticate(pendingDuel, joiningBot)) {
+            event.disallow(PlayerLoginEvent.Result.KICK_OTHER, ChatColor.RED + "Bot does not match an authenticated pending request.");
             return;
         }
         handler.grantAntiCheatBypass(joiningBot);
@@ -65,6 +65,7 @@ public class BotDuelListener implements Listener, PluginMessageListener {
     public void onBotLoginResult(PlayerLoginEvent event) {
         if (event.getResult() != PlayerLoginEvent.Result.ALLOWED) {
             handler.revokeAntiCheatBypass(event.getPlayer());
+            BotIdentityBridge.release(event.getPlayer());
         }
     }
 
@@ -77,8 +78,8 @@ public class BotDuelListener implements Listener, PluginMessageListener {
             return;
         }
 
-        if (!BotIdentityBridge.isRegisteredBot(joiningBot.getUniqueId())) {
-            joiningBot.kickPlayer(ChatColor.RED + "Bot identity has not been registered.");
+        if (!BotIdentityBridge.authenticate(pendingDuel, joiningBot)) {
+            joiningBot.kickPlayer(ChatColor.RED + "Bot does not match an authenticated pending request.");
             return;
         }
         handler.grantAntiCheatBypass(joiningBot);
@@ -171,6 +172,7 @@ public class BotDuelListener implements Listener, PluginMessageListener {
         UUID uuid = player.getUniqueId();
 
         handler.revokeAntiCheatBypass(player);
+        BotIdentityBridge.release(player);
 
         if (handler.handlePendingBotDisconnect(uuid)) {
             return;

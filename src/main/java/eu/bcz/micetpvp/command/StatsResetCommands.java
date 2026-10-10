@@ -57,21 +57,24 @@ public class StatsResetCommands {
     }
 
     private static int getTokens(UUID player) {
+        if (eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.isBot(player)) return 0;
         return MicetPvP.getInstance().redis.runBackboneRedisCommand((redis) -> {
             return Integer.valueOf(Objects.firstNonNull(redis.get(REDIS_PREFIX + player.toString()), "0"));
         });
     }
 
     private static void addTokens(UUID player, int amountBy) {
+        if (eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.isBot(player)) return;
         MicetPvP.getInstance().redis.runBackboneRedisCommand((redis) -> {
-            redis.incrBy(REDIS_PREFIX + player.toString(), amountBy);
+            eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.write(player, () -> redis.incrBy(REDIS_PREFIX + player.toString(), amountBy));
             return null;
         });
     }
 
     public static void removeTokens(UUID player, int amountBy) {
+        if (eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.isBot(player)) return;
         MicetPvP.getInstance().redis.runBackboneRedisCommand((redis) -> {
-            redis.decrBy(REDIS_PREFIX + player.toString(), amountBy);
+            eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.write(player, () -> redis.decrBy(REDIS_PREFIX + player.toString(), amountBy));
             return null;
         });
     }

@@ -13,9 +13,16 @@ object ClassUtils {
             val dir = Vfs.fromURL(url)
             try {
                 for (file in dir.files) {
-                    val name = file.relativePath.replace("/", ".").replace(".class", "")
+                    if (!file.relativePath.endsWith(".class")) continue
+                    val name = file.relativePath.removeSuffix(".class").replace("/", ".")
                     if (name.startsWith(packageName)) {
-                        classes.add(Class.forName(name))
+                        try {
+                            classes.add(Class.forName(name, false, plugin.javaClass.classLoader))
+                        } catch (ex: ClassNotFoundException) {
+                            plugin.logger.fine("Skipping unavailable class " + name)
+                        } catch (ex: LinkageError) {
+                            plugin.logger.fine("Skipping optional class " + name)
+                        }
                     }
                 }
             } catch (ex: Exception) {

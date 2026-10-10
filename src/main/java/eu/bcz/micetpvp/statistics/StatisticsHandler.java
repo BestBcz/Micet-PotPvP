@@ -199,8 +199,8 @@ public class StatisticsHandler implements Listener {
 
         toInsert.put("lastUsername", names.apply(uuid));
 
-        COLLECTION.updateOne(new Document("_id", uuid.toString()), new Document("$set", toInsert),
-                MongoUtils.UPSERT_OPTIONS);
+        eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.write(uuid, () -> COLLECTION.updateOne(new Document("_id", uuid.toString()),
+                new Document("$set", toInsert), MongoUtils.UPSERT_OPTIONS));
     }
 
     public void unloadStatistics(UUID uuid) {

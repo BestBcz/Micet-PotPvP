@@ -60,6 +60,7 @@ public final class MongoSettingRepository implements SettingRepository {
 
     @Override
     public Map<Setting, Boolean> loadSettings(UUID playerUuid) throws IOException {
+        if (eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.isBot(playerUuid)) return ImmutableMap.of();
         MongoCollection<Document> settingsCollection = MongoUtils.getCollection(MONGO_COLLECTION_NAME);
         Document settingsDocument;
 
@@ -90,6 +91,7 @@ public final class MongoSettingRepository implements SettingRepository {
 
     @Override
     public void saveSettings(UUID playerUuid, Map<Setting, Boolean> settings) throws IOException {
+        if (eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.isBot(playerUuid)) return;
         MongoCollection<Document> settingsCollection = MongoUtils.getCollection(MONGO_COLLECTION_NAME);
         Document settingsDocument = new Document();
 
@@ -100,7 +102,8 @@ public final class MongoSettingRepository implements SettingRepository {
         Document update = new Document("$set", new Document("settings", settingsDocument));
 
         try {
-            settingsCollection.updateOne(buildQuery(playerUuid), update, MongoUtils.UPSERT_OPTIONS);
+            eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.write(playerUuid, () ->
+                    settingsCollection.updateOne(buildQuery(playerUuid), update, MongoUtils.UPSERT_OPTIONS));
         } catch (MongoException ex) {
             throw new IOException(ex);
         }

@@ -77,7 +77,9 @@ public final class KitHandler {
     }
 
     public void saveKitsAsync(Player player) {
+        if (eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.isBot(player.getUniqueId())) return;
         Bukkit.getScheduler().runTaskAsynchronously(MicetPvP.getInstance(), () -> {
+            if (eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.isBot(player.getUniqueId())) return;
             MongoCollection<Document> collection = MongoUtils.getCollection(MONGO_COLLECTION_NAME);
             List kitJson = (List) JSON
                     .parse(MicetPvP.getGson().toJson(kitData.getOrDefault(player.getUniqueId(), ImmutableList.of())));
@@ -85,7 +87,7 @@ public final class KitHandler {
             Document query = new Document("_id", player.getUniqueId().toString());
             Document kitUpdate = new Document("$set", new Document("kits", kitJson));
 
-            collection.updateOne(query, kitUpdate, MongoUtils.UPSERT_OPTIONS);
+            eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.write(player.getUniqueId(), () -> collection.updateOne(query, kitUpdate, MongoUtils.UPSERT_OPTIONS));
         });
     }
 
@@ -115,6 +117,7 @@ public final class KitHandler {
     }
 
     public void loadKits(UUID playerUuid) {
+        if (eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.isBot(playerUuid)) { kitData.remove(playerUuid); return; }
         MongoCollection<Document> collection = MongoUtils.getCollection(MONGO_COLLECTION_NAME);
         Document playerKits = collection.find(new Document("_id", playerUuid.toString())).first();
 

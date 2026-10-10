@@ -66,6 +66,7 @@ public final class EloHandler {
     }
 
     public void setElo(Set<UUID> playerUuids, KitType kitType, int newElo) {
+        if (eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.hasBots(playerUuids)) return;
         Map<KitType, Integer> partyElo = eloData.computeIfAbsent(playerUuids, i -> new ConcurrentHashMap<>());
         partyElo.put(kitType, newElo);
 
@@ -80,6 +81,10 @@ public final class EloHandler {
     }
 
     public void loadElo(Set<UUID> playerUuids) {
+        if (eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.hasBots(playerUuids)) {
+            eloData.remove(playerUuids);
+            return; // getElo supplies defaults, including when a connection never reaches Join.
+        }
         Map<KitType, Integer> partyElo;
 
         try {
@@ -93,6 +98,8 @@ public final class EloHandler {
 
         eloData.put(playerUuids, partyElo);
     }
+
+    public void unloadBot(UUID uuid) { eloData.keySet().removeIf(players -> players.contains(uuid)); }
 
     public void unloadElo(Set<UUID> playerUuids) {
         eloData.remove(playerUuids);

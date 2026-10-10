@@ -95,8 +95,9 @@ final class MongoMatchWinStore implements MatchWinMigration.Store {
         for (Map.Entry<UUID, Long> entry : wins.entrySet()) {
             heartbeat();
             String uuid = entry.getKey().toString();
-            matches.replaceOne(new Document("_id", uuid), new Document("_id", uuid).append("wins", entry.getValue()),
-                    MongoUtils.UPSERT_OPTIONS);
+            eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.write(entry.getKey(), () ->
+                    matches.replaceOne(new Document("_id", uuid), new Document("_id", uuid).append("wins", entry.getValue()),
+                            MongoUtils.UPSERT_OPTIONS));
         }
     }
 

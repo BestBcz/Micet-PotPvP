@@ -142,6 +142,7 @@ public final class MicetPvP extends JavaPlugin {
     @Getter
     private eu.bcz.micetpvp.match.wins.MatchWinService matchWinService;
     private StatisticsHandler statisticsHandler;
+    public StatisticsHandler getStatisticsHandler() { return statisticsHandler; }
     @Getter
     private FollowHandler followHandler;
     @Getter
@@ -295,11 +296,30 @@ public final class MicetPvP extends JavaPlugin {
         matchWinService = new eu.bcz.micetpvp.match.wins.MatchWinService(this);
         getServer().getPluginManager().registerEvents(matchWinService, this);
         matchWinService.initialize();
+        try {
+            if (Bukkit.getPluginManager().getPlugin("AquaCore") != null && me.activated.core.plugin.AquaCoreAPI.isRegistered()) {
+                Class<?> participantType = Class.forName("me.activated.core.api.bot.BotCleanupParticipant",
+                        false, me.activated.core.plugin.AquaCoreAPI.class.getClassLoader());
+                Class<?> providerType = Class.forName("eu.bcz.micetpvp.match.wins.MicetBotCleanupParticipant",
+                        true, getClass().getClassLoader());
+                Object provider = providerType.getConstructor(MicetPvP.class).newInstance(this);
+                me.activated.core.plugin.AquaCoreAPI.class.getMethod("registerBotCleanupParticipant", participantType)
+                        .invoke(me.activated.core.plugin.AquaCoreAPI.INSTANCE, provider);
+                getLogger().info("Unified bot cleanup registered with AquaCore; contract=1.0.0");
+            }
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
+            getLogger().warning("Unified bot cleanup unavailable: upgrade AquaCore to the matching build. Bot persistence protection remains local.");
+        }
 
     }
 
     @Override
     public void onDisable() {
+        eu.bcz.micetpvp.Micet.botduel.BotIdentityBridge.shutdown();
+        try {
+            if (me.activated.core.plugin.AquaCoreAPI.isRegistered())
+                me.activated.core.plugin.AquaCoreAPI.INSTANCE.unregisterBotCleanupParticipant("MicetPvP");
+        } catch (RuntimeException | LinkageError ignored) { }
         if (statisticsHandler != null) statisticsHandler.flush();
         if (matchWinService != null) matchWinService.shutdown();
         if (preferenceHandler != null) preferenceHandler.shutdown();

@@ -20,7 +20,7 @@ abstract class UUIDCache : Listener {
 
         val cache = fetchCache()
 
-        cache.forEach { (uuid, name) ->
+        cache.filterKeys { !eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.isBot(it) }.forEach { (uuid, name) ->
             newUuidToName[uuid] = name
             newNameToUuid[name.toLowerCase()] = uuid
         }
@@ -44,6 +44,7 @@ abstract class UUIDCache : Listener {
     }
 
     fun update(uuid: UUID, name: String) {
+        if (eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.isBot(uuid)) return
         val toRemove = ArrayList<String>()
 
         nameToUuid.forEach { (key, value) ->
@@ -60,6 +61,11 @@ abstract class UUIDCache : Listener {
         nameToUuid[name.toLowerCase()] = uuid
 
         updateCache(uuid, name)
+    }
+
+    fun forget(uuid: UUID) {
+        uuidToName.remove(uuid)
+        nameToUuid.entries.removeIf { it.value == uuid }
     }
 
     @EventHandler

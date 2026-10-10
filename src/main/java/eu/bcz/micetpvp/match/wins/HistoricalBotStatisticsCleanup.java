@@ -127,7 +127,10 @@ final class HistoricalBotStatisticsCleanup {
                     UUID uuid = UUID.fromString(player);
                     HistoricalBotStatisticsAudit.Result result = online.contains(uuid)
                             ? HistoricalBotStatisticsAudit.Result.CHANGED : HistoricalBotStatisticsAudit.apply(entry, deletions);
-                    if (result == HistoricalBotStatisticsAudit.Result.CLEANED) qualifications.delete(uuid);
+                    if (result == HistoricalBotStatisticsAudit.Result.CLEANED) {
+                        eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.quarantine(uuid);
+                        qualifications.delete(uuid);
+                    }
                     String status = result == HistoricalBotStatisticsAudit.Result.CLEANED ? "cleaned" : "changed";
                     appendProgress(progress, player, status);
                     done.put(player, status);

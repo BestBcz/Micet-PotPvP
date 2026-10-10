@@ -19,6 +19,8 @@ public final class MatchHistoryRepository {
     }
 
     public void save(Document document) {
+        if (!BotHistoryPolicy.shouldPersist(document)) return;
+        eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.write(BotHistoryPolicy.participants(document), () -> {
         // A retry must not restore owners already removed by a newer match.
         collection.updateOne(new Document("_id", document.getString("_id")),
                 new Document("$setOnInsert", document), new UpdateOptions().upsert(true));
@@ -34,6 +36,7 @@ public final class MatchHistoryRepository {
             }
         }
         collection.deleteMany(new Document("owners", new Document("$size", 0)));
+        });
     }
 
     public List<Document> recent(UUID owner, long now) {

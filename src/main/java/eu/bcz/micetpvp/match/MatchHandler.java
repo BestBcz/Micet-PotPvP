@@ -86,7 +86,9 @@ public final class MatchHandler {
     public Match startMatch(List<MatchTeam> teams, KitType kitType, boolean ranked, boolean allowRematches,
             MatchContext context, java.util.Set<String> mapRange) {
         eu.bcz.micetpvp.match.wins.MatchWinService wins = MicetPvP.getInstance().getMatchWinService();
-        if (wins != null && !wins.isReady()) {
+        boolean botMatch = context.isBotMatch() || teams.stream().anyMatch(team ->
+                eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.hasBots(team.getAllMembers()));
+        if (!botMatch && wins != null && !wins.isReady()) {
             for (MatchTeam team : teams) for (UUID uuid : team.getAllMembers()) {
                 Player player = Bukkit.getPlayer(uuid);
                 if (player != null) player.sendMessage(org.bukkit.ChatColor.RED + "服务器正在初始化，请稍后再开始对局。");

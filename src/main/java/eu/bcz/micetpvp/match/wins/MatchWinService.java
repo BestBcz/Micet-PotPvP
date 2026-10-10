@@ -207,6 +207,7 @@ public final class MatchWinService implements Listener {
     }
 
     private void persistWinner(UUID uuid, boolean qualification) {
+        eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.write(uuid, () -> {
         plugin.getMongoDatabase().getCollection(MatchHandler.MONGO_COLLECTION_NAME).updateOne(
                 new Document("_id", uuid.toString()), new Document("$inc", new Document("wins", 1L)),
                 MongoUtils.UPSERT_OPTIONS);
@@ -217,6 +218,7 @@ public final class MatchWinService implements Listener {
             }
             deliver(() -> updateCache(uuid, wins));
         }
+        });
     }
 
     private void updateCache(UUID uuid, long wins) {
@@ -235,7 +237,7 @@ public final class MatchWinService implements Listener {
                 return;
             }
             try (Jedis redis = plugin.redis.getLocalJedisPool().getResource()) {
-                redis.set(RankedMatchQualificationListener.KEY_PREFIX + uuid, Integer.toString(count));
+                eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.write(uuid, () -> redis.set(RankedMatchQualificationListener.KEY_PREFIX + uuid, Integer.toString(count)));
             }
             deliver(() -> {
                 updateCache(uuid, count); complete.accept(true);

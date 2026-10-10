@@ -54,6 +54,7 @@ public final class MongoEloRepository implements EloRepository {
     
     @Override
     public Map<KitType, Integer> loadElo(Set<UUID> playerUuids) throws IOException {
+        if (eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.hasBots(playerUuids)) return ImmutableMap.of();
         MongoCollection<Document> partyEloCollection = MongoUtils.getCollection(MONGO_COLLECTION_NAME);
         Set<String> playerUuidStrings = playerUuids.stream().map(u -> u.toString()).collect(Collectors.toSet());
         
@@ -84,6 +85,7 @@ public final class MongoEloRepository implements EloRepository {
     
     @Override
     public void saveElo(Set<UUID> playerUuids, Map<KitType, Integer> elo) throws IOException {
+        if (eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.hasBots(playerUuids)) return;
         Document document = new Document();
         elo.forEach((kit, value) -> document.put(kit.getId(), value));
         int[] wrapper = new int[2];
@@ -103,8 +105,9 @@ public final class MongoEloRepository implements EloRepository {
         }
 
         try {
-            MongoUtils.getCollection(MONGO_COLLECTION_NAME).updateOne(new Document("players", playerUuids.stream().map(u -> u.toString()).collect(Collectors.toSet())), new Document("$set", document), MongoUtils.UPSERT_OPTIONS // creates document if it doesn't exist
-            );
+            eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.write(playerUuids, () -> MongoUtils.getCollection(MONGO_COLLECTION_NAME).updateOne(
+                    new Document("players", playerUuids.stream().map(UUID::toString).collect(Collectors.toSet())),
+                    new Document("$set", document), MongoUtils.UPSERT_OPTIONS));
         } catch (MongoException ex) {
             throw new IOException(ex);
         }
@@ -165,12 +168,15 @@ public final class MongoEloRepository implements EloRepository {
 
     private List<LeaderboardEntry> loadTopEntries(String eloField) {
         List<LeaderboardEntry> entries = new ArrayList<>();
-        for (Document document : MongoUtils.getCollection(MONGO_COLLECTION_NAME).find()
-                .sort(Sorts.orderBy(Sorts.descending(eloField), Sorts.ascending("_id"))).limit(10)) {
+        try (com.mongodb.client.MongoCursor<Document> cursor = MongoUtils.getCollection(MONGO_COLLECTION_NAME).find()
+                .sort(Sorts.orderBy(Sorts.descending(eloField), Sorts.ascending("_id"))).iterator()) {
+        while (cursor.hasNext() && entries.size() < 10) {
+            Document document = cursor.next();
             List players = document.get("players", ArrayList.class);
             if (players == null || players.isEmpty()) {
                 continue;
             }
+            if (players.stream().anyMatch(raw -> eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.isBot(UUID.fromString(String.valueOf(raw))))) continue;
             UUID uuid = UUID.fromString(String.valueOf(players.get(0)));
             Object eloNumber = document.get(eloField);
             int elo = eloNumber instanceof Number ? ((Number) eloNumber).intValue() : EloHandler.DEFAULT_ELO;
@@ -183,6 +189,8 @@ public final class MongoEloRepository implements EloRepository {
             }
             entries.add(new LeaderboardEntry(uuid, playerName,
                     PatchedPlayerUtils.getFormattedName(uuid), elo));
+            if (entries.size() == 10) break;
+        }
         }
         return entries;
     }

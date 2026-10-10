@@ -25,7 +25,8 @@ final class RedisQualifications implements MatchWinMigration.Qualifications {
     }
 
     @Override public void set(UUID uuid, long wins) {
-        redis.set(RankedMatchQualificationListener.KEY_PREFIX + uuid, Long.toString(wins));
+        eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.write(uuid, () ->
+                redis.set(RankedMatchQualificationListener.KEY_PREFIX + uuid, Long.toString(wins)));
     }
     @Override public void delete(UUID uuid) { redis.del(RankedMatchQualificationListener.KEY_PREFIX + uuid); }
 }

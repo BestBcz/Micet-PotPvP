@@ -82,6 +82,10 @@ public final class SettingHandler {
     }
 
     public void loadSettings(UUID playerUuid) {
+        if (eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.isBot(playerUuid)) {
+            settingsData.remove(playerUuid);
+            return; // getSetting already supplies defaults; denied logins need no cache entry.
+        }
         Map<Setting, Boolean> playerSettings;
 
         try {

@@ -39,7 +39,9 @@ public final class EloUpdateListener implements Listener {
         KitType kitType = match.getKitType();
         List<MatchTeam> teams = match.getTeams();
 
-        if (!match.isRanked() || teams.size() != 2 || match.getWinner() == null) {
+        if (eu.bcz.micetpvp.match.wins.MatchResultSnapshot.capture(match).hasBots(
+                eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy::isBot)
+                || !match.isRanked() || teams.size() != 2 || match.getWinner() == null) {
             return;
         }
 

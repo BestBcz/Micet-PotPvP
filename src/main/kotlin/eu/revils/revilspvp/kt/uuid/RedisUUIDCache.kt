@@ -12,7 +12,9 @@ class RedisUUIDCache : UUIDCache() {
     }
 
     override fun updateCache(uuid: UUID, name: String) {
-        MicetPvP.getInstance().redis.runRedisCommand { redis -> redis.hset(KEY, uuid.toString(), name) }
+        eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy.write(uuid) {
+            MicetPvP.getInstance().redis.runRedisCommand { redis -> redis.hset(KEY, uuid.toString(), name) }
+        }
     }
 
     companion object {

@@ -126,7 +126,9 @@ public class BotDuelHandler {
         if (pendingDuel == null || !playerUuid.equals(pendingDuel.getPlayerUuid())) {
             return null;
         }
-        return pendingBotDuels.remove(requestToken, pendingDuel) ? pendingDuel : null;
+        if (!pendingBotDuels.remove(requestToken, pendingDuel)) return null;
+        BotIdentityBridge.forget(requestToken);
+        return pendingDuel;
     }
 
     public boolean isPendingDuel(PendingBotDuel pendingDuel) {
@@ -341,7 +343,7 @@ public class BotDuelHandler {
 
         if (!BotIdentityBridge.isReady()) {
             abortPendingBotMatch(pendingMatch.getOwnerUuid(), ChatColor.RED
-                    + "Bot identity registration unavailable. Ask an administrator to check AquaCore and BotIdentity.SecretFile.");
+                    + "Bot authentication unavailable. Ask an administrator to check BotIdentity.SecretFile.");
             return 0;
         }
         int missingCount = pendingMatch.getMissingRequestCount();
@@ -713,6 +715,7 @@ public class BotDuelHandler {
     }
 
     private void sendBotRequestCancelled(String requestToken) {
+        BotIdentityBridge.forget(requestToken);
         if (requestToken == null || requestToken.isEmpty()) {
             return;
         }
