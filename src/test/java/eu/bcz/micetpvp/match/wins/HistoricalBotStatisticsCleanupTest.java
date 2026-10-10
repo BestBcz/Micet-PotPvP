@@ -19,13 +19,14 @@ public class HistoricalBotStatisticsCleanupTest {
     private final UUID human = UUID.randomUUID(), bot = UUID.randomUUID();
     private final Map<String, Map<String, Document>> records = new HashMap<>();
     private HistoricalBotStatisticsCleanup cleanup;
-    private Path plans, backups;
+    private Path plans;
     private boolean failLegacyDeletion;
+    private boolean failStatisticsDeletion;
     private final Predicate<String> matcher = name -> BotUsernameRules.matchesCurrent(name)
             || BotUsernameRules.matchesLegacy(name, "BUILDUHC") || BotUsernameRules.matchesLegacy(name, "NOMISPLACE");
 
     @Before public void setup() throws Exception {
-        plans = temporary.newFolder("plans").toPath(); backups = temporary.newFolder("backups").toPath();
+        plans = temporary.newFolder("plans").toPath();
         records.put("matches", new LinkedHashMap<>());
         records.put("playerStatistics", new LinkedHashMap<>());
         records.put(MongoMatchWinStore.LEGACY, new LinkedHashMap<>());
@@ -38,15 +39,22 @@ public class HistoricalBotStatisticsCleanupTest {
             MongoCollection<Document> collection = collection(name);
             when(database.getCollection(name)).thenReturn(collection);
         }
-        cleanup = new HistoricalBotStatisticsCleanup(database, plans, new BotStatisticsFileBackups(backups));
+        cleanup = new HistoricalBotStatisticsCleanup(database, plans);
     }
 
-    @Test public void clearsAllThreeHistoricalFormatsWithFileBackupsAndNoNewDatabaseData() throws Exception {
+    @Test public void clearsAllThreeHistoricalFormatsWithoutBackupsOrNewDatabaseData() throws Exception {
         UUID older = UUID.randomUUID(), current = UUID.randomUUID();
         player(older, "NOMISPLACEkVE", 100L); player(current, "_NLTXHR", 50L);
         Document audit = cleanup.audit(matcher, uuid -> false, Collections.emptySet());
         String id = audit.getString("id");
         assertEquals(3L, audit.getLong("count").longValue());
+        try (Stream<String> entries = Files.lines(plans.resolve(id + ".jsonl"))) {
+            entries.map(Document::parse).forEach(entry -> {
+                assertFalse(entry.containsKey("matches"));
+                assertFalse(entry.containsKey("playerStatistics"));
+                assertNotNull(entry.get("fingerprints", Document.class));
+            });
+        }
         assertEquals(3, cleanup.show(id, 1).size());
         MatchWinMigrationTest.MemoryQualifications qualifications = new MatchWinMigrationTest.MemoryQualifications();
         qualifications.counts.put(human, 19L); qualifications.counts.put(bot, 500L);
@@ -61,7 +69,9 @@ public class HistoricalBotStatisticsCleanupTest {
         assertFalse(Files.exists(plans.resolve(id + ".csv")));
         assertFalse(Files.exists(plans.resolve(id + ".progress")));
         assertEquals(Collections.singleton("human-match"), records.get(MongoMatchWinStore.LEGACY).keySet());
-        try (Stream<Path> files = Files.list(backups)) { assertEquals(7, files.count()); }
+        try (Stream<Path> files = Files.walk(temporary.getRoot().toPath())) {
+            assertFalse(files.anyMatch(file -> file.getFileName().toString().contains("backup")));
+        }
         assertEquals(result, cleanup.apply(id, qualifications, Collections.emptySet()));
     }
 
@@ -76,7 +86,6 @@ public class HistoricalBotStatisticsCleanupTest {
         assertTrue(Files.exists(plans.resolve(id + ".jsonl")));
         assertEquals(1L, cleanup.apply(id, qualifications, Collections.emptySet()).getLong("cleaned").longValue());
         assertFalse(qualifications.counts.containsKey(bot));
-        try (Stream<Path> files = Files.list(backups)) { assertEquals(3, files.count()); }
     }
 
     @Test public void onlineOrChangedCandidateIsRetainedAndHumanNameCanBeExcluded() {
@@ -112,7 +121,6 @@ public class HistoricalBotStatisticsCleanupTest {
         assertTrue(Files.exists(plans.resolve(id + ".jsonl")));
         cleanup.apply(id, new MatchWinMigrationTest.MemoryQualifications(), Collections.emptySet());
         assertEquals(Collections.singleton("human-match"), records.get(MongoMatchWinStore.LEGACY).keySet());
-        try (Stream<Path> files = Files.list(backups)) { assertEquals(3, files.count()); }
     }
 
     @Test public void historicalBotWithNoCurrentProfileStillHasItsLegacyGamesRemoved() {
@@ -120,6 +128,20 @@ public class HistoricalBotStatisticsCleanupTest {
         Document audit = cleanup.audit(matcher, uuid -> false, Collections.emptySet());
         assertEquals(1L, audit.getLong("count").longValue());
         cleanup.apply(audit.getString("id"), new MatchWinMigrationTest.MemoryQualifications(), Collections.emptySet());
+        assertEquals(Collections.singleton("human-match"), records.get(MongoMatchWinStore.LEGACY).keySet());
+    }
+
+    @Test public void partialDocumentDeletionResumesUsingOnlyDurableIntent() throws Exception {
+        String id = cleanup.audit(matcher, uuid -> false, Collections.emptySet()).getString("id");
+        failStatisticsDeletion = true;
+        try { cleanup.apply(id, new MatchWinMigrationTest.MemoryQualifications(), Collections.emptySet()); fail("Must report partial deletion"); }
+        catch (IllegalStateException expected) { }
+        assertFalse(records.get("matches").containsKey(bot.toString()));
+        assertTrue(records.get("playerStatistics").containsKey(bot.toString()));
+        String progress = new String(Files.readAllBytes(plans.resolve(id + ".progress")), java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(progress.contains(bot + " deleting"));
+        assertEquals(1L, cleanup.apply(id, new MatchWinMigrationTest.MemoryQualifications(), Collections.emptySet()).getLong("cleaned").longValue());
+        assertFalse(records.get("playerStatistics").containsKey(bot.toString()));
         assertEquals(Collections.singleton("human-match"), records.get(MongoMatchWinStore.LEGACY).keySet());
     }
 
@@ -158,6 +180,9 @@ public class HistoricalBotStatisticsCleanupTest {
             Document filter = (Document) call.getArguments()[0];
             if (failLegacyDeletion && name.equals(MongoMatchWinStore.LEGACY)) {
                 failLegacyDeletion = false; throw new IllegalStateException("archive storage unavailable");
+            }
+            if (failStatisticsDeletion && name.equals("playerStatistics")) {
+                failStatisticsDeletion = false; throw new IllegalStateException("statistics storage unavailable");
             }
             Document current = values.get(filter.getString("_id"));
             List<?> equality = (List<?>) filter.get("$expr", Document.class).get("$eq");

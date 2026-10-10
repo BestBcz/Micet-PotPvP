@@ -10,8 +10,9 @@ public final class HistoricalBotStatisticsAudit {
     public enum Result { CLEANED, CHANGED }
     public interface Store {
         Document find(BotStatisticsCleanup.Source source, UUID uuid);
-        boolean backedUp(BotStatisticsCleanup.Source source, UUID uuid, Document original);
-        void backup(BotStatisticsCleanup.Source source, UUID uuid, Document original);
+        boolean deletionStarted(UUID uuid);
+        /** Durably record approval to start deletion before changing any source. */
+        void beginDeletion(UUID uuid);
         void deleteSnapshot(BotStatisticsCleanup.Source source, UUID uuid, Document original);
     }
 
@@ -55,15 +56,16 @@ public final class HistoricalBotStatisticsAudit {
         UUID uuid = UUID.fromString(entry.getString("uuid"));
         Map<BotStatisticsCleanup.Source, Document> current = new EnumMap<>(BotStatisticsCleanup.Source.class);
         for (BotStatisticsCleanup.Source source : BotStatisticsCleanup.Source.values()) {
-            Document snapshot = entry.get(source.collection, Document.class);
+            Document fingerprints = entry.get("fingerprints", Document.class);
+            // Older review plans contained snapshots; they remain readable without creating backups.
+            String fingerprint = fingerprints == null ? BotStatisticsAuditFiles.fingerprint(entry.get(source.collection, Document.class))
+                    : fingerprints.getString(source.collection);
             Document now = store.find(source, uuid);
-            if (!Objects.equals(snapshot, now)
-                    && !(now == null && snapshot != null && store.backedUp(source, uuid, snapshot))) return Result.CHANGED;
+            if (!Objects.equals(fingerprint, BotStatisticsAuditFiles.fingerprint(now))
+                    && !(now == null && fingerprint != null && store.deletionStarted(uuid))) return Result.CHANGED;
             current.put(source, now);
         }
-        // Back up both documents before deleting either source.
-        for (Map.Entry<BotStatisticsCleanup.Source, Document> item : current.entrySet())
-            if (item.getValue() != null) store.backup(item.getKey(), uuid, item.getValue());
+        store.beginDeletion(uuid);
         for (Map.Entry<BotStatisticsCleanup.Source, Document> item : current.entrySet())
             if (item.getValue() != null) store.deleteSnapshot(item.getKey(), uuid, item.getValue());
         return Result.CLEANED;

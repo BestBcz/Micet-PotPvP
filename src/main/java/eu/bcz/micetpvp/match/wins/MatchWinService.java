@@ -82,8 +82,8 @@ public final class MatchWinService implements Listener {
     private BotStatisticsCleanup.Report cleanupConfirmedBots() {
         BotStatisticsCleanup.Report report;
         try (Jedis redis = plugin.redis.getLocalJedisPool().getResource()) {
-            report = new BotStatisticsCleanup().run(new MongoBotStatisticsCleanupStore(plugin.getMongoDatabase(), fileBackups(),
-                            bots -> new HistoricalBotStatisticsCleanup(plugin.getMongoDatabase(), auditFolder(), fileBackups()).deleteLegacy(bots)),
+            report = new BotStatisticsCleanup().run(new MongoBotStatisticsCleanupStore(plugin.getMongoDatabase(),
+                            bots -> new HistoricalBotStatisticsCleanup(plugin.getMongoDatabase(), auditFolder()).deleteLegacy(bots)),
                     new RedisQualifications(redis), identities);
         }
         plugin.getLogger().info("Confirmed bot statistics cleanup: checked=" + report.checkedPlayers
@@ -119,7 +119,7 @@ public final class MatchWinService implements Listener {
                 || kits.stream().anyMatch(kit -> BotUsernameRules.matchesLegacy(name, kit));
         submit("Historical bot statistics audit", () -> {
             try {
-                Document report = new HistoricalBotStatisticsCleanup(plugin.getMongoDatabase(), auditFolder(), fileBackups())
+                Document report = new HistoricalBotStatisticsCleanup(plugin.getMongoDatabase(), auditFolder())
                         .audit(matcher, identities, excluded);
                 deliver(() -> complete.accept(report));
             } catch (RuntimeException error) { deliver(() -> failed.accept(error.getMessage())); throw error; }
@@ -129,7 +129,7 @@ public final class MatchWinService implements Listener {
     public void showHistoricalBotAudit(String id, int page, Consumer<List<Document>> complete, Consumer<String> failed) {
         submit("Show historical bot statistics audit", () -> {
             try {
-                List<Document> entries = new HistoricalBotStatisticsCleanup(plugin.getMongoDatabase(), auditFolder(), fileBackups()).show(id, page);
+                List<Document> entries = new HistoricalBotStatisticsCleanup(plugin.getMongoDatabase(), auditFolder()).show(id, page);
                 deliver(() -> complete.accept(entries));
             } catch (RuntimeException error) { deliver(() -> failed.accept(error.getMessage())); throw error; }
         });
@@ -140,7 +140,7 @@ public final class MatchWinService implements Listener {
         for (Player player : Bukkit.getOnlinePlayers()) online.add(player.getUniqueId());
         submit("Apply historical bot statistics cleanup", () -> {
             try (Jedis redis = plugin.redis.getLocalJedisPool().getResource()) {
-                Document report = new HistoricalBotStatisticsCleanup(plugin.getMongoDatabase(), auditFolder(), fileBackups())
+                Document report = new HistoricalBotStatisticsCleanup(plugin.getMongoDatabase(), auditFolder())
                         .apply(id, new RedisQualifications(redis), online);
                 deliver(() -> complete.accept(report));
             } catch (RuntimeException error) { deliver(() -> failed.accept(error.getMessage())); throw error; }
@@ -148,9 +148,6 @@ public final class MatchWinService implements Listener {
     }
 
     private java.nio.file.Path auditFolder() { return plugin.getDataFolder().toPath().resolve("bot-statistics-audits"); }
-    private BotStatisticsFileBackups fileBackups() {
-        return new BotStatisticsFileBackups(plugin.getDataFolder().toPath().resolve("bot-statistics-backups"));
-    }
 
     private void refreshOnlineQualifications() {
         List<UUID> online = new ArrayList<>();

@@ -7,16 +7,14 @@ import java.util.stream.*;
 
 final class MongoBotStatisticsCleanupStore implements BotStatisticsCleanup.Store {
     private final MongoDatabase database;
-    private final BotStatisticsFileBackups backups;
     private final java.util.function.Consumer<Set<UUID>> preparation;
 
-    MongoBotStatisticsCleanupStore(MongoDatabase database, BotStatisticsFileBackups backups) {
-        this(database, backups, bots -> { });
+    MongoBotStatisticsCleanupStore(MongoDatabase database) {
+        this(database, bots -> { });
     }
 
-    MongoBotStatisticsCleanupStore(MongoDatabase database, BotStatisticsFileBackups backups,
-                                   java.util.function.Consumer<Set<UUID>> preparation) {
-        this.database = database; this.backups = backups; this.preparation = preparation;
+    MongoBotStatisticsCleanupStore(MongoDatabase database, java.util.function.Consumer<Set<UUID>> preparation) {
+        this.database = database; this.preparation = preparation;
     }
 
     @Override public void prepare(Set<UUID> bots) { preparation.accept(bots); }
@@ -28,24 +26,15 @@ final class MongoBotStatisticsCleanupStore implements BotStatisticsCleanup.Store
                 .onClose(cursor::close);
     }
 
-    @Override public boolean backupAndDelete(BotStatisticsCleanup.Source source, UUID uuid) {
+    @Override public boolean delete(BotStatisticsCleanup.Source source, UUID uuid) {
         Document original = find(source, uuid);
         if (original == null) return false;
-        backup(source, uuid, original);
         deleteSnapshot(source, uuid, original);
         return true;
     }
 
     Document find(BotStatisticsCleanup.Source source, UUID uuid) {
         return database.getCollection(source.collection).find(new Document("_id", uuid.toString())).first();
-    }
-
-    void backup(BotStatisticsCleanup.Source source, UUID uuid, Document original) {
-        backups.save(source, uuid, original);
-    }
-
-    boolean backedUp(BotStatisticsCleanup.Source source, Document original) {
-        return backups.exists(source, original);
     }
 
     void deleteSnapshot(BotStatisticsCleanup.Source source, UUID uuid, Document original) {

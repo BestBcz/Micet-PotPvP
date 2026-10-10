@@ -12,15 +12,14 @@ import java.util.function.Predicate;
 import java.util.stream.*;
 
 /** One-time cleanup plans and progress live in server files, not the player database. */
-final class HistoricalBotStatisticsCleanup implements HistoricalBotStatisticsAudit.Store {
+final class HistoricalBotStatisticsCleanup {
     private final MongoDatabase database;
     private final MongoBotStatisticsCleanupStore documents;
     private final Path folder;
-    private final BotStatisticsFileBackups backups;
 
-    HistoricalBotStatisticsCleanup(MongoDatabase database, Path folder, BotStatisticsFileBackups backups) {
-        this.database = database; this.folder = folder; this.backups = backups;
-        documents = new MongoBotStatisticsCleanupStore(database, backups);
+    HistoricalBotStatisticsCleanup(MongoDatabase database, Path folder) {
+        this.database = database; this.folder = folder;
+        documents = new MongoBotStatisticsCleanupStore(database);
     }
 
     private Stream<Document> rows(String collection, Document projection) {
@@ -53,7 +52,8 @@ final class HistoricalBotStatisticsCleanup implements HistoricalBotStatisticsAud
                     Document wins = find(BotStatisticsCleanup.Source.MATCHES, item.getKey());
                     Document statistics = find(BotStatisticsCleanup.Source.STATISTICS, item.getKey());
                     Document entry = new Document("uuid", item.getKey().toString()).append("names", new ArrayList<>(item.getValue()))
-                            .append("matches", wins).append("playerStatistics", statistics);
+                            .append("fingerprints", new Document("matches", BotStatisticsAuditFiles.fingerprint(wins))
+                                    .append("playerStatistics", BotStatisticsAuditFiles.fingerprint(statistics)));
                     output.write(entry.toJson()); output.newLine();
                     Document global = statistics == null ? null : statistics.get("GLOBAL", Document.class);
                     csv.write(item.getKey() + "," + String.join("|", item.getValue()) + ","
@@ -99,26 +99,37 @@ final class HistoricalBotStatisticsCleanup implements HistoricalBotStatisticsAud
             if (Files.exists(progressFile)) try (Stream<String> rows = Files.lines(progressFile, StandardCharsets.UTF_8)) {
                 rows.forEach(line -> {
                     String[] parts = line.split(" ");
-                    // A truncated last write is retried using the durable original backups.
-                    if (parts.length == 2 && ("cleaned".equals(parts[1]) || "changed".equals(parts[1]))) done.put(parts[0], parts[1]);
+                    if (parts.length == 2 && ("cleaned".equals(parts[1]) || "changed".equals(parts[1])
+                            || "deleting".equals(parts[1]))) done.put(parts[0], parts[1]);
                 });
             }
             try (Stream<String> entries = Files.lines(plan, StandardCharsets.UTF_8);
                  FileChannel progress = FileChannel.open(progressFile, StandardOpenOption.CREATE, StandardOpenOption.WRITE, StandardOpenOption.APPEND)) {
+                HistoricalBotStatisticsAudit.Store deletions = new HistoricalBotStatisticsAudit.Store() {
+                    @Override public Document find(BotStatisticsCleanup.Source source, UUID uuid) { return documents.find(source, uuid); }
+                    @Override public boolean deletionStarted(UUID uuid) { return "deleting".equals(done.get(uuid.toString())); }
+                    @Override public void beginDeletion(UUID uuid) {
+                        if (deletionStarted(uuid)) return;
+                        try {
+                            appendProgress(progress, uuid.toString(), "deleting");
+                            done.put(uuid.toString(), "deleting");
+                        } catch (IOException error) { throw new IllegalStateException("Cannot record cleanup progress", error); }
+                    }
+                    @Override public void deleteSnapshot(BotStatisticsCleanup.Source source, UUID uuid, Document original) {
+                        documents.deleteSnapshot(source, uuid, original);
+                    }
+                };
                 Iterator<String> cursor = entries.iterator();
                 while (cursor.hasNext()) {
                     Document entry = Document.parse(cursor.next());
                     String player = entry.getString("uuid");
-                    if (done.containsKey(player)) continue;
+                    if (done.containsKey(player) && !"deleting".equals(done.get(player))) continue;
                     UUID uuid = UUID.fromString(player);
                     HistoricalBotStatisticsAudit.Result result = online.contains(uuid)
-                            ? HistoricalBotStatisticsAudit.Result.CHANGED : HistoricalBotStatisticsAudit.apply(entry, this);
+                            ? HistoricalBotStatisticsAudit.Result.CHANGED : HistoricalBotStatisticsAudit.apply(entry, deletions);
                     if (result == HistoricalBotStatisticsAudit.Result.CLEANED) qualifications.delete(uuid);
                     String status = result == HistoricalBotStatisticsAudit.Result.CLEANED ? "cleaned" : "changed";
-                    // Begin each append with a newline so a torn previous append cannot merge entries.
-                    ByteBuffer bytes = StandardCharsets.UTF_8.encode("\n" + player + " " + status + "\n");
-                    while (bytes.hasRemaining()) progress.write(bytes);
-                    progress.force(true);
+                    appendProgress(progress, player, status);
                     done.put(player, status);
                 }
             }
@@ -127,7 +138,7 @@ final class HistoricalBotStatisticsCleanup implements HistoricalBotStatisticsAud
             Set<UUID> bots = new HashSet<>();
             done.forEach((uuid, status) -> { if ("cleaned".equals(status)) bots.add(UUID.fromString(uuid)); });
             deleteLegacy(bots);
-            BotStatisticsFileBackups.writeAtomic(resultFile, result.toJson());
+            BotStatisticsAuditFiles.writeAtomic(resultFile, result.toJson());
             discardPlan(id);
             return result;
         } catch (IOException | OverlappingFileLockException error) { throw new IllegalStateException("Historical bot cleanup failed; apply the same batch to resume", error); }
@@ -141,7 +152,6 @@ final class HistoricalBotStatisticsCleanup implements HistoricalBotStatisticsAud
                 .batchSize(100).iterator()) {
             while (cursor.hasNext()) {
                 Document original = cursor.next();
-                backups.save(MongoMatchWinStore.LEGACY, original);
                 Document exact = new Document("_id", original.get("_id")).append("$expr", new Document("$eq",
                         Arrays.asList("$$ROOT", new Document("$literal", original))));
                 if (legacy.deleteOne(exact).getDeletedCount() != 1)
@@ -155,8 +165,12 @@ final class HistoricalBotStatisticsCleanup implements HistoricalBotStatisticsAud
         Files.deleteIfExists(folder.resolve(id + ".csv"));
         Files.deleteIfExists(folder.resolve(id + ".progress"));
     }
-    @Override public Document find(BotStatisticsCleanup.Source source, UUID uuid) { return documents.find(source, uuid); }
-    @Override public boolean backedUp(BotStatisticsCleanup.Source source, UUID uuid, Document original) { return documents.backedUp(source, original); }
-    @Override public void backup(BotStatisticsCleanup.Source source, UUID uuid, Document original) { documents.backup(source, uuid, original); }
-    @Override public void deleteSnapshot(BotStatisticsCleanup.Source source, UUID uuid, Document original) { documents.deleteSnapshot(source, uuid, original); }
+    private Document find(BotStatisticsCleanup.Source source, UUID uuid) { return documents.find(source, uuid); }
+
+    private static void appendProgress(FileChannel progress, String player, String status) throws IOException {
+        // A newline keeps a torn previous append separate from the next complete record.
+        ByteBuffer bytes = StandardCharsets.UTF_8.encode("\n" + player + " " + status + "\n");
+        while (bytes.hasRemaining()) progress.write(bytes);
+        progress.force(true);
+    }
 }

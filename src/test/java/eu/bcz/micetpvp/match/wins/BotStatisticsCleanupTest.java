@@ -24,9 +24,7 @@ public class BotStatisticsCleanupTest {
         assertEquals(Long.valueOf(42), store.rows.get(BotStatisticsCleanup.Source.MATCHES).get(human).getLong("wins"));
         assertEquals("_ABC123", store.rows.get(BotStatisticsCleanup.Source.STATISTICS).get(human).getString("lastUsername"));
         assertEquals(Collections.singletonMap(human, 19L), qualification.counts);
-        assertEquals(2, store.backups.size());
-        assertEquals(Long.valueOf(500), store.backups.get(0).getLong("wins"));
-        assertEquals("BOT_BUILDUHCFR5", store.backups.get(1).getString("lastUsername"));
+        assertEquals(Arrays.asList(BotStatisticsCleanup.Source.MATCHES, BotStatisticsCleanup.Source.STATISTICS), store.deletions);
         assertEquals(2, store.closed);
         for (Integer count : queries.values()) assertEquals(Integer.valueOf(1), count);
     }
@@ -38,7 +36,7 @@ public class BotStatisticsCleanupTest {
         assertEquals(0, report.botPlayers);
         assertEquals(2, store.rows.get(BotStatisticsCleanup.Source.MATCHES).size());
         assertEquals(2, store.rows.get(BotStatisticsCleanup.Source.STATISTICS).size());
-        assertTrue(store.backups.isEmpty());
+        assertTrue(store.deletions.isEmpty());
         assertEquals(3, qualification.counts.size());
     }
 
@@ -52,13 +50,13 @@ public class BotStatisticsCleanupTest {
             });
             fail("Failed identity lookup must abort cleanup");
         } catch (IllegalStateException expected) { }
-        assertTrue(store.backups.isEmpty());
+        assertTrue(store.deletions.isEmpty());
         assertEquals(2, store.rows.get(BotStatisticsCleanup.Source.MATCHES).size());
         assertEquals(3, qualification.counts.size());
         assertEquals(2, store.closed);
     }
 
-    @Test public void interruptedCleanupResumesWithoutTouchingHumanCountersOrDuplicatingBackups() {
+    @Test public void interruptedCleanupResumesWithoutTouchingHumanCountersOrRepeatingDeletions() {
         MemoryStore store = populatedStore();
         MatchWinMigrationTest.MemoryQualifications qualification = qualifications();
         qualification.failDeleteOnce = bot;
@@ -71,7 +69,7 @@ public class BotStatisticsCleanupTest {
         assertTrue(qualification.counts.containsKey(bot));
         new BotStatisticsCleanup().run(store, qualification, bot::equals);
         assertFalse(qualification.counts.containsKey(bot));
-        assertEquals(2, store.backups.size());
+        assertEquals(2, store.deletions.size());
         assertEquals(Long.valueOf(42), store.rows.get(BotStatisticsCleanup.Source.MATCHES).get(human).getLong("wins"));
         assertEquals(Long.valueOf(19), qualification.counts.get(human));
     }
@@ -109,7 +107,7 @@ public class BotStatisticsCleanupTest {
 
     private static final class MemoryStore implements BotStatisticsCleanup.Store {
         final Map<BotStatisticsCleanup.Source, Map<UUID, Document>> rows = new EnumMap<>(BotStatisticsCleanup.Source.class);
-        final List<Document> backups = new ArrayList<>();
+        final List<BotStatisticsCleanup.Source> deletions = new ArrayList<>();
         int closed;
         Document extra;
         MemoryStore() { for (BotStatisticsCleanup.Source source : BotStatisticsCleanup.Source.values()) rows.put(source, new LinkedHashMap<>()); }
@@ -118,10 +116,10 @@ public class BotStatisticsCleanupTest {
             if (extra != null) result = Stream.concat(result, Stream.of(extra));
             return result.onClose(() -> closed++);
         }
-        @Override public boolean backupAndDelete(BotStatisticsCleanup.Source source, UUID uuid) {
+        @Override public boolean delete(BotStatisticsCleanup.Source source, UUID uuid) {
             Document original = rows.get(source).get(uuid);
             if (original == null) return false;
-            backups.add(original);
+            deletions.add(source);
             rows.get(source).remove(uuid);
             return true;
         }

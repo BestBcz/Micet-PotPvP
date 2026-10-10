@@ -26,12 +26,12 @@ public class HistoricalBotStatisticsAuditTest {
         assertFalse(HistoricalBotStatisticsAudit.candidate(names.get(human), BotUsernameRules::matchesCurrent));
     }
 
-    @Test public void approvedBatchBacksUpBothDocumentsBeforeDeletingAndCreatesNoIdentity() {
+    @Test public void approvedBatchRecordsDeletionIntentThenDeletesWithoutBackupOrIdentity() {
         MemoryStore store = new MemoryStore();
         assertEquals(HistoricalBotStatisticsAudit.Result.CLEANED, HistoricalBotStatisticsAudit.apply(store.entry(), store));
-        assertEquals(Arrays.asList("backup:matches", "backup:playerStatistics", "delete:matches", "delete:playerStatistics"), store.operations);
+        assertEquals(Arrays.asList("start", "delete:matches", "delete:playerStatistics"), store.operations);
         assertTrue(store.current.isEmpty());
-        assertEquals(2, store.backups.size());
+        assertTrue(store.started);
     }
 
     @Test public void changedStatisticsSkipWholePlayerWithoutAnyDeletion() {
@@ -43,16 +43,16 @@ public class HistoricalBotStatisticsAuditTest {
         assertEquals(2, store.current.size());
     }
 
-    @Test public void failedSecondBackupKeepsBothOriginals() {
+    @Test public void failedDeletionJournalKeepsBothOriginals() {
         MemoryStore store = new MemoryStore();
-        store.failBackup = true;
-        try { HistoricalBotStatisticsAudit.apply(store.entry(), store); fail("Cannot delete before all backups succeed"); }
+        store.failJournal = true;
+        try { HistoricalBotStatisticsAudit.apply(store.entry(), store); fail("Cannot delete before progress is durable"); }
         catch (IllegalStateException expected) { }
         assertEquals(2, store.current.size());
-        assertEquals(Arrays.asList("backup:matches"), store.operations);
+        assertTrue(store.operations.isEmpty());
     }
 
-    @Test public void interruptedDeletionResumesFromFileBackupsWithoutIdentityRegistration() {
+    @Test public void interruptedDeletionResumesFromProgressWithoutBackupsOrIdentityRegistration() {
         MemoryStore store = new MemoryStore();
         Document entry = store.entry();
         store.failDelete = true;
@@ -61,15 +61,25 @@ public class HistoricalBotStatisticsAuditTest {
         assertFalse(store.current.containsKey(BotStatisticsCleanup.Source.MATCHES));
         assertEquals(HistoricalBotStatisticsAudit.Result.CLEANED, HistoricalBotStatisticsAudit.apply(entry, store));
         assertTrue(store.current.isEmpty());
-        assertEquals(2, store.backups.size());
+        assertEquals(Arrays.asList("start", "delete:matches", "delete:playerStatistics"), store.operations);
     }
 
-    @Test public void disappearanceWithoutVerifiedBackupIsNotAssumedToBeOurDeletion() {
+    @Test public void disappearanceWithoutRecordedIntentIsNotAssumedToBeOurDeletion() {
         MemoryStore store = new MemoryStore();
         Document entry = store.entry();
         store.current.remove(BotStatisticsCleanup.Source.MATCHES);
         assertEquals(HistoricalBotStatisticsAudit.Result.CHANGED, HistoricalBotStatisticsAudit.apply(entry, store));
         assertTrue(store.operations.isEmpty());
+    }
+
+    @Test public void existingSnapshotReviewPlansRemainUsableWithoutBackupFiles() {
+        MemoryStore store = new MemoryStore();
+        Document entry = new Document("uuid", bot.toString())
+                .append("matches", store.current.get(BotStatisticsCleanup.Source.MATCHES))
+                .append("playerStatistics", store.current.get(BotStatisticsCleanup.Source.STATISTICS));
+        assertEquals(HistoricalBotStatisticsAudit.Result.CLEANED, HistoricalBotStatisticsAudit.apply(entry, store));
+        assertTrue(store.current.isEmpty());
+        assertEquals(Arrays.asList("start", "delete:matches", "delete:playerStatistics"), store.operations);
     }
 
     @Test public void bothStreamsCloseEvenIfStatisticsReadFails() {
@@ -84,23 +94,23 @@ public class HistoricalBotStatisticsAuditTest {
 
     private final class MemoryStore implements HistoricalBotStatisticsAudit.Store {
         final Map<BotStatisticsCleanup.Source, Document> current = new EnumMap<>(BotStatisticsCleanup.Source.class);
-        final Map<BotStatisticsCleanup.Source, Document> backups = new EnumMap<>(BotStatisticsCleanup.Source.class);
         final List<String> operations = new ArrayList<>();
-        boolean failBackup, failDelete;
+        boolean failJournal, failDelete, started;
         MemoryStore() {
             current.put(BotStatisticsCleanup.Source.MATCHES, new Document("_id", bot.toString()).append("wins", 500L));
             current.put(BotStatisticsCleanup.Source.STATISTICS, new Document("_id", bot.toString()).append("lastUsername", "BOT_BUILDUHCFR5"));
         }
         Document entry() {
             return new Document("uuid", bot.toString()).append("names", Arrays.asList("BOT_BUILDUHCFR5"))
-                    .append("matches", current.get(BotStatisticsCleanup.Source.MATCHES))
-                    .append("playerStatistics", current.get(BotStatisticsCleanup.Source.STATISTICS));
+                    .append("fingerprints", new Document("matches", BotStatisticsAuditFiles.fingerprint(current.get(BotStatisticsCleanup.Source.MATCHES)))
+                            .append("playerStatistics", BotStatisticsAuditFiles.fingerprint(current.get(BotStatisticsCleanup.Source.STATISTICS))));
         }
         public Document find(BotStatisticsCleanup.Source source, UUID uuid) { return current.get(source); }
-        public boolean backedUp(BotStatisticsCleanup.Source source, UUID uuid, Document original) { return original.equals(backups.get(source)); }
-        public void backup(BotStatisticsCleanup.Source source, UUID uuid, Document original) {
-            if (failBackup && source == BotStatisticsCleanup.Source.STATISTICS) throw new IllegalStateException("file storage unavailable");
-            operations.add("backup:" + source.collection); backups.put(source, original);
+        public boolean deletionStarted(UUID uuid) { return started; }
+        public void beginDeletion(UUID uuid) {
+            if (started) return;
+            if (failJournal) throw new IllegalStateException("progress storage unavailable");
+            operations.add("start"); started = true;
         }
         public void deleteSnapshot(BotStatisticsCleanup.Source source, UUID uuid, Document original) {
             if (failDelete && source == BotStatisticsCleanup.Source.STATISTICS) { failDelete = false; throw new IllegalStateException("delete failed"); }

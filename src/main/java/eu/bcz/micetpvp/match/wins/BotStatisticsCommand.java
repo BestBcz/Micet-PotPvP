@@ -40,24 +40,24 @@ public final class BotStatisticsCommand {
         }, error -> sender.sendMessage(ChatColor.RED + "无法查看该审计，详情见服务器日志。"));
     }
 
-    @Command(names = {"botstats apply"}, permission = "op", description = "Back up and delete an approved historical bot batch")
+    @Command(names = {"botstats apply"}, permission = "op", description = "Delete an approved historical bot batch")
     public static void apply(CommandSender sender, @Param(name = "audit-id") String id) {
         MatchWinService wins = ready(sender);
         if (wins == null) return;
-        sender.sendMessage(ChatColor.YELLOW + "正在备份并清理该批次；不会保存旧 bot 身份名单。");
+        sender.sendMessage(ChatColor.YELLOW + "正在直接清理该批次；不会保存旧 bot 身份名单。");
         wins.applyHistoricalBotAudit(id, report -> sender.sendMessage(ChatColor.GREEN + "清理完成：删除账号 "
                         + report.get("cleaned") + "，资料变化或在线而跳过 " + report.get("changed") + "。"),
-                error -> sender.sendMessage(ChatColor.RED + "清理未完成，备份和进度保留；可再次 apply 同一批次，详情见日志。"));
+                error -> sender.sendMessage(ChatColor.RED + "清理未完成，删除进度保留；可再次 apply 同一批次，详情见日志。"));
     }
 
     @Command(names = {"botstats cleanup"}, permission = "op", description = "Clean statistics for confirmed bot identities")
     public static void cleanup(CommandSender sender) {
         MatchWinService wins = ready(sender);
         if (wins == null) return;
-        sender.sendMessage(ChatColor.YELLOW + "正在检查已登记 bot；清理前会备份原统计文档。");
+        sender.sendMessage(ChatColor.YELLOW + "正在检查并删除已确认 bot 的统计资料。");
         wins.cleanupBots(report -> sender.sendMessage(ChatColor.GREEN + "清理完成：确认 bot " + report.botPlayers
                         + "，删除 matches " + report.removedMatches + "，playerStatistics " + report.removedStatistics
                         + "。已清除对应排位资格。"),
-                error -> sender.sendMessage(ChatColor.RED + "清理未完成，可重试；原文档备份保留。详情见服务器日志。"));
+                error -> sender.sendMessage(ChatColor.RED + "清理未完成，可重试。详情见服务器日志。"));
     }
 }

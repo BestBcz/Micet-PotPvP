@@ -15,8 +15,8 @@ public final class BotStatisticsCleanup {
 
     public interface Store {
         Stream<Document> rows(Source source);
-        /** Back up the complete current document durably before deleting its exact snapshot. */
-        boolean backupAndDelete(Source source, UUID uuid);
+        /** Delete only the exact document read for this confirmed bot. */
+        boolean delete(Source source, UUID uuid);
         default void prepare(Set<UUID> bots) { }
     }
 
@@ -47,8 +47,8 @@ public final class BotStatisticsCleanup {
         report.bots.addAll(bots);
         store.prepare(bots);
         for (UUID bot : bots) {
-            if (store.backupAndDelete(Source.MATCHES, bot)) report.removedMatches++;
-            if (store.backupAndDelete(Source.STATISTICS, bot)) report.removedStatistics++;
+            if (store.delete(Source.MATCHES, bot)) report.removedMatches++;
+            if (store.delete(Source.STATISTICS, bot)) report.removedStatistics++;
             qualifications.delete(bot);
             report.deletedQualifications++;
         }
