@@ -12,7 +12,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.Function;
 
-/** Runs validation on the server thread; all registry/database work is delegated asynchronously. */
+/** Runs validation on the server thread; bot UUIDs are recognized without a database registry. */
 public final class BotIdentityBridge {
     private static BotIdentityBridge instance;
     private final MicetPvP plugin = MicetPvP.getInstance();
@@ -37,7 +37,7 @@ public final class BotIdentityBridge {
         instance = this;
         Bukkit.getScheduler().runTaskTimer(plugin, () -> attempts.entrySet().removeIf(
                 entry -> System.currentTimeMillis()-entry.getValue().registration.timestamp > 60000L), 600L, 600L);
-        plugin.getLogger().info("Bot identity protocol v1 enabled=" + (signer != null));
+        plugin.getLogger().info("Bot identity protocol v2 enabled=" + (signer != null));
     }
 
     public static boolean isReady() {
@@ -46,7 +46,7 @@ public final class BotIdentityBridge {
         if (aqua == null || !aqua.isEnabled()) return false;
         try {
             if (AquaCoreAPI.class.getMethod("isBotIdentity", UUID.class) == null) return false;
-            return AquaCoreAPI.isRegistered() && AquaCoreAPI.class.getMethod("registerBotIdentity",
+            return AquaCoreAPI.isRegistered() && Boolean.TRUE.equals(AquaCoreAPI.class.getMethod("usesStatelessBotIdentities").invoke(AquaCoreAPI.INSTANCE)) && AquaCoreAPI.class.getMethod("registerBotIdentity",
                     UUID.class, String.class, String.class, String.class) != null;
         } catch (ReflectiveOperationException | LinkageError e) { return false; }
     }
@@ -57,7 +57,7 @@ public final class BotIdentityBridge {
         catch (RuntimeException | LinkageError e) { return false; }
     }
 
-    /** Blocking registry lookup for workers. A failed lookup must never classify a bot as human. */
+    /** Stateless identity check for workers. A failed lookup must never classify a bot as human. */
     public static boolean queryRegisteredBot(UUID uuid) {
         if (uuid == null) throw new IllegalArgumentException("Missing player UUID");
         try {

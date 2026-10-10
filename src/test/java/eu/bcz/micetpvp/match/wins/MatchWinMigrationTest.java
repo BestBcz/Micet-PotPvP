@@ -157,13 +157,16 @@ public class MatchWinMigrationTest {
     }
 
     static final class MemoryQualifications implements MatchWinMigration.Qualifications {
-        UUID failOnce;
+        UUID failOnce, failDeleteOnce;
         final Map<UUID, Long> counts = new LinkedHashMap<>();
         @Override public Set<UUID> players() { return new LinkedHashSet<>(counts.keySet()); }
         @Override public void set(UUID uuid, long wins) {
             if (uuid.equals(failOnce)) { failOnce = null; throw new IllegalStateException("redis unavailable"); }
             counts.put(uuid, wins);
         }
-        @Override public void delete(UUID uuid) { counts.remove(uuid); }
+        @Override public void delete(UUID uuid) {
+            if (uuid.equals(failDeleteOnce)) { failDeleteOnce = null; throw new IllegalStateException("redis unavailable"); }
+            counts.remove(uuid);
+        }
     }
 }

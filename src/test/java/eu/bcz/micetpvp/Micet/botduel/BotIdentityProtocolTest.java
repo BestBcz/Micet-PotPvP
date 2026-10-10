@@ -9,7 +9,7 @@ import static org.junit.Assert.*;
 public class BotIdentityProtocolTest {
     private final Function<byte[],byte[]> signer=raw -> BotIdentityProtocol.sign("identity-test-secret",raw);
     private BotIdentityProtocol.Registration registration() {
-        return new BotIdentityProtocol.Registration(UUID.randomUUID(),"ABC123",UUID.randomUUID(),"Micet",UUID.randomUUID(),"_ABC123",1000000L);
+        return new BotIdentityProtocol.Registration(UUID.randomUUID(),"ABC123",UUID.randomUUID(),"Micet",gg.mineral.bot.identity.BotUuid.create(),"_ABC123",1000000L);
     }
     @Test public void signedRegistrationRoundTripsAndBindsEveryField() throws Exception {
         BotIdentityProtocol.Registration r=registration();
@@ -39,5 +39,27 @@ public class BotIdentityProtocolTest {
         assertFalse(BotUsernameRules.matchesLegacy("NODEBUFFRealPlayer","NODEBUFF"));
         assertFalse(BotUsernameRules.matchesLegacy("NODEBUFFabcd","NODEBUFF"));
         assertTrue(BotUsernameRules.matchesLegacy("ABCDEFGHIJKLAB12","abcdefghijklmnop"));
+    }
+
+    @Test public void historicalAuditIncludesOriginalThreeCharacterNames() {
+        assertTrue(BotUsernameRules.matchesLegacy("BOT_BUILDUHCFR5", "BuildUHC"));
+        assertTrue(BotUsernameRules.matchesLegacy("NOMISPLACEkVE", "NoMisplace"));
+        assertTrue(BotUsernameRules.matchesCurrent("_NLTXHR"));
+        assertFalse(BotUsernameRules.matchesLegacy("BOT_BUILDUHC", "BuildUHC"));
+        assertFalse(BotUsernameRules.matchesLegacy("BOT_BUILDUHCFR56", "BuildUHC"));
+        assertFalse(BotUsernameRules.matchesLegacy("NOMISPLACEplayer", "NoMisplace"));
+        assertFalse(BotUsernameRules.matchesLegacy("BOT_OTHERKITFR5", "BuildUHC"));
+    }
+    @Test public void unmarkedRandomUuidCannotRegisterOnStatelessBackend() throws Exception {
+        BotIdentityProtocol.Registration r=registration();
+        BotIdentityProtocol.Registration old=new BotIdentityProtocol.Registration(r.id,r.token,r.ownerUuid,r.server,UUID.randomUUID(),r.name,r.timestamp);
+        try { old.validate(r.timestamp); fail("Unmarked UUID must be rejected"); }
+        catch(java.io.IOException expected) { }
+    }
+    @Test public void validV2RegistrationUsesReservedRandomUuid() throws Exception {
+        BotIdentityProtocol.Registration r=registration();
+        assertEquals(2, BotIdentityProtocol.VERSION);
+        assertTrue(gg.mineral.bot.identity.BotUuid.isBot(r.botUuid));
+        r.validate(r.timestamp);
     }
 }

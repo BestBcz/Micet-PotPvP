@@ -2,6 +2,8 @@ package eu.bcz.micetpvp.match.wins;
 
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.Micet.botduel.BotIdentityBridge;
+import eu.bcz.micetpvp.Micet.botduel.BotUsernameRules;
+import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.listener.RankedMatchQualificationListener;
 import eu.bcz.micetpvp.match.*;
 import eu.bcz.micetpvp.match.event.MatchEndEvent;
@@ -71,9 +73,83 @@ public final class MatchWinService implements Listener {
                         + ", old matches=" + report.matches + ", bot matches=" + report.botMatches
                         + ", malformed matches=" + report.malformedMatches
                         + ", deleted bot statistics=" + report.deletedBotStatistics);
+                cleanupConfirmedBots();
                 deliver(this::refreshOnlineQualifications);
             } catch (RuntimeException error) { retryInitialization(); throw error; }
         });
+    }
+
+    private BotStatisticsCleanup.Report cleanupConfirmedBots() {
+        BotStatisticsCleanup.Report report;
+        try (Jedis redis = plugin.redis.getLocalJedisPool().getResource()) {
+            report = new BotStatisticsCleanup().run(new MongoBotStatisticsCleanupStore(plugin.getMongoDatabase(), fileBackups(),
+                            bots -> new HistoricalBotStatisticsCleanup(plugin.getMongoDatabase(), auditFolder(), fileBackups()).deleteLegacy(bots)),
+                    new RedisQualifications(redis), identities);
+        }
+        plugin.getLogger().info("Confirmed bot statistics cleanup: checked=" + report.checkedPlayers
+                + ", bots=" + report.botPlayers + ", removed matches=" + report.removedMatches
+                + ", removed playerStatistics=" + report.removedStatistics + ", invalid IDs=" + report.invalidIds);
+        return report;
+    }
+
+    public void cleanupBots(Consumer<BotStatisticsCleanup.Report> complete, Consumer<String> failed) {
+        submit("Confirmed bot statistics cleanup", () -> {
+            try {
+                BotStatisticsCleanup.Report report = cleanupConfirmedBots();
+                deliver(() -> {
+                    for (UUID bot : report.bots) updateCache(bot, 0L);
+                    complete.accept(report);
+                });
+            } catch (RuntimeException error) {
+                deliver(() -> failed.accept(error.getMessage()));
+                throw error;
+            }
+        });
+    }
+
+    public void auditHistoricalBots(Consumer<Document> complete, Consumer<String> failed) {
+        Set<String> kits = new LinkedHashSet<>(Arrays.asList("BUILDUHC", "NOMISPLACE", "NODEBUFF"));
+        for (KitType kit : KitType.getAllTypes()) kits.add(kit.getId());
+        kits.addAll(plugin.getConfig().getStringList("BotStatistics.LegacyKitIds"));
+        Set<UUID> excluded = new HashSet<>();
+        try {
+            for (String uuid : plugin.getConfig().getStringList("BotStatistics.AuditExcludedUuids")) excluded.add(UUID.fromString(uuid));
+        } catch (IllegalArgumentException error) { failed.accept("BotStatistics.AuditExcludedUuids 中存在无效 UUID。"); return; }
+        Predicate<String> matcher = name -> BotUsernameRules.matchesCurrent(name)
+                || kits.stream().anyMatch(kit -> BotUsernameRules.matchesLegacy(name, kit));
+        submit("Historical bot statistics audit", () -> {
+            try {
+                Document report = new HistoricalBotStatisticsCleanup(plugin.getMongoDatabase(), auditFolder(), fileBackups())
+                        .audit(matcher, identities, excluded);
+                deliver(() -> complete.accept(report));
+            } catch (RuntimeException error) { deliver(() -> failed.accept(error.getMessage())); throw error; }
+        });
+    }
+
+    public void showHistoricalBotAudit(String id, int page, Consumer<List<Document>> complete, Consumer<String> failed) {
+        submit("Show historical bot statistics audit", () -> {
+            try {
+                List<Document> entries = new HistoricalBotStatisticsCleanup(plugin.getMongoDatabase(), auditFolder(), fileBackups()).show(id, page);
+                deliver(() -> complete.accept(entries));
+            } catch (RuntimeException error) { deliver(() -> failed.accept(error.getMessage())); throw error; }
+        });
+    }
+
+    public void applyHistoricalBotAudit(String id, Consumer<Document> complete, Consumer<String> failed) {
+        Set<UUID> online = new HashSet<>();
+        for (Player player : Bukkit.getOnlinePlayers()) online.add(player.getUniqueId());
+        submit("Apply historical bot statistics cleanup", () -> {
+            try (Jedis redis = plugin.redis.getLocalJedisPool().getResource()) {
+                Document report = new HistoricalBotStatisticsCleanup(plugin.getMongoDatabase(), auditFolder(), fileBackups())
+                        .apply(id, new RedisQualifications(redis), online);
+                deliver(() -> complete.accept(report));
+            } catch (RuntimeException error) { deliver(() -> failed.accept(error.getMessage())); throw error; }
+        });
+    }
+
+    private java.nio.file.Path auditFolder() { return plugin.getDataFolder().toPath().resolve("bot-statistics-audits"); }
+    private BotStatisticsFileBackups fileBackups() {
+        return new BotStatisticsFileBackups(plugin.getDataFolder().toPath().resolve("bot-statistics-backups"));
     }
 
     private void refreshOnlineQualifications() {
