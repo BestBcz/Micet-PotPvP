@@ -11,9 +11,9 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import java.util.UUID;
 
 public final class PostMatchInvGeneralListener implements Listener {
-    @EventHandler
+    @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR)
     public void onMatchEnd(MatchEndEvent event) {
-        // Capture before rematch items, bot disconnects or another match change live state.
+        // Elo is settled by NORMAL listeners; bot disconnects and rematch items are still deferred.
         MicetPvP.getInstance().getPostMatchInvHandler().recordMatch(event.getMatch());
     }
 

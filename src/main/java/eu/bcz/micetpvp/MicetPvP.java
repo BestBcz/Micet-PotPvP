@@ -140,6 +140,9 @@ public final class MicetPvP extends JavaPlugin {
     @Getter
     private eu.bcz.micetpvp.match.history.MatchHistoryService matchHistoryService;
     @Getter
+    private eu.bcz.micetpvp.match.wins.MatchWinService matchWinService;
+    private StatisticsHandler statisticsHandler;
+    @Getter
     private FollowHandler followHandler;
     @Getter
     private EloHandler eloHandler;
@@ -235,7 +238,8 @@ public final class MicetPvP extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new PearlCooldownListener(), this);
         getServer().getPluginManager().registerEvents(new RankedMatchQualificationListener(), this);
         getServer().getPluginManager().registerEvents(new TabCompleteListener(), this);
-        getServer().getPluginManager().registerEvents(new StatisticsHandler(), this);
+        statisticsHandler = new StatisticsHandler();
+        getServer().getPluginManager().registerEvents(statisticsHandler, this);
         getServer().getPluginManager().registerEvents(new EventListeners(), this);
 
         FrozenScoreboardHandler.setConfiguration(MicetPvPScoreboardConfiguration.create());
@@ -288,10 +292,16 @@ public final class MicetPvP extends JavaPlugin {
                 eu.bcz.micetpvp.nomisplace.KbInputListener.getInstance(), this);
         eu.bcz.micetpvp.Micet.botduel.BotDuelHandler.getInstance().startPendingCleanupTask(this);
 
+        matchWinService = new eu.bcz.micetpvp.match.wins.MatchWinService(this);
+        getServer().getPluginManager().registerEvents(matchWinService, this);
+        matchWinService.initialize();
+
     }
 
     @Override
     public void onDisable() {
+        if (statisticsHandler != null) statisticsHandler.flush();
+        if (matchWinService != null) matchWinService.shutdown();
         if (preferenceHandler != null) preferenceHandler.shutdown();
         eu.bcz.micetpvp.util.FancyPlayerInventory.shutdown();
         if (matchHistoryService != null) matchHistoryService.shutdown();

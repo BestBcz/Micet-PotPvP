@@ -22,7 +22,6 @@ import eu.bcz.micetpvp.setting.SettingHandler;
 import net.frozenorb.qlib.nametag.FrozenNametagHandler;
 import net.hylist.profile.KnockbackProfile;
 import net.mineaus.lunar.api.LunarClientAPI;
-import org.bson.Document;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.GameMode;
@@ -31,7 +30,6 @@ import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
-import org.bukkit.craftbukkit.libs.com.google.gson.JsonObject;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -59,7 +57,6 @@ import eu.bcz.micetpvp.match.replay.ReplayableAction;
 import eu.bcz.micetpvp.util.EntitySyncUtils;
 import eu.bcz.micetpvp.util.InventoryUtils;
 import eu.bcz.micetpvp.util.ItemListener;
-import eu.bcz.micetpvp.util.MongoUtils;
 import eu.bcz.micetpvp.util.PatchedPlayerUtils;
 import eu.bcz.micetpvp.util.VisibilityUtils;
 import org.spigotmc.SpigotConfig;
@@ -75,6 +72,14 @@ public final class Match {
 
     @Getter
     private final transient UUID historyId = UUID.randomUUID();
+    private transient boolean winsRecorded;
+
+    /** Called on the server thread by the single win-settlement listener. */
+    public boolean claimWinRecording() {
+        if (winsRecorded) return false;
+        winsRecorded = true;
+        return true;
+    }
 
     @Getter
     private final KitType kitType;
@@ -538,31 +543,6 @@ public final class Match {
         }
 
         Bukkit.getPluginManager().callEvent(new MatchTerminateEvent(this));
-
-        // we have to make a few edits to the document so we use Gson (which has
-        // adapters
-        // for things like Locations) and then edit it
-        JsonObject document = MicetPvP.getGson().toJsonTree(this).getAsJsonObject();
-
-        // Draws are stored as -1, which also keeps existing winner >= 0 queries
-        // from treating either team as the winner.
-        document.addProperty("winner", teams.indexOf(winner)); // replace the full team with their index in the full
-                                                               // list
-        document.addProperty("arena", arena.getSchematic()); // replace the full arena with its schematic (website
-                                                              // doesn't care which copy we used)
-        document.add("mapRange", MicetPvP.getGson().toJsonTree(getMapRange()));
-
-        Bukkit.getScheduler().runTaskAsynchronously(MicetPvP.getInstance(), () -> {
-            // The Document#parse call really sucks. It generates literally thousands of
-            // objects per call.
-            // Hopefully we'll be moving to just posting to a web service soon enough (and
-            // then we don't have to run
-            // Mongo's stupid JSON parser)
-            Document parsedDocument = Document.parse(document.toString());
-            parsedDocument.put("startedAt", startedAt);
-            parsedDocument.put("endedAt", endedAt);
-            MongoUtils.getCollection(MatchHandler.MONGO_COLLECTION_NAME).insertOne(parsedDocument);
-        });
 
         MatchHandler matchHandler = MicetPvP.getInstance().getMatchHandler();
         LobbyHandler lobbyHandler = MicetPvP.getInstance().getLobbyHandler();

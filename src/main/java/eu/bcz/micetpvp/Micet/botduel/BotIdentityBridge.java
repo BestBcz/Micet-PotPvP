@@ -57,6 +57,19 @@ public final class BotIdentityBridge {
         catch (RuntimeException | LinkageError e) { return false; }
     }
 
+    /** Blocking registry lookup for workers. A failed lookup must never classify a bot as human. */
+    public static boolean queryRegisteredBot(UUID uuid) {
+        if (uuid == null) throw new IllegalArgumentException("Missing player UUID");
+        try {
+            if (!AquaCoreAPI.isRegistered() || AquaCoreAPI.INSTANCE == null) {
+                throw new IllegalStateException("Bot identity registry is unavailable");
+            }
+            return AquaCoreAPI.INSTANCE.isBotIdentity(uuid);
+        } catch (LinkageError error) {
+            throw new IllegalStateException("Bot identity registry API is incompatible", error);
+        }
+    }
+
     public void receive(byte[] message) {
         if (signer == null) return; // No unsigned fallback acknowledgement.
         try {

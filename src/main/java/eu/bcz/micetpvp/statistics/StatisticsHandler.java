@@ -1,9 +1,15 @@
 package eu.bcz.micetpvp.statistics;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.*;
+import java.util.logging.Level;
 
 import eu.bcz.micetpvp.MicetPvP;
+import eu.bcz.micetpvp.Micet.botduel.BotIdentityBridge;
+import eu.bcz.micetpvp.match.wins.MatchResultSnapshot;
 import eu.bcz.micetpvp.match.event.MatchTerminateEvent;
 import eu.bcz.micetpvp.util.MongoUtils;
 import org.bson.Document;
@@ -26,37 +32,42 @@ import net.minecraft.util.com.google.common.collect.ImmutableMap;
 
 public class StatisticsHandler implements Listener {
 
-    private static MongoCollection<Document> COLLECTION;
-    private Map<UUID, Map<String, Map<Statistic, Double>>> statisticsMap;
-
-    // TODO: Make the Stats save each 5 minutes, instead of each 30 seconds
+    private final MongoCollection<Document> COLLECTION;
+    private final Map<UUID, Map<String, Map<Statistic, Double>>> statisticsMap;
+    private final Predicate<UUID> identities;
+    private final Consumer<Runnable> executor;
+    private final Function<UUID, String> names;
+    private final Supplier<Collection<KitType>> kits;
+    private final Consumer<RuntimeException> errors;
 
     public StatisticsHandler() {
-        COLLECTION = MongoUtils.getCollection("playerStatistics");
+        this(MongoUtils.getCollection("playerStatistics"), BotIdentityBridge::queryRegisteredBot,
+                job -> {
+                    if (MicetPvP.getInstance().getMatchWinService() != null)
+                        MicetPvP.getInstance().getMatchWinService().submit("Player statistics", job);
+                }, uuid -> MicetPvP.getInstance().getUuidCache().name(uuid), KitType::getAllTypes,
+                error -> MicetPvP.getInstance().getLogger().log(Level.WARNING, "Unable to save player statistics", error));
+        Bukkit.getScheduler().runTaskTimer(MicetPvP.getInstance(), this::flush, 30 * 20, 30 * 20);
+    }
+
+    StatisticsHandler(MongoCollection<Document> collection, Predicate<UUID> identities,
+                      Consumer<Runnable> executor, Function<UUID, String> names,
+                      Supplier<Collection<KitType>> kits, Consumer<RuntimeException> errors) {
+        COLLECTION = collection; this.identities = identities; this.executor = executor;
+        this.names = names; this.kits = kits; this.errors = errors;
         statisticsMap = Maps.newConcurrentMap();
-
-        Bukkit.getScheduler().runTaskTimerAsynchronously(MicetPvP.getInstance(), () -> {
-
-            // long start = System.currentTimeMillis();
-            statisticsMap.keySet().forEach(this::saveStatistics);
-            // Bukkit.getLogger().info(
-            //         "Saved " + statisticsMap.size() + " statistics in " + (System.currentTimeMillis() - start) + "ms.");
-
-        }, 30 * 20, 30 * 20);
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
-        Bukkit.getScheduler().runTaskAsynchronously(MicetPvP.getInstance(), () -> {
-            loadStatistics(event.getPlayer().getUniqueId());
-        });
+        loadStatistics(event.getPlayer().getUniqueId());
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
-        Bukkit.getScheduler().runTaskAsynchronously(MicetPvP.getInstance(), () -> {
-            saveStatistics(event.getPlayer().getUniqueId());
-            unloadStatistics(event.getPlayer().getUniqueId());
+        UUID uuid = event.getPlayer().getUniqueId();
+        executor.accept(() -> {
+            try { saveNow(uuid); } finally { statisticsMap.remove(uuid); }
         });
     }
 
@@ -67,12 +78,12 @@ public class StatisticsHandler implements Listener {
         if (match.getKitType().equals(KitType.teamFight))
             return;
 
-        match.getWinningPlayers().forEach(uuid -> {
-            incrementStat(uuid, Statistic.WINS, match.getKitType());
-        });
-
-        match.getLosingPlayers().forEach(uuid -> {
-            incrementStat(uuid, Statistic.LOSSES, match.getKitType());
+        MatchResultSnapshot result = MatchResultSnapshot.capture(match);
+        String kitId = match.getKitType().getId();
+        executor.accept(() -> {
+            if (result.hasBots(identities)) return;
+            for (UUID uuid : result.winners()) incrementNow(uuid, Statistic.WINS, kitId);
+            for (UUID uuid : result.losers()) incrementNow(uuid, Statistic.LOSSES, kitId);
         });
     }
 
@@ -91,26 +102,38 @@ public class StatisticsHandler implements Listener {
             return;
         }
 
-        incrementStat(died.getUniqueId(), Statistic.DEATHS, diedMatch.getKitType());
-
-        if (killer != null) {
-            incrementStat(killer.getUniqueId(), Statistic.KILLS, diedMatch.getKitType());
-        }
+        MatchResultSnapshot result = MatchResultSnapshot.capture(diedMatch);
+        UUID diedUuid = died.getUniqueId();
+        UUID killerUuid = killer == null ? null : killer.getUniqueId();
+        String kitId = diedMatch.getKitType().getId();
+        executor.accept(() -> {
+            if (result.hasBots(identities)) return;
+            incrementNow(diedUuid, Statistic.DEATHS, kitId);
+            if (killerUuid != null && result.participants().contains(killerUuid))
+                incrementNow(killerUuid, Statistic.KILLS, kitId);
+        });
     }
 
     public void loadStatistics(UUID uuid) {
+        executor.accept(() -> {
+            statisticsMap.remove(uuid);
+            if (!identities.test(uuid)) loadNow(uuid);
+        });
+    }
+
+    private void loadNow(UUID uuid) {
         Document document = COLLECTION.find(new Document("_id", uuid.toString())).first();
 
         if (document == null) {
             document = new Document();
         }
 
-        document.put("lastUsername", MicetPvP.getInstance().getUuidCache().name(uuid));
+        document.put("lastUsername", names.apply(uuid));
 
         final Document finalDocument = document;
         Map<String, Map<Statistic, Double>> subStatisticsMap = Maps.newHashMap();
 
-        KitType.getAllTypes().forEach(kitType -> {
+        kits.get().forEach(kitType -> {
             Document subStatisticsDocument = finalDocument.containsKey(kitType.getId())
                     ? finalDocument.get(kitType.getId(), Document.class)
                     : new Document();
@@ -146,6 +169,19 @@ public class StatisticsHandler implements Listener {
     }
 
     public void saveStatistics(UUID uuid) {
+        executor.accept(() -> saveNow(uuid));
+    }
+
+    public void flush() {
+        executor.accept(() -> {
+            for (UUID uuid : new ArrayList<>(statisticsMap.keySet())) {
+                try { saveNow(uuid); } catch (RuntimeException error) { errors.accept(error); }
+            }
+        });
+    }
+
+    private void saveNow(UUID uuid) {
+        if (identities.test(uuid)) { statisticsMap.remove(uuid); return; }
         Map<String, Map<Statistic, Double>> subMap = statisticsMap.get(uuid);
         if (subMap == null) {
             return;
@@ -161,39 +197,46 @@ public class StatisticsHandler implements Listener {
             toInsert.put(entry.getKey(), typeStats);
         });
 
-        toInsert.put("lastUsername", MicetPvP.getInstance().getUuidCache().name(uuid));
+        toInsert.put("lastUsername", names.apply(uuid));
 
         COLLECTION.updateOne(new Document("_id", uuid.toString()), new Document("$set", toInsert),
                 MongoUtils.UPSERT_OPTIONS);
     }
 
     public void unloadStatistics(UUID uuid) {
-        statisticsMap.remove(uuid);
+        executor.accept(() -> statisticsMap.remove(uuid));
     }
 
     public void incrementStat(UUID uuid, Statistic statistic, KitType kitType) {
+        String kitId = kitType.getId();
+        executor.accept(() -> {
+            if (!identities.test(uuid)) incrementNow(uuid, statistic, kitId);
+        });
+    }
+
+    private void incrementNow(UUID uuid, Statistic statistic, String kitId) {
         boolean shouldUpdateWLR = statistic == Statistic.WINS || statistic == Statistic.LOSSES;
         boolean shouldUpdateKDR = statistic == Statistic.KILLS || statistic == Statistic.DEATHS;
 
         if (!statisticsMap.containsKey(uuid))
             return; // not loaded, so prob offline so it won't save anyway
 
-        incrementEntry(uuid, kitType.getId(), statistic);
+        incrementEntry(uuid, kitId, statistic);
         incrementEntry(uuid, "GLOBAL", statistic);
 
         if (shouldUpdateWLR) {
-            recalculateWLR(uuid, kitType);
+            recalculateWLR(uuid, kitId);
         } else if (shouldUpdateKDR) {
-            recalculateKDR(uuid, kitType);
+            recalculateKDR(uuid, kitId);
         }
     }
 
-    private void recalculateWLR(UUID uuid, KitType kitType) {
-        double totalWins = getStat(uuid, Statistic.WINS, kitType.getId());
-        double totalLosses = getStat(uuid, Statistic.LOSSES, kitType.getId());
+    private void recalculateWLR(UUID uuid, String kitId) {
+        double totalWins = getStat(uuid, Statistic.WINS, kitId);
+        double totalLosses = getStat(uuid, Statistic.LOSSES, kitId);
 
         double ratio = totalWins / Math.max(totalLosses, 1);
-        statisticsMap.get(uuid).get(kitType.getId()).put(Statistic.WLR, ratio);
+        statisticsMap.get(uuid).get(kitId).put(Statistic.WLR, ratio);
 
         totalWins = getStat(uuid, Statistic.WINS, "GLOBAL");
         totalLosses = getStat(uuid, Statistic.LOSSES, "GLOBAL");
@@ -202,12 +245,12 @@ public class StatisticsHandler implements Listener {
         statisticsMap.get(uuid).get("GLOBAL").put(Statistic.WLR, ratio);
     }
 
-    private void recalculateKDR(UUID uuid, KitType kitType) {
-        double totalKills = getStat(uuid, Statistic.KILLS, kitType.getId());
-        double totalDeaths = getStat(uuid, Statistic.DEATHS, kitType.getId());
+    private void recalculateKDR(UUID uuid, String kitId) {
+        double totalKills = getStat(uuid, Statistic.KILLS, kitId);
+        double totalDeaths = getStat(uuid, Statistic.DEATHS, kitId);
 
         double ratio = totalKills / Math.max(totalDeaths, 1);
-        statisticsMap.get(uuid).get(kitType.getId()).put(Statistic.KDR, ratio);
+        statisticsMap.get(uuid).get(kitId).put(Statistic.KDR, ratio);
 
         totalKills = getStat(uuid, Statistic.KILLS, "GLOBAL");
         totalDeaths = getStat(uuid, Statistic.DEATHS, "GLOBAL");
@@ -217,7 +260,7 @@ public class StatisticsHandler implements Listener {
     }
 
     private void incrementEntry(UUID uuid, String primaryKey, Statistic statistic) {
-        Map<Statistic, Double> subMap = statisticsMap.get(uuid).get(primaryKey);
+        Map<Statistic, Double> subMap = statisticsMap.get(uuid).computeIfAbsent(primaryKey, ignored -> Maps.newHashMap());
         subMap.put(statistic, subMap.getOrDefault(statistic, 0D) + 1);
     }
 
@@ -226,7 +269,7 @@ public class StatisticsHandler implements Listener {
                 .getOrDefault(kitType, ImmutableMap.of()).get(statistic), 0D);
     }
 
-    private static enum Statistic {
+    static enum Statistic {
         WINS, LOSSES, WLR, KILLS, DEATHS, KDR;
     }
 

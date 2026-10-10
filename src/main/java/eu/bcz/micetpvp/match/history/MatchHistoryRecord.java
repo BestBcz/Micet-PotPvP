@@ -3,6 +3,7 @@ package eu.bcz.micetpvp.match.history;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchTeam;
 import eu.bcz.micetpvp.postmatchinv.PostMatchPlayer;
+import eu.bcz.micetpvp.elo.EloCalculator;
 import lombok.Getter;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
@@ -18,6 +19,8 @@ public final class MatchHistoryRecord {
     private final long endedAt;
     private final String kitId;
     private final String kitName;
+    private final String mapName;
+    private final EloChange eloChange;
     private final boolean ranked;
     private final int winnerTeam;
     private final String endReason;
@@ -30,6 +33,8 @@ public final class MatchHistoryRecord {
         startedAt = match.getStartedAt() == null ? endedAt : match.getStartedAt().getTime();
         kitId = match.getKitType().getId();
         kitName = match.getKitType().getDisplayName();
+        mapName = match.getArena() == null ? null : match.getArena().getSchematic();
+        eloChange = match.getEloChange() == null ? null : new EloChange(match.getEloChange());
         ranked = match.isRanked();
         winnerTeam = match.getTeams().indexOf(match.getWinner());
         endReason = match.getEndReason().name();
@@ -50,6 +55,18 @@ public final class MatchHistoryRecord {
     }
 
     public long getExpiresAt() { return endedAt + RETENTION_MILLIS; }
+
+    /** Numbers only: supports both individual and team Elo without retaining a live calculator. */
+    @Getter
+    public static final class EloChange {
+        private final int winnerOld, winnerGain, winnerNew;
+        private final int loserOld, loserGain, loserNew;
+
+        EloChange(EloCalculator.Result result) {
+            winnerOld = result.getWinnerOld(); winnerGain = result.getWinnerGain(); winnerNew = result.getWinnerNew();
+            loserOld = result.getLoserOld(); loserGain = result.getLoserGain(); loserNew = result.getLoserNew();
+        }
+    }
 
     public String name(UUID player) {
         PostMatchPlayer snapshot = players.get(player);

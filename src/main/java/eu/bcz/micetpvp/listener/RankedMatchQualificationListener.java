@@ -1,19 +1,11 @@
 package eu.bcz.micetpvp.listener;
 
-import com.mongodb.Block;
-import com.mongodb.client.MongoCollection;
-
 import eu.bcz.micetpvp.MicetPvP;
-import eu.bcz.micetpvp.match.event.MatchEndEvent;
-import eu.bcz.micetpvp.util.MongoUtils;
-import eu.bcz.micetpvp.match.Match;
-import eu.bcz.micetpvp.match.MatchHandler;
-import eu.bcz.micetpvp.match.MatchTeam;
+import eu.bcz.micetpvp.Micet.botduel.BotIdentityBridge;
+import eu.bcz.micetpvp.match.wins.MatchWinService;
 import eu.revils.revilspvp.kt.command.Command;
 import eu.revils.revilspvp.kt.command.data.parameter.Param;
 
-import org.bson.Document;
-import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -21,11 +13,12 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
 
 import redis.clients.jedis.Jedis;
 
@@ -34,24 +27,32 @@ public final class RankedMatchQualificationListener implements Listener {
     // Changed from potpvp: to revilspvp:
     public static final String KEY_PREFIX = "revilspvp:rankedMatchQualification:";
     public static final int MIN_MATCH_WINS = 10;
-    private static final Map<UUID, Integer> rankedMatchQualificationWins = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> rankedMatchQualificationWins = new ConcurrentHashMap<>();
 
     public static int getWinsNeededToQualify(UUID playerUuid) {
-        return Math.max(0, MIN_MATCH_WINS - rankedMatchQualificationWins.getOrDefault(playerUuid, 0));
+        return (int) Math.max(0L, MIN_MATCH_WINS - rankedMatchQualificationWins.getOrDefault(playerUuid, 0L));
     }
 
     public static boolean isQualified(UUID playerUuid) {
-        return rankedMatchQualificationWins.getOrDefault(playerUuid, 0) >= MIN_MATCH_WINS;
+        return rankedMatchQualificationWins.getOrDefault(playerUuid, 0L) >= MIN_MATCH_WINS;
+    }
+
+    public static void cacheWins(UUID uuid, long wins) {
+        rankedMatchQualificationWins.put(uuid, Math.max(0L, wins));
     }
 
     @EventHandler(priority = EventPriority.LOWEST) // LOWEST runs first
     public void onAsyncPlayerPreLogin(AsyncPlayerPreLoginEvent event) {
-        try (Jedis jedis = MicetPvP.getInstance().redis.getLocalJedisPool().getResource()) {
-            String existing = jedis.get(KEY_PREFIX + event.getUniqueId());
-
-            if (existing != null && !existing.isEmpty()) {
-                rankedMatchQualificationWins.put(event.getUniqueId(), Integer.parseInt(existing));
+        UUID uuid = event.getUniqueId();
+        rankedMatchQualificationWins.remove(uuid);
+        try {
+            if (BotIdentityBridge.queryRegisteredBot(uuid)) return;
+            try (Jedis jedis = MicetPvP.getInstance().redis.getLocalJedisPool().getResource()) {
+                String existing = jedis.get(KEY_PREFIX + uuid);
+                cacheWins(uuid, existing == null ? 0L : Long.parseLong(existing));
             }
+        } catch (RuntimeException error) {
+            MicetPvP.getInstance().getLogger().log(Level.WARNING, "Could not verify ranked qualification for " + uuid, error);
         }
     }
 
@@ -60,83 +61,34 @@ public final class RankedMatchQualificationListener implements Listener {
         rankedMatchQualificationWins.remove(event.getPlayer().getUniqueId());
     }
 
-    @EventHandler
-    public void onMatchEnd(MatchEndEvent event) {
-        Match match = event.getMatch();
-
-        // make sure match was unranked + had a winner
-        if (match.getWinner() == null || match.isRanked()) {
-            return;
-        }
-
-        List<MatchTeam> teams = match.getTeams();
-
-        // make sure it's a 1v1
-        if (teams.size() != 2 || teams.get(0).getAllMembers().size() != 1 || teams.get(1).getAllMembers().size() != 1) {
-            return;
-        }
-
-        Bukkit.getScheduler().runTaskAsynchronously(MicetPvP.getInstance(), () -> {
-            try (Jedis jedis = MicetPvP.getInstance().redis.getLocalJedisPool().getResource()) {
-                UUID winner = match.getWinner().getFirstAliveMember();
-                rankedMatchQualificationWins.put(winner, jedis.incr(KEY_PREFIX + winner).intValue());
-            }
-        });
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPlayerJoin(PlayerJoinEvent event) {
+        UUID uuid = event.getPlayer().getUniqueId();
+        rankedMatchQualificationWins.remove(uuid);
+        MatchWinService wins = MicetPvP.getInstance().getMatchWinService();
+        if (wins != null) wins.refreshQualification(uuid);
     }
 
     @Command(names = {"rmqRead"}, permission = "op")
     public static void rmqRead(Player sender, @Param(name="target",defaultValue="self") Player target) {
-        sender.sendMessage(ChatColor.DARK_PURPLE + "Wins: " + ChatColor.GRAY.toString() + rankedMatchQualificationWins.getOrDefault(target.getUniqueId(), 0));
+        sender.sendMessage(ChatColor.DARK_PURPLE + "Wins: " + ChatColor.GRAY.toString() + rankedMatchQualificationWins.getOrDefault(target.getUniqueId(), 0L));
         sender.sendMessage(ChatColor.DARK_PURPLE + "Qualified: " + ChatColor.GRAY.toString() + isQualified(target.getUniqueId()));
     }
 
     @Command(names = {"rmqSet"}, permission = "op")
     public static void rmqSet(Player sender, @Param(name="target") Player target, @Param(name="count") int count) {
-        rankedMatchQualificationWins.put(target.getUniqueId(), count);
-
-        try (Jedis jedis = MicetPvP.getInstance().redis.getLocalJedisPool().getResource()) {
-            jedis.set(KEY_PREFIX + target.getUniqueId(), String.valueOf(count));
+        MatchWinService wins = MicetPvP.getInstance().getMatchWinService();
+        if (count < 0 || wins == null || !wins.isReady()) {
+            sender.sendMessage(ChatColor.RED + "胜场数必须非负，且胜场迁移必须已完成。");
+            return;
         }
-
-        sender.sendMessage(ChatColor.GOLD + "Updated!");
+        wins.setQualification(target.getUniqueId(), count, updated -> sender.sendMessage(updated
+                ? ChatColor.GOLD + "Updated!" : ChatColor.RED + "无法为 bot 设置排位资格。"));
     }
 
-    @Command(names = {"rmqImport"}, permission = "op", async = true)
+    @Command(names = {"rmqImport"}, permission = "op")
     public static void rmqImport(Player sender) {
-        MongoCollection<Document> matchCollection = MongoUtils.getCollection(MatchHandler.MONGO_COLLECTION_NAME);
-
-        sender.sendMessage(ChatColor.GOLD + "Starting...");
-
-        try (Jedis jedis = MicetPvP.getInstance().redis.getLocalJedisPool().getResource()) {
-            matchCollection.find(new Document("ranked", false).append("winner", new Document("$gte", 0))).forEach((Block<Document>) match -> {
-                List<Document> teams = (List<Document>) match.get("teams", List.class);
-
-                // make sure we have 2 teams
-                if (teams.size() != 2) {
-                    return;
-                }
-
-                // and make sure they both have one player each
-                for (Document team : teams) {
-                    int size = team.get("allMembers", List.class).size();
-
-                    if (size != 1) {
-                        return;
-                    }
-                }
-
-                Document winnerTeam = teams.get(match.getInteger("winner"));
-                List<String> winnerPlayers = (List<String>) winnerTeam.get("allMembers", List.class);
-
-                for (String winnerPlayer : winnerPlayers) {
-                    jedis.incr(KEY_PREFIX + winnerPlayer);
-                }
-
-                sender.sendMessage(ChatColor.GOLD + "Imported match " + ChatColor.WHITE + match.getObjectId("_id") + ChatColor.GOLD + ".");
-            });
-        }
-
-        sender.sendMessage(ChatColor.GREEN + "Done!");
+        sender.sendMessage(ChatColor.YELLOW + "旧比赛明细导入已停用，首次启动会自动迁移。matches 总胜场不能作为排位资格胜场。");
     }
 
 }
