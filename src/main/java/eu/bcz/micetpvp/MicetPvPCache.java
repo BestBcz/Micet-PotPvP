@@ -1,7 +1,9 @@
 package eu.bcz.micetpvp;
 
+import eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy;
 import lombok.Getter;
 import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
 
 @Getter
 public class MicetPvPCache implements Runnable {
@@ -12,7 +14,13 @@ public class MicetPvPCache implements Runnable {
 
     @Override
     public void run() {
-        onlineCount = Bukkit.getOnlinePlayers().size();
+        int playerCount = 0;
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (!BotStoragePolicy.isBot(player.getUniqueId())) {
+                playerCount++;
+            }
+        }
+        onlineCount = playerCount;
         fightsCount = MicetPvP.getInstance().getMatchHandler().countPlayersPlayingInProgressMatches();
         queuesCount = MicetPvP.getInstance().getQueueHandler().getQueuedCount();
     }
