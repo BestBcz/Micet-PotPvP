@@ -51,6 +51,6 @@ public final class NoMisplaceKb {
         if (parts.length == 4 && "custom".equalsIgnoreCase(parts[0])) {
             return KbSelection.parseCustomInput(parts[1] + " " + parts[2] + " " + parts[3]);
         }
-        throw new IllegalArgumentException("Use MineHQ2018, WiharLIKE, SYUU or custom <horizontal> <vertical> <verticalLimit>.");
+        throw new IllegalArgumentException("Use MineHQ2018, MMC2017, SYUU or custom <horizontal> <vertical> <verticalLimit>.");
     }
 }

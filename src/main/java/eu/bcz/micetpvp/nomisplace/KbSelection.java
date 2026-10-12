@@ -10,7 +10,7 @@ import java.util.Objects;
 /** An immutable match-local choice. Custom profiles never enter the server profile manager. */
 public final class KbSelection {
     public static final String MINEHQ = "MineHQ2018";
-    public static final String WIHAR = "WiharLIKE";
+    public static final String MMC = "MMC2017";
     public static final String SYUU = "SYUU";
 
     private final String preset;
@@ -26,7 +26,7 @@ public final class KbSelection {
     }
 
     public static KbSelection preset(String name) {
-        if (!MINEHQ.equals(name) && !WIHAR.equals(name) && !SYUU.equals(name))
+        if (!MINEHQ.equals(name) && !MMC.equals(name) && !SYUU.equals(name))
             throw new IllegalArgumentException("Unknown NoMisPlace KB preset: " + name);
         return new KbSelection(name, null, false, 0);
     }

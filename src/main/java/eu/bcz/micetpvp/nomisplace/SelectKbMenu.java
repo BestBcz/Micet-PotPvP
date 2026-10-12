@@ -40,12 +40,12 @@ public final class SelectKbMenu extends Menu {
         Map<Integer, Button> buttons = new HashMap<>();
         if (population != null) {
             buttons.put(2, button(KbSelection.MINEHQ));
-            buttons.put(4, button(KbSelection.WIHAR));
+            buttons.put(4, button(KbSelection.MMC));
             buttons.put(6, button(KbSelection.SYUU));
             return buttons;
         }
         buttons.put(1, button(KbSelection.MINEHQ));
-        buttons.put(3, button(KbSelection.WIHAR));
+        buttons.put(3, button(KbSelection.MMC));
         buttons.put(5, button(KbSelection.SYUU));
         buttons.put(7, new Button() {
             @Override public String getName(Player p) { return ChatColor.AQUA + "Custom KB"; }

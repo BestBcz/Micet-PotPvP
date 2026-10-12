@@ -107,7 +107,7 @@ public class NoMisplaceQueueTest {
         field(Match.class, "state").set(ongoing, MatchState.ENDING);
         entries(solo.get(kit, false)).remove(0);
         assertPopulation(kit, false, false, mine, 1, 2);
-        assertPopulation(kit, false, false, KbSelection.preset(KbSelection.WIHAR), 0, 0);
+        assertPopulation(kit, false, false, KbSelection.preset(KbSelection.MMC), 0, 0);
     }
 
     @Test public void queueMenuRefreshesCountsWhilePrivateMenuKeepsCustom() throws Exception {
