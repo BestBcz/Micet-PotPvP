@@ -32,3 +32,11 @@ LeaderboardHolograms:
 # Must contain the same secret as MineralBot/Velocity forwarding.secret. Relative to plugins/MicetPvP.
 BotIdentity:
   SecretFile: "../../forwarding.secret"
+
+# Fixed tablist panel for 1.7 and 1.8 clients. qLib's disableTab must be false.
+Tablist:
+  Enabled: true
+  RefreshTicks: 5
+  PageSeconds: 5
+  ServerAddress: "Micet.cc"
+  QQGroup: "1076097032"

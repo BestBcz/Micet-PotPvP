@@ -42,7 +42,6 @@ import eu.bcz.micetpvp.util.event.HalfHourEvent;
 import eu.bcz.micetpvp.util.event.HourEvent;
 import net.frozenorb.qlib.nametag.FrozenNametagHandler;
 import net.frozenorb.qlib.scoreboard.FrozenScoreboardHandler;
-import net.frozenorb.qlib.tab.FrozenTabHandler;
 import net.frozenorb.qlib.tab.TabAdapter;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -167,6 +166,7 @@ public final class MicetPvP extends JavaPlugin {
     private MicetPvPCache cache = new MicetPvPCache();
     @Getter
     private eu.bcz.micetpvp.util.MessageConfig messageConfig;
+    private eu.bcz.micetpvp.tab.TablistHandler tablistHandler;
 
     @Override
     public void onEnable() {
@@ -311,10 +311,14 @@ public final class MicetPvP extends JavaPlugin {
             getLogger().warning("Unified bot cleanup unavailable: upgrade AquaCore to the matching build. Bot persistence protection remains local.");
         }
 
+        tablistHandler = new eu.bcz.micetpvp.tab.TablistHandler(this);
+        tablistHandler.enable();
+
     }
 
     @Override
     public void onDisable() {
+        if (tablistHandler != null) tablistHandler.shutdown();
         eu.bcz.micetpvp.Micet.botduel.BotIdentityBridge.shutdown();
         try {
             if (me.activated.core.plugin.AquaCoreAPI.isRegistered())
