@@ -58,6 +58,7 @@ public final class BedFightMatchData {
     private final Set<BlockVector> originalDefenceBlocks = new HashSet<>();
     private final Map<UUID, Kit> respawnKits = new HashMap<>();
     private final Set<UUID> respawning = new HashSet<>();
+    private final Map<UUID, Integer> respawnDeadlines = new HashMap<>();
     private final Set<UUID> spawnProtected = new HashSet<>();
     private final Map<UUID, Integer> kills = new HashMap<>();
     private final Map<UUID, EntityDamageEvent> pendingDeathDamageEvents = new HashMap<>();
@@ -92,6 +93,25 @@ public final class BedFightMatchData {
 
     public boolean isRespawning(Player player) {
         return respawning.contains(player.getUniqueId());
+    }
+
+    public Set<BlockVector> getBedBlocks(MatchTeam team) {
+        Set<BlockVector> blocks = bedBlocks.get(team);
+        if (blocks == null) return java.util.Collections.emptySet();
+        Set<BlockVector> result = new HashSet<>();
+        for (BlockVector block : blocks) result.add(new BlockVector(block.getBlockX(), block.getBlockY(), block.getBlockZ()));
+        return java.util.Collections.unmodifiableSet(result);
+    }
+
+    public int getRemainingRespawnTicks(Player player) {
+        return getRemainingRespawnTicks(player.getUniqueId());
+    }
+
+    public int getRemainingRespawnTicks(UUID playerUuid) {
+        if (!respawning.contains(playerUuid)) return 0;
+        Integer deadline = respawnDeadlines.get(playerUuid);
+        return deadline == null ? RESPAWN_DELAY_TICKS : Math.max(0, Math.min(RESPAWN_DELAY_TICKS,
+                deadline - eu.bcz.micetpvp.Micet.botduel.BotNavigationTask.getServerTick()));
     }
 
     public boolean isSpawnProtected(Player player) {
@@ -269,6 +289,8 @@ public final class BedFightMatchData {
     }
 
     private void enterRespawnState(Player player) {
+        respawnDeadlines.put(player.getUniqueId(),
+                eu.bcz.micetpvp.Micet.botduel.BotNavigationTask.getServerTick() + RESPAWN_DELAY_TICKS);
         match.getLastDamagers().remove(player.getUniqueId());
         // This is the source-level inventory policy for non-final BedFight
         // deaths: delete the inventory, never turn it into world drops.
@@ -331,6 +353,7 @@ public final class BedFightMatchData {
 
     public void clear() {
         respawning.clear();
+        respawnDeadlines.clear();
         spawnProtected.clear();
         respawnKits.clear();
         kills.clear();
@@ -340,6 +363,7 @@ public final class BedFightMatchData {
 
     private void respawn(Player player) {
         respawning.remove(player.getUniqueId());
+        respawnDeadlines.remove(player.getUniqueId());
 
         if (!player.isOnline() || match.getState() != MatchState.IN_PROGRESS) {
             return;

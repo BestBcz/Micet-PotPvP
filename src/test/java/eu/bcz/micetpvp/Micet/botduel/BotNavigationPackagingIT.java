@@ -19,6 +19,7 @@ public class BotNavigationPackagingIT {
             assertNotNull(jar.getJarEntry("eu/bcz/micetpvp/Micet/botduel/BotDuelListener.class"));
             assertNotNull(jar.getJarEntry("eu/bcz/micetpvp/Micet/botduel/BotNavigationTask.class"));
             assertNotNull(jar.getJarEntry("eu/bcz/micetpvp/Micet/botduel/NavigationWire.class"));
+            assertNotNull(jar.getJarEntry("eu/bcz/micetpvp/Micet/botduel/BedFightWire.class"));
             assertNotNull(jar.getJarEntry("eu/bcz/micetpvp/match/MatchBuildRules.class"));
             YamlConfiguration defaults = new YamlConfiguration();
             defaults.load(jar.getInputStream(jar.getJarEntry("config.yml")));
