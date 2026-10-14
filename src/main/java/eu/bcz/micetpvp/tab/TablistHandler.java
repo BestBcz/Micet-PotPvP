@@ -20,15 +20,11 @@ import eu.bcz.micetpvp.queue.MatchQueueEntry;
 import eu.revils.revilspvp.kt.menu.Menu;
 import me.activated.core.api.player.PlayerData;
 import me.activated.core.plugin.AquaCoreAPI;
-import net.frozenorb.qlib.qLib;
 import net.frozenorb.qlib.tab.FrozenTabHandler;
-import net.frozenorb.qlib.tab.LayoutProvider;
-import net.frozenorb.qlib.tab.TabLayout;
 import net.frozenorb.qlib.tab.TabUtils;
 import net.frozenorb.qlib.util.PlayerUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -37,31 +33,28 @@ import org.bukkit.event.player.PlayerAnimationEvent;
 import org.bukkit.event.player.PlayerAnimationType;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.Potion;
 import org.bukkit.potion.PotionType;
 import org.bukkit.scheduler.BukkitTask;
-import org.spigotmc.ProtocolInjector;
-import net.minecraft.server.v1_7_R4.ChatSerializer;
 
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.ToIntFunction;
 
 /**
- * Bukkit state is read on the main thread. qLib's TabThread only consumes
- * preformatted immutable frames; it never walks a match or reads an inventory.
+ * Captures Bukkit state and sends complete tab frames on the main thread.
  */
-public final class TablistHandler implements LayoutProvider, Listener {
+public final class TablistHandler implements Listener {
     private final MicetPvP plugin;
     private final TablistSettings settings;
     private final ToIntFunction<Player> ping;
     private final ClickTracker clicks = new ClickTracker();
-    private final Set<UUID> pendingHeaderClear = ConcurrentHashMap.newKeySet();
     private final Map<Match, Map<UUID, Integer>> finishedClicks = new IdentityHashMap<>();
     private volatile Map<UUID, TabFrame> frames = Collections.emptyMap();
     private volatile boolean running;
     private BukkitTask refreshTask;
+    private TablistPackets packets;
     private long startedAt;
 
     public TablistHandler(MicetPvP plugin) {
@@ -76,39 +69,14 @@ public final class TablistHandler implements LayoutProvider, Listener {
 
     public void enable() {
         if (!settings.enabled) return;
-        if (qLib.getInstance() == null || !qLib.getInstance().isEnabled()
-                || qLib.getInstance().getConfig().getBoolean("disableTab", false)) {
-            plugin.getLogger().warning("Custom tablist requires qLib to be enabled with disableTab: false.");
-            return;
-        }
+        // qLib's thread and its legacy TabAdapter must not own the same list.
+        FrozenTabHandler.setLayoutProvider(null);
+        packets = new TablistPackets(plugin);
         running = true;
         startedAt = System.currentTimeMillis();
         refresh();
-        FrozenTabHandler.setLayoutProvider(this);
         Bukkit.getPluginManager().registerEvents(this, plugin);
         refreshTask = Bukkit.getScheduler().runTaskTimer(plugin, this::refresh, settings.refreshTicks, settings.refreshTicks);
-    }
-
-    @Override
-    public TabLayout provide(Player player) {
-        if (!running) {
-            // A frame already returned to TabThread can finish sending after
-            // shutdown. Clear again on its next pass, before qLib resets it.
-            if (pendingHeaderClear.remove(player.getUniqueId())) clearHeader(player);
-            return null;
-        }
-        TabFrame frame = frames.get(player.getUniqueId());
-        if (frame == null) return null;
-        TabLayout layout = TabLayout.create(player);
-        for (int x = 0; x < TabFrame.WIDTH; x++) {
-            for (int y = 0; y < TabFrame.HEIGHT; y++) {
-                layout.set(x, y, frame.text(x, y), frame.ping(x, y));
-            }
-        }
-        // reset() in this qLib build resets cells, but not header/footer.
-        layout.setHeader(frame.header);
-        layout.setFooter(frame.footer);
-        return layout;
     }
 
     void refresh() {
@@ -139,15 +107,26 @@ public final class TablistHandler implements LayoutProvider, Listener {
             if (match != null) attached.add(match);
             TabFrame.Builder frame = capture(viewer, match, TabUtils.is18(viewer),
                     publicPlayers.size(), queued, fighting, now);
-            List<TabFrame.Entry> roster = new ArrayList<>();
+            List<TabFrame.Entry> lobby = new ArrayList<>(), matches = new ArrayList<>();
             for (Player player : publicPlayers) {
-                roster.add(new TabFrame.Entry(player.getName(), ping.applyAsInt(player),
-                        player.getUniqueId().equals(viewer.getUniqueId())));
+                String color = viewer.getUniqueId().equals(player.getUniqueId()) ? "&a" : "&f";
+                (inMatchGroup(player) ? matches : lobby).add(new TabFrame.Entry(player.getName(), ping.applyAsInt(player), color,
+                        plugin.getQueueHandler().getQueueSuffix(player)));
             }
-            updated.put(viewer.getUniqueId(), frame.roster(roster, now - startedAt).build());
+            updated.put(viewer.getUniqueId(), frame.rosters(lobby, matches, now - startedAt).build());
         }
         finishedClicks.keySet().retainAll(attached);
         frames = Collections.unmodifiableMap(updated);
+        if (packets != null) {
+            for (Player viewer : humans) packets.update(viewer, updated.get(viewer.getUniqueId()));
+        }
+    }
+
+    private boolean inMatchGroup(Player player) {
+        if (plugin.getMatchHandler().getMatchPlayingOrSpectating(player) != null) return true;
+        Game game = GameQueue.INSTANCE.getCurrentGame(player);
+        return game != null && game.getState() != GameState.ENDED
+                && (game.getPlayers().contains(player) || game.getSpectators().contains(player));
     }
 
     TabFrame.Builder capture(Player viewer, Match match, boolean modern, int online,
@@ -155,7 +134,7 @@ public final class TablistHandler implements LayoutProvider, Listener {
         TabFrame.Builder frame = new TabFrame.Builder(modern, settings);
         Game game = match == null ? GameQueue.INSTANCE.getCurrentGame(viewer) : null;
         boolean activeEvent = game != null && game.getState() != GameState.ENDED
-                && game.getPlayers().contains(viewer);
+                && (game.getPlayers().contains(viewer) || game.getSpectators().contains(viewer));
         switch (TablistStats.scene(match, activeEvent)) {
             case LOBBY:
                 lobby(frame, viewer, online, queued, fighting);
@@ -177,7 +156,7 @@ public final class TablistHandler implements LayoutProvider, Listener {
     private void lobby(TabFrame.Builder frame, Player viewer, int online, int queued, int fighting) {
         int elo = KitType.getAllTypes().stream().anyMatch(KitType::isSupportsRanked)
                 ? plugin.getEloHandler().getGlobalElo(viewer.getUniqueId()) : EloHandler.DEFAULT_ELO;
-        frame.card(0, "Your Profile", Arrays.asList("&f" + viewer.getName(),
+        frame.card(0, "Your Profile", Arrays.asList(
                 TabText.stat("Your Elo", elo), TabText.stat("Ping", ping.applyAsInt(viewer) + "ms")));
         frame.card(1, "Server Status", Arrays.asList(TabText.online(online),
                 TabText.stat("In Queue", queued), TabText.stat("In Fights", fighting)));
@@ -190,8 +169,10 @@ public final class TablistHandler implements LayoutProvider, Listener {
                 : plugin.getLobbyHandler().isInSpectatorMode(viewer) ? "Spectator Mode" : "Lobby";
         List<String> status = new ArrayList<>();
         status.add(TabText.stat("State", state));
-        status.add(TabText.stat("Party", party == null ? "Solo" : name(party.getLeader())));
-        status.add(TabText.stat("Members", party == null ? 1 : party.getMembers().size()));
+        if (party != null) {
+            status.add(TabText.stat("Party", name(party.getLeader())));
+            status.add(TabText.stat("Members", party.getMembers().size()));
+        }
         if (entry != null) {
             status.add(TabText.stat(entry.getQueue().isRanked() ? "Ranked" : "Unranked",
                     TabText.plain(entry.getQueue().getKitType().getDisplayName())));
@@ -211,15 +192,12 @@ public final class TablistHandler implements LayoutProvider, Listener {
         MatchTeam left = original == null ? match.getTeams().get(0) : original;
         MatchTeam right = match.getTeams().get(0) == left ? match.getTeams().get(1) : match.getTeams().get(0);
         boolean team = TablistStats.scene(match, false) == TablistStats.Scene.TEAM;
-        frame.card(0, sideName(match, left, team), sideStats(match, left, team, now));
-        frame.card(2, sideName(match, right, team), sideStats(match, right, team, now));
-        frame.card(1, "VS", Arrays.asList(TabText.stat("Kit", TabText.plain(match.getKitType().getDisplayName())),
-                TabText.stat("State", phase(match)), TabText.stat("Duration", matchDuration(match, now))));
+        String leftName = sideName(match, left, team), rightName = sideName(match, right, team);
+        frame.card(0, leftName, sideStats(match, left, team, now)).set(0, 2, (original == null ? "&d" : "&a") + TabText.plain(leftName));
+        frame.card(2, rightName, sideStats(match, right, team, now)).set(2, 2, (original == null ? "&b" : "&c") + TabText.plain(rightName));
         frame.set(1, 2, "&f&lVS");
-        String viewerState = participantState(match, viewer);
-        if (plugin.getPlayerFreezeHandler().isFrozen(viewer)) viewerState = "Frozen";
-        else if (staffMode(viewer)) viewerState = "Staff Mode";
-        if (!"Playing".equals(viewerState)) frame.set(1, 6, TabText.stat("You", viewerState));
+        frame.set(1, 3, TabText.stat("State", phase(match)));
+        frame.set(1, 4, TabText.stat("Duration", matchDuration(match, now)));
     }
 
     private void ffa(TabFrame.Builder frame, Player viewer, Match match, long now) {
@@ -238,12 +216,13 @@ public final class TablistHandler implements LayoutProvider, Listener {
             personal.add(TabText.stat("CPS", cps(viewer.getUniqueId(), match, now)));
             personal.add(TabText.stat("State", participantState(match, viewer)));
             frame.card(0, viewer.getName(), personal);
+            frame.set(0, 2, "&a" + viewer.getName());
         } else {
             List<String> preview = new ArrayList<>();
             int page = TabFrame.pageIndex(alive.size(), 3, now - startedAt, settings.pageMillis);
             int pages = Math.max(1, (alive.size() + 2) / 3);
             preview.add(TabText.stat("Page", (page + 1) + "/" + pages));
-            for (int i = page * 3; i < Math.min(alive.size(), page * 3 + 3); i++) preview.add("&f" + alive.get(i));
+            for (int i = page * 3; i < Math.min(alive.size(), page * 3 + 3); i++) preview.add("&a" + alive.get(i));
             frame.card(0, "Alive Players", preview);
         }
         frame.card(1, "FFA", Arrays.asList(TabText.stat("Kit", TabText.plain(match.getKitType().getDisplayName())),
@@ -255,8 +234,7 @@ public final class TablistHandler implements LayoutProvider, Listener {
     }
 
     private void event(TabFrame.Builder frame, Player viewer, Game game) {
-        frame.card(0, "Your Profile", Arrays.asList("&f" + viewer.getName(),
-                TabText.stat("Ping", ping.applyAsInt(viewer) + "ms"),
+        frame.card(0, "Your Profile", Arrays.asList(TabText.stat("Ping", ping.applyAsInt(viewer) + "ms"),
                 TabText.stat("Role", game.getSpectators().contains(viewer) ? "Spectating" : "Playing")));
         frame.card(1, game.getEvent().getName(), Arrays.asList(TabText.stat("State", game.getState().name()),
                 TabText.stat("Host", game.getHost().getName())));
@@ -317,7 +295,7 @@ public final class TablistHandler implements LayoutProvider, Listener {
         } else if (match.getKitType().getHealingMethod() == HealingMethod.GOLDEN_APPLE) {
             lines.add(TabText.stat("Gaps Left", healsLeft(match, members, HealingMethod.GOLDEN_APPLE)));
         } else if (usesHealthPotions(match)) {
-            lines.add(TabText.stat("Potion Accuracy", TablistStats.accuracy(
+            lines.add(TabText.stat("POT ACC", TablistStats.accuracy(
                     TablistStats.sum(match.getThrownHp(), members), TablistStats.sum(match.getMissedHp(), members))));
         } else {
             lines.add(TabText.stat("Hits", (int) TablistStats.sum(match.getTotalHits(), members)));
@@ -380,9 +358,10 @@ public final class TablistHandler implements LayoutProvider, Listener {
             if (player != null && isPublic(player) && !staffMode(player)) names.add(player.getName());
         }
         names.sort(String.CASE_INSENSITIVE_ORDER);
+        if (names.isEmpty()) return;
         frame.set(0, 7, "&fSpectators:");
-        int page = TabFrame.pageIndex(names.size(), 2, now - startedAt, settings.pageMillis);
-        for (int i = 0; i < 2 && page * 2 + i < names.size(); i++) frame.set(i + 1, 7, "&f" + names.get(page * 2 + i));
+        int page = TabFrame.pageIndex(names.size(), 1, now - startedAt, settings.pageMillis);
+        frame.set(2, 7, "&7" + names.get(page));
     }
 
     private MatchQueueEntry queueEntry(Player player) {
@@ -451,7 +430,7 @@ public final class TablistHandler implements LayoutProvider, Listener {
     }
 
     private static String matchDuration(Match match, long now) {
-        if (match.getStartedAt() == null) return "00:00";
+        if (match.getState() == MatchState.COUNTDOWN || match.getStartedAt() == null) return "00:00";
         long end = match.getEndedAt() == null ? now : match.getEndedAt().getTime();
         return duration(Math.max(0, end - match.getStartedAt().getTime()) / 1000L);
     }
@@ -476,10 +455,16 @@ public final class TablistHandler implements LayoutProvider, Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
         clicks.remove(event.getPlayer().getUniqueId());
-        pendingHeaderClear.remove(event.getPlayer().getUniqueId());
+        if (packets != null) packets.forget(event.getPlayer());
         Map<UUID, TabFrame> updated = new HashMap<>(frames);
         updated.remove(event.getPlayer().getUniqueId());
         frames = Collections.unmodifiableMap(updated);
+        Bukkit.getScheduler().runTask(plugin, this::refresh);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onWorldChange(PlayerChangedWorldEvent event) {
+        if (packets != null) packets.worldChanged(event.getPlayer());
     }
 
     public void shutdown() {
@@ -489,19 +474,6 @@ public final class TablistHandler implements LayoutProvider, Listener {
         clicks.clear();
         finishedClicks.clear();
         frames = Collections.emptyMap();
-        // Leave the disabled provider installed: qLib needs provide() == null
-        // to remove its fake entries. Clearing the provider skips that reset.
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            if (TabUtils.is18(player)) {
-                pendingHeaderClear.add(player.getUniqueId());
-                clearHeader(player);
-            }
-        }
-    }
-
-    private static void clearHeader(Player player) {
-        ((CraftPlayer) player).getHandle().playerConnection.sendPacket(
-                new ProtocolInjector.PacketTabHeader(ChatSerializer.a("{\"text\":\"\"}"),
-                        ChatSerializer.a("{\"text\":\"\"}")));
+        if (packets != null) packets.close();
     }
 }

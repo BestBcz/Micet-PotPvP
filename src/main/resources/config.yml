@@ -33,9 +33,10 @@ LeaderboardHolograms:
 BotIdentity:
   SecretFile: "../../forwarding.secret"
 
-# Fixed tablist panel for 1.7 and 1.8 clients. qLib's disableTab must be false.
+# Fixed three-column tablist panel for 1.7 and 1.8 clients.
 Tablist:
   Enabled: true
+  DebugEntitySync: false
   RefreshTicks: 5
   PageSeconds: 5
   ServerAddress: "Micet.cc"

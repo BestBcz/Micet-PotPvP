@@ -42,7 +42,6 @@ import eu.bcz.micetpvp.util.event.HalfHourEvent;
 import eu.bcz.micetpvp.util.event.HourEvent;
 import net.frozenorb.qlib.nametag.FrozenNametagHandler;
 import net.frozenorb.qlib.scoreboard.FrozenScoreboardHandler;
-import net.frozenorb.qlib.tab.TabAdapter;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
@@ -195,7 +194,6 @@ public final class MicetPvP extends JavaPlugin {
 
         ProtocolLibrary.getProtocolManager().addPacketListener(pingAdapter);
         ProtocolLibrary.getProtocolManager().addPacketListener(new InventoryAdapter());
-        ProtocolLibrary.getProtocolManager().addPacketListener(new TabAdapter());
 
         getServer().getPluginManager().registerEvents(pingAdapter, this);
 

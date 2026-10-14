@@ -29,6 +29,34 @@ import net.minecraft.server.v1_7_R4.MinecraftServer;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.*;
 import org.junit.*;
+import com.comphenix.protocol.PacketType;
+import com.comphenix.protocol.ProtocolLibrary;
+import com.comphenix.protocol.ProtocolManager;
+import com.comphenix.protocol.events.PacketContainer;
+import com.comphenix.protocol.events.PacketEvent;
+import com.comphenix.protocol.reflect.StructureModifier;
+import net.minecraft.server.v1_7_R4.NetworkManager;
+import net.minecraft.server.v1_7_R4.Packet;
+import net.minecraft.server.v1_7_R4.PacketDataSerializer;
+import net.minecraft.server.v1_7_R4.PacketPlayOutNamedEntitySpawn;
+import net.minecraft.server.v1_7_R4.PacketPlayOutPlayerInfo;
+import net.minecraft.server.v1_7_R4.PacketPlayOutScoreboardTeam;
+import net.minecraft.server.v1_7_R4.PlayerConnection;
+import net.minecraft.server.v1_7_R4.EntityHuman;
+import net.minecraft.server.v1_7_R4.ChatSerializer;
+import net.minecraft.util.com.mojang.authlib.GameProfile;
+import net.minecraft.util.io.netty.buffer.Unpooled;
+import net.minecraft.util.io.netty.buffer.ByteBuf;
+import net.minecraft.util.io.netty.channel.*;
+import net.minecraft.util.io.netty.channel.embedded.EmbeddedChannel;
+import net.minecraft.server.v1_7_R4.PacketEncoder;
+import net.minecraft.server.v1_7_R4.EnumProtocol;
+import net.minecraft.server.v1_7_R4.DataWatcher;
+import net.minecraft.server.v1_7_R4.PacketPlayOutEntityDestroy;
+import net.minecraft.server.v1_7_R4.PacketPlayOutRespawn;
+import net.minecraft.server.v1_7_R4.PacketPlayOutLogin;
+import com.comphenix.protocol.injector.NetworkProcessor;
+import com.comphenix.protocol.error.ErrorReporter;
 import java.lang.reflect.*;
 import java.util.*;
 import static eu.bcz.micetpvp.testutil.MatchFixtures.*;
@@ -68,6 +96,8 @@ public class TablistHandlerTest {
         field(PlayerList.class, "uuidMap").set(playerList, entityPlayers);
         field(CraftServer.class, "playerList").set(server, playerList);
         field(CraftServer.class, "playerView").set(server, onlinePlayers);
+        field(CraftServer.class, "serverVersion").set(server, "Test server (MC: 1.7.10)");
+        field(CraftServer.class, "bukkitVersion").set(server, "1.7.10-R0.1-SNAPSHOT");
         field(Bukkit.class, "server").set(null, server);
         alice = player("Alice"); bob = player("Bob"); carol = player("Carol");
         plugin = allocate(MicetPvP.class);
@@ -117,16 +147,18 @@ public class TablistHandlerTest {
     @Test public void lobbyDisplaysAllThreeInformationSectionsAndSafeDefaultWithoutRankedKits() throws Exception {
         TabFrame frame = capture(alice, null);
         assertEquals("Your Profile", text(frame, 0, 2));
-        assertEquals("Your Elo: 1337", text(frame, 0, 4));
-        assertEquals("Ping: 35ms", text(frame, 0, 5));
+        assertEquals("Your Elo: 1337", text(frame, 0, 3));
+        assertEquals("Ping: 35ms", text(frame, 0, 4));
+        assertEquals("", text(frame, 0, 5));
         assertEquals("Online: 24", text(frame, 1, 3));
         assertTrue(frame.text(1, 3).startsWith("\u00a7b\u00a7lOnline"));
         assertEquals("In Queue: 6", text(frame, 1, 4));
         assertEquals("In Fights: 12", text(frame, 1, 5));
         assertEquals("State: Lobby", text(frame, 2, 3));
-        assertEquals("Party: Solo", text(frame, 2, 4));
+        assertEquals("", text(frame, 2, 4));
+        assertEquals("", text(frame, 2, 5));
         set(kit, "supportsRanked", false);
-        assertEquals("Your Elo: " + EloHandler.DEFAULT_ELO, text(capture(alice, null), 0, 4));
+        assertEquals("Your Elo: " + EloHandler.DEFAULT_ELO, text(capture(alice, null), 0, 3));
     }
 
     @Test public void partyQueueDisplaysPartyAndQueueInformationAtTheSameTime() throws Exception {
@@ -146,6 +178,14 @@ public class TablistHandlerTest {
         assertEquals("Members: 2", text(frame, 2, 5));
         assertEquals("Ranked: Test kit", text(frame, 2, 6));
         assertTrue(text(frame, 2, 7).startsWith("Waiting: "));
+        set(handler, "running", true);
+        for (Player viewer : players.values()) connect(viewer, 47);
+        handler.refresh();
+        @SuppressWarnings("unchecked") Map<UUID, TabFrame> frames = (Map<UUID, TabFrame>) field(TablistHandler.class, "frames").get(handler);
+        for (TabFrame roster : frames.values()) {
+            assertEquals("Alice [Test kit]", text(roster, 0, 9));
+            assertEquals("Bob [Test kit]", text(roster, 1, 9));
+        }
     }
 
     @Test public void eliminatedDuelParticipantKeepsOwnSideAndSpectatorsNeverLeakStaffOrBots() throws Exception {
@@ -160,13 +200,21 @@ public class TablistHandlerTest {
         TabFrame frame = capture(alice, match);
         assertEquals("Alice", text(frame, 0, 2));
         assertEquals("Bob", text(frame, 2, 2));
-        assertEquals("You: Eliminated", text(frame, 1, 6));
+        assertEquals("\u00a7aAlice", frame.text(0, 2));
+        assertEquals("\u00a7cBob", frame.text(2, 2));
+        assertEquals("", text(frame, 1, 6));
         assertEquals("Spectators:", text(frame, 0, 7));
-        assertEquals("Carol", text(frame, 1, 7));
-        assertEquals("", text(frame, 2, 7));
+        assertEquals("", text(frame, 1, 7));
+        assertEquals("Carol", text(frame, 2, 7));
+        assertEquals("\u00a77Carol", frame.text(2, 7));
         assertFalse(TablistHandler.isPublic(vanished));
         assertFalse(TablistHandler.isPublic(bot));
         assertTrue(TablistHandler.isPublic(alice));
+        match.getSpectators().remove(carol.getUniqueId());
+        TabFrame hiddenOnly = capture(alice, match);
+        assertEquals("", text(hiddenOnly, 0, 7));
+        assertEquals("", text(hiddenOnly, 1, 7));
+        assertEquals("", text(hiddenOnly, 2, 7));
     }
 
     @Test public void twoPersonFfaUsesPersonalAndSituationLayoutAndExternalSpectatorSeesAliveNames() throws Exception {
@@ -188,7 +236,7 @@ public class TablistHandlerTest {
         TabFrame frame = capture(alice, match);
         assertEquals("Team 1", text(frame, 0, 2));
         assertEquals("Left: 2/2", text(frame, 0, 3));
-        assertEquals("Potion Accuracy: 90%", text(frame, 0, 4));
+        assertEquals("POT ACC: 90%", text(frame, 0, 4));
         ClickTracker tracker = (ClickTracker) field(TablistHandler.class, "clicks").get(handler);
         for (int i = 0; i < 4; i++) tracker.record(alice.getUniqueId(), 2500);
         for (int i = 0; i < 2; i++) tracker.record(carol.getUniqueId(), 2500);
@@ -219,33 +267,36 @@ public class TablistHandlerTest {
         TabFrame frame = capture(alice, match);
         assertEquals("Bed: Alive", text(frame, 0, 3));
         assertEquals("Kills: 3", text(frame, 0, 4));
-        assertEquals("You: Respawning", text(frame, 1, 6));
+        assertEquals("", text(frame, 1, 6));
     }
 
     @Test public void countdownEndingAndReturnToLobbyReplaceOldMatchInformation() throws Exception {
         Match match = duel();
         set(match, "state", MatchState.COUNTDOWN); set(match, "startedAt", null);
-        assertEquals("State: Starting", text(capture(alice, match), 1, 4));
-        assertEquals("", text(capture(alice, match), 1, 6));
-        assertEquals("Duration: 00:00", text(capture(alice, match), 1, 5));
+        TabFrame starting = capture(alice, match);
+        assertEquals("VS", text(starting, 1, 2));
+        assertEquals("State: Starting", text(starting, 1, 3));
+        assertEquals("Duration: 00:00", text(starting, 1, 4));
+        for (int y = 5; y <= 7; y++) assertEquals("", text(starting, 1, y));
         set(match, "state", MatchState.ENDING);
         set(match, "startedAt", new Date(1000)); set(match, "endedAt", new Date(2000));
-        assertEquals("State: Ended", text(capture(alice, match), 1, 4));
-        assertEquals("", text(capture(alice, match), 1, 6));
-        assertEquals("Duration: 00:01", text(capture(alice, match), 1, 5));
+        assertEquals("State: Ended", text(capture(alice, match), 1, 3));
+        assertEquals("Duration: 00:01", text(capture(alice, match), 1, 4));
+        assertEquals("Duration: 00:01", text(handler.capture(alice, match, true, 24, 6, 12, 9000).build(), 1, 4));
         TabFrame lobby = capture(alice, null);
         assertEquals("Server Status", text(lobby, 1, 2));
         assertEquals("", text(lobby, 1, 7));
-        assertNull(handler.provide(alice));
+        handler.refresh();
+        assertEquals(Collections.emptyMap(), field(TablistHandler.class, "frames").get(handler));
     }
 
     @Test public void potionKitShowsNAUntilFirstThrowAndEndingRetainsTheFinalClickWindow() throws Exception {
         set(kit, "defaultInventory", new ItemStack[] {new ItemStack(Material.POTION, 1, (short) 16421)});
         Match match = duel();
-        assertEquals("Potion Accuracy: N/A", text(capture(alice, match), 0, 3));
+        assertEquals("POT ACC: N/A", text(capture(alice, match), 0, 3));
         match.getThrownHp().put(alice.getUniqueId(), 10D);
         match.getMissedHp().put(alice.getUniqueId(), .2D);
-        assertEquals("Potion Accuracy: 98%", text(capture(alice, match), 0, 3));
+        assertEquals("POT ACC: 98%", text(capture(alice, match), 0, 3));
         ClickTracker tracker = (ClickTracker) field(TablistHandler.class, "clicks").get(handler);
         tracker.record(alice.getUniqueId(), 2500);
         tracker.record(alice.getUniqueId(), 2600);
@@ -277,7 +328,7 @@ public class TablistHandlerTest {
         @SuppressWarnings("unchecked") List<Game> games = (List<Game>) field(GameQueue.class, "runningGames").get(GameQueue.INSTANCE);
         games.add(game);
         TabFrame frame = capture(carol, null);
-        assertEquals("Role: Spectating", text(frame, 0, 5));
+        assertEquals("Role: Spectating", text(frame, 0, 4));
         assertEquals("Sumo", text(frame, 1, 2));
         assertEquals("Players: 2", text(frame, 2, 3));
         assertEquals("Spectators: 1", text(frame, 2, 4));
@@ -287,6 +338,535 @@ public class TablistHandlerTest {
 
     private TabFrame capture(Player viewer, Match match) {
         return handler.capture(viewer, match, false, 24, 6, 12, 3000).build();
+    }
+
+    @Test public void groupsTrackLobbyMatchSpectatorAndReturnWithIndependentNameColors() throws Exception {
+        for (int version : new int[] {5, 47}) {
+            for (Player player : players.values()) connect(player, version);
+            set(handler, "running", true);
+            Match match = duel();
+            playing.put(alice.getUniqueId(), match); playing.put(bob.getUniqueId(), match);
+            handler.refresh();
+            TabFrame frame = frames().get(carol.getUniqueId());
+            assertEquals("Online: 1", text(frame, 0, 8));
+            assertEquals("In Matches: 2", text(frame, 0, 13));
+            assertEquals("\u00a7aCarol", frame.text(0, 9));
+            assertEquals("\u00a7fAlice", frame.text(0, 14));
+            assertEquals("\u00a7fBob", frame.text(1, 14));
+            assertEquals("Online: 3", text(frame, 1, 3));
+            spectating.put(carol.getUniqueId(), match);
+            match.getSpectators().add(carol.getUniqueId());
+            handler.refresh();
+            frame = frames().get(carol.getUniqueId());
+            assertEquals("Online: 0", text(frame, 0, 8));
+            assertEquals("In Matches: 3", text(frame, 0, 13));
+            assertEquals("\u00a7dAlice", frame.text(0, 2));
+            assertEquals("\u00a7bBob", frame.text(2, 2));
+            assertEquals("\u00a7aCarol", frame.text(2, 14));
+            set(match, "state", MatchState.ENDING);
+            handler.refresh();
+            assertEquals("In Matches: 3", text(frames().get(carol.getUniqueId()), 0, 13));
+            playing.clear(); spectating.clear();
+            handler.refresh();
+            frame = frames().get(carol.getUniqueId());
+            assertEquals("Online: 3", text(frame, 0, 8));
+            assertEquals("In Matches: 0", text(frame, 0, 13));
+            assertEquals("\u00a7fAlice", frame.text(0, 9));
+            assertEquals("\u00a7aCarol", frame.text(2, 9));
+            assertEquals("", text(frame, 0, 14));
+        }
+    }
+
+    @SuppressWarnings("unchecked") private Map<UUID, TabFrame> frames() throws Exception {
+        return (Map<UUID, TabFrame>) field(TablistHandler.class, "frames").get(handler);
+    }
+
+    @Test public void bothProtocolsReceiveExactlyThreeColumnsWithActualFormattedCells() throws Exception {
+        for (boolean modern : new boolean[] {false, true}) {
+            List<Packet> sent = new ArrayList<>();
+            List<Runnable> later = new ArrayList<>();
+            TablistPackets packets = new TablistPackets(plugin, (viewer, packet) -> sent.add(packet), later::add);
+            TabFrame frame = handler.capture(alice, null, modern, 3, 0, 0, 3000)
+                    .roster(Arrays.asList(new TabFrame.Entry("Alice", 35),
+                            new TabFrame.Entry("Bob", 45, "&a", "&b[Test kit]")), 0).build();
+            packets.update(alice, frame);
+            ClientTab client = new ClientTab(modern ? 47 : 5);
+            client.accept(sent);
+            assertEquals(60, client.names.size());
+            for (int y = 0; y < 20; y++) for (int x = 0; x < 3; x++) {
+                int index = modern ? x * 20 + y : y * 3 + x;
+                assertEquals("cell " + x + "," + y, ChatColor.stripColor(frame.text(x, y)),
+                        client.text(index));
+            }
+            assertEquals("Your Profile", client.text(modern ? 2 : 6));
+            assertEquals("Alice", client.text(modern ? 9 : 27));
+            assertEquals("Bob [Test kit]", client.text(modern ? 29 : 28));
+            assertTrue(frame.text(0, 9).startsWith("\u00a7a"));
+            assertFalse(frame.text(0, 9).contains("\u00a7l"));
+            if (modern) {
+                for (String name : client.names.values()) assertTrue(name.matches("[a-zA-Z0-9_]{1,16}"));
+                assertEquals("Micet REv2", client.header);
+                assertTrue(client.footer.contains("1076097032"));
+            } else {
+                assertEquals("Micet REv2", client.text(1));
+                assertEquals("Micet.cc", client.text(57));
+                assertEquals("QQ群: 1076097032", client.text(59));
+            }
+            sent.clear();
+            packets.update(alice, frame);
+            assertTrue("Unchanged frames must not spam packets", sent.isEmpty());
+        }
+    }
+
+    @Test public void existingViewerReceivesPlayersWhoJoinLaterAndRemovesPlayersWhoQuit() throws Exception {
+        for (int version : new int[] {5, 47}) verifyRosterUpdates(version);
+    }
+
+    private void verifyRosterUpdates(int version) throws Exception {
+        List<Packet> sent = new ArrayList<>();
+        TablistPackets packets = new TablistPackets(plugin, (viewer, packet) -> {
+            if (viewer == alice) sent.add(packet);
+        }, task -> {});
+        set(handler, "packets", packets);
+        set(handler, "running", true);
+        for (Player viewer : players.values()) connect(viewer, version);
+        handler.refresh();
+        ClientTab client = new ClientTab(version);
+        client.accept(sent);
+        assertFalse(client.allText().contains("Dave"));
+        sent.clear();
+        Player dave = player("Dave");
+        connect(dave, version);
+        handler.refresh();
+        client.accept(sent);
+        assertTrue(client.allText().contains("Dave"));
+        assertTrue(client.allText().contains("Online: 4"));
+        sent.clear();
+        MatchQueue queue = allocate(MatchQueue.class);
+        set(queue, "kitType", kit); set(queue, "ranked", false);
+        SoloMatchQueueEntry queued = allocate(SoloMatchQueueEntry.class);
+        field(MatchQueueEntry.class, "queue").set(queued, queue);
+        field(MatchQueueEntry.class, "timeJoined").set(queued, java.time.Instant.now());
+        set(queued, "player", dave.getUniqueId());
+        @SuppressWarnings("unchecked") Map<UUID, SoloMatchQueueEntry> solo =
+                (Map<UUID, SoloMatchQueueEntry>) field(QueueHandler.class, "soloQueueCache").get(plugin.getQueueHandler());
+        solo.put(dave.getUniqueId(), queued);
+        handler.refresh();
+        client.accept(sent);
+        assertTrue(client.allText().contains("Dave [Test kit]"));
+        @SuppressWarnings("unchecked") Map<UUID, TabFrame> frames = (Map<UUID, TabFrame>) field(TablistHandler.class, "frames").get(handler);
+        for (TabFrame frame : frames.values()) assertEquals("Dave [Test kit]", text(frame, 0, 10));
+        TabFrame own = frames.get(dave.getUniqueId());
+        assertEquals("Unranked: Test kit", text(own, 2, 4));
+        assertTrue(text(own, 2, 5).startsWith("Waiting: "));
+        assertEquals("", text(own, 2, 6));
+        sent.clear();
+        solo.remove(dave.getUniqueId());
+        handler.refresh();
+        client.accept(sent);
+        assertTrue(client.allText().contains("Dave"));
+        assertFalse(client.allText().contains("Dave [Test kit]"));
+        sent.clear();
+        onlinePlayers.removeIf(viewer -> viewer == dave);
+        entityPlayers.remove(dave.getUniqueId());
+        packets.forget(dave);
+        handler.refresh();
+        client.accept(sent);
+        assertFalse(client.allText().contains("Dave"));
+        assertTrue(client.allText().contains("Online: 3"));
+        assertEquals(60, client.names.size());
+    }
+
+    @Test public void productionSenderProtectsCustomPacketsFromLegacyTabInterceptors() throws Exception {
+        Field manager = field(ProtocolLibrary.class, "manager");
+        Object previous = manager.get(null);
+        ProtocolManager protocol = org.mockito.Mockito.mock(ProtocolManager.class);
+        manager.set(null, protocol);
+        try {
+            GameProfile cell = new GameProfile(UUID.randomUUID(), "TabCell");
+            PacketPlayOutPlayerInfo packet = TablistPackets.info(cell, "Custom text", -1, 0);
+            TablistPackets.send(alice, packet);
+            org.mockito.ArgumentCaptor<PacketContainer> capture = org.mockito.ArgumentCaptor.forClass(PacketContainer.class);
+            org.mockito.Mockito.verify(protocol).sendServerPacket(org.mockito.Mockito.same(alice), capture.capture(), org.mockito.Mockito.eq(false));
+            assertSame(packet, capture.getValue().getHandle());
+            assertEquals(PacketType.Play.Server.PLAYER_INFO, capture.getValue().getType());
+        } finally { manager.set(null, previous); }
+    }
+
+    @Test public void nativeQueueAndProtocolPostKeepProfilesUntilDelayedSpawnActuallyCompletes() throws Exception {
+        try (WireHarness wire = new WireHarness()) {
+            wire.transport.hold = true;
+            wire.send(wire.spawn());
+            assertEquals("Both profile and spawn must reach transport: " + wire.protocolTrace, 2, wire.transport.messages.size());
+            assertTrue("Two-tick cleanup must not start while transport write is pending", wire.later.isEmpty());
+            wire.tick(); wire.tick();
+            assertTrue(wire.later.isEmpty());
+            wire.transport.release(); wire.channel.runPendingTasks();
+            wire.decode();
+            assertEquals(Arrays.asList("ADD", "SPAWN"), wire.order);
+            assertEquals(1, wire.later.size());
+            wire.tick();
+            assertTrue(wire.profiles.contains(bob.getUniqueId()));
+            wire.tick();
+            assertEquals(Arrays.asList("ADD", "SPAWN", "REMOVE"), wire.order);
+        }
+    }
+
+    @Test public void oldCleanupAndAlreadyQueuedRemovalCannotDeleteNewSpawnGeneration() throws Exception {
+        try (WireHarness wire = new WireHarness()) {
+            wire.send(wire.spawn()); wire.decode();
+            wire.tick();
+            wire.queuedCleanup = new ArrayList<>();
+            wire.tick(); // Cleanup is ready, but its native dispatch has not happened yet.
+            assertEquals(1, wire.queuedCleanup.size());
+            wire.send(wire.spawn()); wire.decode();
+            for (Packet removal : wire.queuedCleanup) wire.send(removal);
+            wire.queuedCleanup = null;
+            wire.decode();
+            assertEquals(Arrays.asList("ADD", "SPAWN", "ADD", "SPAWN"), wire.order);
+            assertTrue(wire.profiles.contains(bob.getUniqueId()));
+            wire.tick(); wire.tick();
+            assertEquals("REMOVE", wire.order.get(wire.order.size() - 1));
+        }
+    }
+
+    @Test public void hideWorldChangeAndRepeatedMatchesInvalidatePreviousCleanup() throws Exception {
+        try (WireHarness wire = new WireHarness()) {
+            for (int round = 0; round < 4; round++) {
+                wire.send(wire.spawn());
+                wire.send(new PacketPlayOutEntityDestroy(42));
+                wire.packets.worldChanged(alice);
+                wire.send(wire.spawn());
+                wire.decode();
+                assertTrue(wire.profiles.contains(bob.getUniqueId()));
+                wire.tick(); wire.tick();
+                assertFalse(wire.profiles.contains(bob.getUniqueId()));
+            }
+            assertEquals(8, Collections.frequency(wire.order, "SPAWN"));
+            wire.send(wire.spawn());
+            wire.packets.forget(bob);
+            wire.tick(); wire.tick();
+            wire.decode();
+            assertFalse("Quitting target replaces stale cleanup and removes abandoned profile", wire.profiles.contains(bob.getUniqueId()));
+        }
+    }
+
+    @Test public void automaticNativeRemovalWaitsForSpawnCompletionAndNewestGeneration() throws Exception {
+        try (WireHarness wire = new WireHarness()) {
+            wire.transport.hold = true;
+            wire.send(wire.spawn());
+            wire.send(TablistPackets.info(wire.opponent, "Bob", 0, 4));
+            assertTrue(wire.later.isEmpty());
+            wire.transport.release(); wire.channel.runPendingTasks(); wire.decode();
+            assertEquals(Arrays.asList("ADD", "SPAWN"), wire.order);
+            wire.send(wire.spawn()); wire.decode();
+            wire.tick(); wire.tick();
+            assertEquals(Arrays.asList("ADD", "SPAWN", "ADD", "SPAWN", "REMOVE"), wire.order);
+        }
+    }
+
+    @Test public void legacyProtocolWithoutAutomaticPostDispatchStillCleansAfterNativeCompletion() throws Exception {
+        try (WireHarness wire = new WireHarness()) {
+            wire.dispatchProtocolPost = false; // Matches the supplied 3.7 SpigotPacketInjector.
+            wire.send(wire.spawn()); wire.decode();
+            assertEquals(Arrays.asList("ADD", "SPAWN"), wire.order);
+            wire.tick();
+            assertTrue(wire.profiles.contains(bob.getUniqueId()));
+            wire.tick();
+            assertFalse(wire.profiles.contains(bob.getUniqueId()));
+            wire.send(wire.spawn());
+            wire.send(new PacketPlayOutEntityDestroy(42));
+            wire.tick(); wire.tick();
+            assertFalse("Hidden targets must not leave a native roster entry", wire.profiles.contains(bob.getUniqueId()));
+        }
+    }
+
+    @Test public void loginAdvertisesSixtySlotsEvenBeforeViewerSessionExists() throws Exception {
+        TablistPackets packets = new TablistPackets(plugin, (viewer, packet) -> {}, task -> {});
+        PacketPlayOutLogin login = new PacketPlayOutLogin();
+        field(PacketPlayOutLogin.class, "f").setInt(login, 500);
+        packets.onPacketSending(event(alice, login));
+        assertEquals(60, field(PacketPlayOutLogin.class, "f").getInt(login));
+    }
+
+    @Test public void legacyInterceptionLeavesEntitySpawnsAndRemovalsAloneAndStopsWhenCleared() throws Exception {
+        List<Packet> sent = new ArrayList<>();
+        TablistPackets packets = new TablistPackets(plugin, (viewer, packet) -> sent.add(packet), task -> {});
+        GameProfile opponent = new GameProfile(bob.getUniqueId(), "Bob");
+        PacketEvent vanilla = event(alice, TablistPackets.info(opponent, "Bob", 0, 0));
+        packets.onPacketSending(vanilla);
+        assertFalse(vanilla.isCancelled());
+        packets.update(alice, new TabFrame.Builder(false, new TablistSettings(new YamlConfiguration())).build());
+        PacketEvent add = event(alice, TablistPackets.info(opponent, "Bob", 0, 0));
+        packets.onPacketSending(add);
+        assertTrue(add.isCancelled());
+        PacketEvent removal = event(alice, TablistPackets.info(opponent, "Bob", 0, 4));
+        packets.onPacketSending(removal);
+        assertFalse(removal.isCancelled());
+        PacketEvent spawn = event(alice, new PacketPlayOutNamedEntitySpawn());
+        packets.onPacketSending(spawn);
+        assertFalse(spawn.isCancelled());
+        sent.clear();
+        packets.clear(alice);
+        ClientTab client = new ClientTab(5);
+        client.accept(sent);
+        assertEquals(0, client.names.size());
+        PacketEvent restored = event(alice, TablistPackets.info(opponent, "Bob", 0, 0));
+        packets.onPacketSending(restored);
+        assertFalse(restored.isCancelled());
+    }
+
+    @Test public void clearingModernTabCancelsPendingRemovalsAndClearsHeader() throws Exception {
+        List<Packet> sent = new ArrayList<>();
+        List<Runnable> later = new ArrayList<>();
+        TablistPackets packets = new TablistPackets(plugin, (viewer, packet) -> sent.add(packet), later::add);
+        packets.update(alice, new TabFrame.Builder(true, new TablistSettings(new YamlConfiguration())).build());
+        ClientTab client = new ClientTab(47);
+        client.accept(sent);
+        sent.clear();
+        packets.clear(alice);
+        client.accept(sent);
+        assertEquals(0, client.names.size());
+        assertEquals("", client.header);
+        assertEquals("", client.footer);
+        sent.clear();
+        runLater(later);
+        assertTrue("Delayed cleanup must not change vanilla list after shutdown", sent.isEmpty());
+    }
+
+    private static void runLater(List<Runnable> tasks) {
+        List<Runnable> pending = new ArrayList<>(tasks);
+        tasks.clear();
+        pending.forEach(Runnable::run);
+    }
+
+    private static PacketEvent event(Player viewer, Packet packet) {
+        PacketType type = packet instanceof PacketPlayOutPlayerInfo
+                ? PacketType.Play.Server.PLAYER_INFO : packet instanceof PacketPlayOutEntityDestroy
+                ? PacketType.Play.Server.ENTITY_DESTROY : packet instanceof PacketPlayOutRespawn
+                ? PacketType.Play.Server.RESPAWN : packet instanceof PacketPlayOutLogin
+                ? PacketType.Play.Server.LOGIN : PacketType.Play.Server.NAMED_ENTITY_SPAWN;
+        return PacketEvent.fromServer(viewer, new PacketContainer(type, packet,
+                new StructureModifier<Object>(packet.getClass()).withTarget(packet)), viewer);
+    }
+
+    private void connect(Player player, int version) throws Exception {
+        TestNetwork network = allocate(TestNetwork.class);
+        network.version = version;
+        PlayerConnection connection = allocate(PlayerConnection.class);
+        field(PlayerConnection.class, "networkManager").set(connection, network);
+        ((TestPlayer) player).handle.playerConnection = connection;
+    }
+
+    public static class TestNetwork extends NetworkManager {
+        int version;
+        public TestNetwork() { super(false); }
+        @Override public int getVersion() { return version; }
+    }
+
+    /** Real mspigot NetworkManager, Netty encoder and ProtocolLib completion dispatcher. */
+    private final class WireHarness implements AutoCloseable {
+        final TestNetwork network = new TestNetwork();
+        final DelayedTransport transport = new DelayedTransport();
+        final EmbeddedChannel channel;
+        final TablistPackets packets;
+        final GameProfile opponent = new GameProfile(bob.getUniqueId(), "Bob");
+        final List<Scheduled> later = new ArrayList<>();
+        final List<String> order = new ArrayList<>();
+        final Set<UUID> profiles = new HashSet<>();
+        List<Packet> queuedCleanup;
+        int ticks;
+        Throwable failure;
+        final List<String> protocolTrace = new ArrayList<>();
+        boolean dispatchProtocolPost = true;
+
+        @SuppressWarnings("unchecked") WireHarness() throws Exception {
+            network.version = 47;
+            NetworkProcessor processor = new NetworkProcessor(org.mockito.Mockito.mock(ErrorReporter.class));
+            channel = new EmbeddedChannel(transport, new PacketEncoder(NetworkManager.h), new ChannelOutboundHandlerAdapter() {
+                @Override public void write(ChannelHandlerContext ctx, Object message, ChannelPromise promise) throws Exception {
+                    ChannelPromise original = promise;
+                    promise = ctx.newPromise();
+                    promise.addListener(future -> {
+                        if (future.isSuccess()) original.trySuccess(); else original.tryFailure(future.cause());
+                    });
+                    protocolTrace.add("enter=" + message.getClass().getSimpleName());
+                    promise.addListener(future -> { if (!future.isSuccess()) failure = future.cause(); });
+                    if (!(message instanceof PacketPlayOutPlayerInfo) && !(message instanceof PacketPlayOutNamedEntitySpawn)
+                            && !(message instanceof PacketPlayOutEntityDestroy)) { ctx.write(message, promise); return; }
+                    PacketEvent event = event(alice, (Packet) message);
+                    packets.onPacketSending(event);
+                    protocolTrace.add("cancelled=" + event.isCancelled());
+                    if (event.isCancelled()) { promise.trySuccess(); return; }
+                    // Use ProtocolLib's actual post-listener dispatcher after successful native write.
+                    promise.addListener(future -> {
+                        if (future.isSuccess() && dispatchProtocolPost) processor.invokePostEvent(event, event.getNetworkMarker());
+                    });
+                    ctx.write(message, promise);
+                    protocolTrace.add("forwarded=" + message.getClass().getSimpleName());
+                }
+            });
+            channel.attr(NetworkManager.d).set(EnumProtocol.PLAY);
+            channel.attr(NetworkManager.f).set(EnumProtocol.PLAY.b(false));
+            channel.attr(NetworkManager.protocolVersion).set(47);
+            field(NetworkManager.class, "m").set(network, channel);
+            PlayerConnection connection = allocate(PlayerConnection.class);
+            field(PlayerConnection.class, "networkManager").set(connection, network);
+            ((TestPlayer) alice).handle.playerConnection = connection;
+            packets = new TablistPackets(plugin, (viewer, packet) -> {
+                if (packet instanceof org.spigotmc.ProtocolInjector.PacketTabHeader) return;
+                if (queuedCleanup != null) queuedCleanup.add(packet); else network.handle(packet);
+            }, task -> later.add(new Scheduled(ticks + 2, task)));
+            packets.update(alice, new TabFrame.Builder(true, new TablistSettings(new YamlConfiguration())).build());
+            channel.runPendingTasks();
+            tick(); tick();
+            drain(); order.clear(); profiles.clear(); later.clear(); protocolTrace.clear();
+        }
+
+        PacketPlayOutNamedEntitySpawn spawn() throws Exception {
+            PacketPlayOutNamedEntitySpawn spawn = new PacketPlayOutNamedEntitySpawn();
+            field(PacketPlayOutNamedEntitySpawn.class, "a").setInt(spawn, 42);
+            field(PacketPlayOutNamedEntitySpawn.class, "b").set(spawn, opponent);
+            DataWatcher watcher = new DataWatcher((Entity) null);
+            watcher.a(0, (byte) 0);
+            field(PacketPlayOutNamedEntitySpawn.class, "i").set(spawn, watcher);
+            return spawn;
+        }
+
+        void send(Packet packet) {
+            network.handle(packet); // Exercise mspigot's real void-promise send path.
+            channel.runPendingTasks(); channel.checkException();
+            if (failure != null) throw new AssertionError("Native write failed", failure);
+        }
+        void tick() throws Exception {
+            ticks++;
+            List<Scheduled> due = new ArrayList<>();
+            later.removeIf(task -> { if (task.tick <= ticks) { due.add(task); return true; } return false; });
+            for (Scheduled task : due) task.task.run();
+            channel.runPendingTasks(); channel.checkException(); decode();
+        }
+
+        void decode() throws Exception {
+            if (failure != null) throw new AssertionError("Native write failed", failure);
+            ByteBuf buffer;
+            while ((buffer = (ByteBuf) channel.readOutbound()) != null) {
+                PacketDataSerializer data = new PacketDataSerializer(buffer, 47);
+                try {
+                    Class<?> type = (Class<?>) EnumProtocol.PLAY.b(false).get(data.a());
+                    if (type == PacketPlayOutPlayerInfo.class) {
+                        int action = data.a(); assertEquals(1, data.a());
+                        UUID target = new UUID(data.readLong(), data.readLong());
+                        if (!target.equals(bob.getUniqueId())) continue;
+                        if (action == 0) { profiles.add(target); order.add("ADD"); }
+                        if (action == 4) { profiles.remove(target); order.add("REMOVE"); }
+                    } else if (type == PacketPlayOutNamedEntitySpawn.class) {
+                        assertEquals(42, data.a());
+                        UUID target = new UUID(data.readLong(), data.readLong());
+                        assertTrue("Client must already have profile when decoding SPAWN", profiles.contains(target));
+                        order.add("SPAWN");
+                    } else if (type != PacketPlayOutEntityDestroy.class) fail("Unexpected wire packet: " + type);
+                } finally { buffer.release(); }
+            }
+        }
+        void drain() { ByteBuf buffer; while ((buffer = (ByteBuf) channel.readOutbound()) != null) buffer.release(); }
+        @Override public void close() { packets.forget(alice); channel.runPendingTasks(); transport.release(); channel.finish(); drain(); }
+    }
+
+    private static final class Scheduled {
+        final int tick; final Runnable task;
+        Scheduled(int tick, Runnable task) { this.tick = tick; this.task = task; }
+    }
+
+    private static final class DelayedTransport extends ChannelOutboundHandlerAdapter {
+        boolean hold;
+        ChannelHandlerContext context;
+        final List<Object> messages = new ArrayList<>();
+        final List<ChannelPromise> promises = new ArrayList<>();
+        @Override public void write(ChannelHandlerContext ctx, Object message, ChannelPromise promise) {
+            context = ctx;
+            if (hold) { messages.add(message); promises.add(promise); }
+            else ctx.write(message, promise);
+        }
+        void release() {
+            hold = false;
+            for (int i = 0; i < messages.size(); i++) context.write(messages.get(i), promises.get(i));
+            messages.clear(); promises.clear();
+            if (context != null) context.flush();
+        }
+    }
+
+    /** Decodes real serialized 1.7/1.8 packets, including legacy team formatting. */
+    private static final class ClientTab {
+        final int version;
+        final Map<UUID, String> names = new LinkedHashMap<>();
+        final Map<UUID, String> displays = new HashMap<>();
+        final Map<String, String[]> teams = new HashMap<>();
+        final Map<String, String> membership = new HashMap<>();
+        String header = "", footer = "";
+        ClientTab(int version) { this.version = version; }
+        void accept(List<Packet> packets) throws Exception {
+            for (Packet packet : packets) {
+                PacketDataSerializer wire = new PacketDataSerializer(Unpooled.buffer(), version);
+                try {
+                    packet.b(wire);
+                    if (packet instanceof PacketPlayOutPlayerInfo) {
+                        if (version < 20) {
+                            String name = wire.c(16);
+                            UUID id = UUID.nameUUIDFromBytes(name.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                            if (wire.readBoolean()) names.put(id, name); else names.remove(id);
+                            wire.readShort();
+                        } else {
+                            int action = wire.a();
+                            assertEquals(1, wire.a());
+                            UUID id = new UUID(wire.readLong(), wire.readLong());
+                            if (action == 0) {
+                                String name = wire.c(16);
+                                names.put(id, name);
+                                int properties = wire.a();
+                                for (int i = 0; i < properties; i++) {
+                                    wire.c(32767); wire.c(32767);
+                                    if (wire.readBoolean()) wire.c(32767);
+                                }
+                                wire.a(); wire.a();
+                                displays.put(id, wire.readBoolean() ? ChatSerializer.a(wire.c(32767)).c() : name);
+                            } else if (action == 3) {
+                                String display = wire.readBoolean() ? ChatSerializer.a(wire.c(32767)).c() : names.get(id);
+                                if (names.containsKey(id)) displays.put(id, display);
+                            } else if (action == 2) wire.a();
+                            else if (action == 4) { names.remove(id); displays.remove(id); }
+                        }
+                    } else if (packet instanceof PacketPlayOutScoreboardTeam) {
+                        String name = wire.c(16);
+                        int mode = wire.readByte();
+                        if (mode == 0 || mode == 2) {
+                            wire.c(16);
+                            teams.put(name, new String[] {wire.c(16), wire.c(16)});
+                            wire.readByte();
+                        }
+                        if (mode == 0) {
+                            int count = version < 16 ? wire.readShort() : wire.a();
+                            for (int i = 0; i < count; i++) membership.put(wire.c(16), name);
+                        } else if (mode == 1) teams.remove(name);
+                    } else {
+                        header = ChatColor.stripColor(ChatSerializer.a(wire.c(32767)).c());
+                        footer = ChatColor.stripColor(ChatSerializer.a(wire.c(32767)).c());
+                    }
+                    assertEquals("Unparsed bytes for " + packet.getClass(), 0, wire.readableBytes());
+                } finally { wire.release(); }
+            }
+        }
+        String text(int index) {
+            UUID id = new ArrayList<>(names.keySet()).get(index);
+            if (version >= 20) return ChatColor.stripColor(displays.get(id));
+            String name = names.get(id);
+            String[] team = teams.get(membership.get(name));
+            return ChatColor.stripColor(team == null ? name : team[0] + name + team[1]);
+        }
+        List<String> allText() {
+            List<String> text = new ArrayList<>();
+            for (int i = 0; i < names.size(); i++) text.add(text(i));
+            return text;
+        }
     }
 
     private Match duel() throws Exception { return match(MatchKind.SOLO_QUEUE, team(alice), team(bob)); }
@@ -320,6 +900,8 @@ public class TablistHandlerTest {
         player.flags = flags;
         EntityPlayer entity = allocate(EntityPlayer.class);
         field(Entity.class, "bukkitEntity").set(entity, player);
+        field(EntityHuman.class, "i").set(entity, new GameProfile(id, name));
+        entity.listName = name;
         player.handle = entity;
         entityPlayers.put(id, entity);
         onlinePlayers.add(player);

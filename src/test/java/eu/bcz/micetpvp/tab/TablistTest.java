@@ -70,11 +70,14 @@ public class TablistTest {
     @Test public void rosterPagesVisitEveryPlayerWithoutOverwritingPanelOrContacts() {
         TablistSettings settings = new TablistSettings(new YamlConfiguration());
         List<TabFrame.Entry> roster = new ArrayList<>();
-        for (int i = 0; i < 60; i++) roster.add(new TabFrame.Entry("Player" + i, i, i == 0));
+        for (int i = 0; i < 60; i++) roster.add(new TabFrame.Entry("Player" + i, i));
         Set<String> seen = new HashSet<>();
-        for (int page = 0; page < 3; page++) {
+        List<TabFrame.Entry> matches = new ArrayList<>();
+        for (int i = 0; i < 17; i++) matches.add(new TabFrame.Entry("Match" + i, i));
+        Set<String> seenMatches = new HashSet<>();
+        for (int page = 0; page < 5; page++) {
             TabFrame frame = new TabFrame.Builder(false, settings).set(0, 3, "&fYour Elo: &b1234")
-                    .roster(roster, page * 5000L).build();
+                    .rosters(roster, matches, page * 5000L).build();
             assertEquals("Your Elo: 1234", plain(frame.text(0, 3)));
             assertEquals("Micet REv2", plain(frame.text(1, 0)));
             assertEquals("Micet.cc", plain(frame.text(0, 19)));
@@ -82,15 +85,26 @@ public class TablistTest {
             assertEquals("Online: 60", plain(frame.text(0, 8)));
             assertTrue(frame.text(0, 8).startsWith("\u00a7b\u00a7lOnline"));
             assertEquals("", frame.text(1, 8));
-            assertEquals("Page: " + (page + 1) + "/3", plain(frame.text(2, 8)));
-            for (int y = 9; y <= 17; y++) for (int x = 0; x < 3; x++) {
+            assertEquals("Page: " + (page + 1) + "/5", plain(frame.text(2, 8)));
+            assertEquals("In Matches: 17", plain(frame.text(0, 13)));
+            assertEquals("Page: " + (page % 2 + 1) + "/2", plain(frame.text(2, 13)));
+            for (int y = 9; y <= 12; y++) for (int x = 0; x < 3; x++) {
                 String name = plain(frame.text(x, y));
                 if (!name.isEmpty()) seen.add(name);
             }
+            for (int y = 14; y <= 17; y++) for (int x = 0; x < 3; x++) {
+                String name = plain(frame.text(x, y));
+                if (!name.isEmpty()) seenMatches.add(name);
+            }
+            for (int x = 0; x < 3; x++) assertEquals("", frame.text(x, 18));
         }
         assertEquals(60, seen.size());
-        assertEquals(0, TabFrame.pageIndex(60, 27, 15000, 5000));
-        assertEquals(0, TabFrame.pageIndex(0, 27, 5000, 5000));
+        assertEquals(17, seenMatches.size());
+        assertEquals(0, TabFrame.pageIndex(60, 12, 25000, 5000));
+        assertEquals(0, TabFrame.pageIndex(0, 12, 5000, 5000));
+        TabFrame empty = new TabFrame.Builder(false, settings).rosters(Collections.emptyList(), Collections.emptyList(), 0).build();
+        assertEquals("Online: 0", plain(empty.text(0, 8)));
+        assertEquals("In Matches: 0", plain(empty.text(0, 13)));
     }
 
     @Test public void snapshotsAreImmutableAndModernClientsRetainFixedPanelWithHeaderFooter() {

@@ -3,12 +3,12 @@ package eu.bcz.micetpvp.tab;
 import java.util.Arrays;
 import java.util.List;
 
-/** Immutable, preformatted frame published from the main thread to qLib. */
+/** Immutable, preformatted frame for both supported client protocols. */
 final class TabFrame {
     static final int WIDTH = 3;
     static final int HEIGHT = 20;
     static final int ROSTER_FIRST = 9;
-    static final int ROSTER_LAST = 17;
+    static final int ROSTER_LAST = 12;
     static final int PAGE_SIZE = (ROSTER_LAST - ROSTER_FIRST + 1) * WIDTH;
 
     final boolean modern;
@@ -40,12 +40,16 @@ final class TabFrame {
     static final class Entry {
         final String name;
         final int ping;
-        final boolean self;
+        final String color;
+        final String queueSuffix;
 
-        Entry(String name, int ping, boolean self) {
+        Entry(String name, int ping) { this(name, ping, "&a", ""); }
+
+        Entry(String name, int ping, String color, String queueSuffix) {
             this.name = name;
             this.ping = ping;
-            this.self = self;
+            this.color = color;
+            this.queueSuffix = queueSuffix;
         }
     }
 
@@ -81,19 +85,30 @@ final class TabFrame {
         }
 
         Builder roster(List<Entry> entries, long elapsed) {
+            return rosters(entries, java.util.Collections.emptyList(), elapsed);
+        }
+
+        Builder rosters(List<Entry> lobby, List<Entry> matches, long elapsed) {
+            rosterGroup(lobby, elapsed, 8, "Online");
+            rosterGroup(matches, elapsed, 13, "In Matches");
+            return this;
+        }
+
+        private void rosterGroup(List<Entry> entries, long elapsed, int heading, String title) {
             int page = pageIndex(entries.size(), PAGE_SIZE, elapsed, settings.pageMillis);
             int pages = Math.max(1, (entries.size() + PAGE_SIZE - 1) / PAGE_SIZE);
-            set(0, 8, TabText.online(entries.size()));
-            if (pages > 1) set(2, 8, TabText.stat("Page", (page + 1) + "/" + pages));
+            set(0, heading, TabText.title(title) + "&f: &b" + entries.size());
+            if (pages > 1) set(2, heading, TabText.stat("Page", (page + 1) + "/" + pages));
             int start = page * PAGE_SIZE;
             for (int i = 0; i < PAGE_SIZE && start + i < entries.size(); i++) {
                 Entry entry = entries.get(start + i);
                 int x = i % WIDTH;
-                int y = ROSTER_FIRST + i / WIDTH;
-                set(x, y, (entry.self ? "&b&l" : "&f") + TabText.plain(entry.name));
+                int y = heading + 1 + i / WIDTH;
+                String text = entry.color + TabText.plain(entry.name)
+                        + (entry.queueSuffix.isEmpty() ? "" : " " + entry.queueSuffix);
+                cells[x][y] = modern ? TabText.color(text) : TabText.cell(text);
                 pings[x][y] = entry.ping;
             }
-            return this;
         }
 
         TabFrame build() { return new TabFrame(this); }
