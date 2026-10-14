@@ -18,14 +18,17 @@ public final class BotNavigationTask extends BukkitRunnable implements PluginMes
     private static final class Session {
         Match match; String token; UUID world;
         long revision=0; int lastSnapshot=-100;
+        long bedSequence; int lastBedSnapshot=-100; byte[] lastBedState;
         boolean building; long terrainRevision=-1; int centerX,centerY,centerZ;
         Set<NavigationWire.Position> positions=Collections.emptySet();
         NavigationWire.Check pending; int deadline;
     }
     private final Map<UUID,Session> sessions=new HashMap<>();
     private int tick;
+    private static int serverTick;
+    public static int getServerTick() { return serverTick; }
     @Override public void run() {
-        tick++;
+        tick++; serverTick++;
         Set<UUID> active=new HashSet<>();
         BotDuelHandler handler=BotDuelHandler.getInstance();
         for(UUID botId:handler.getActiveBots()) {
@@ -36,7 +39,8 @@ public final class BotNavigationTask extends BukkitRunnable implements PluginMes
             Session s=sessions.get(botId);
             if(s==null || s.match!=match || !s.token.equals(duel.getRequestToken()) || !s.world.equals(bot.getWorld().getUID())) {
                 long previousRevision=s!=null && s.token.equals(duel.getRequestToken()) ? s.revision : 0;
-                s=new Session(); s.revision=previousRevision; s.match=match; s.token=duel.getRequestToken(); s.world=bot.getWorld().getUID(); sessions.put(botId,s);
+                long previousBedSequence=s!=null && s.token.equals(duel.getRequestToken()) ? s.bedSequence : 0;
+                s=new Session(); s.revision=previousRevision; s.bedSequence=previousBedSequence; s.match=match; s.token=duel.getRequestToken(); s.world=bot.getWorld().getUID(); sessions.put(botId,s);
             }
             try {
                 if(s.pending!=null) {
@@ -48,10 +52,40 @@ public final class BotNavigationTask extends BukkitRunnable implements PluginMes
                     }
                 }
                 if(tick%5==0 || s.revision==0) synchronize(bot,s);
+                synchronizeBedFight(bot,s);
             } catch(IOException error) { MicetPvP.getInstance().getLogger().warning("Bot navigation sync failed: "+error.getMessage()); }
         }
         sessions.keySet().retainAll(active);
     }
+    private void synchronizeBedFight(Player bot, Session s) throws IOException {
+        eu.bcz.micetpvp.bedfight.BedFightMatchData data = s.match.getBedFightData();
+        if (data == null) return;
+        MatchTeam own = s.match.getPreviousTeam(bot.getUniqueId());
+        List<BedFightWire.Bed> beds = new ArrayList<>();
+        List<BedFightWire.Opponent> opponents = new ArrayList<>();
+        for (int teamIndex = 0; teamIndex < s.match.getTeams().size(); teamIndex++) {
+            MatchTeam team = s.match.getTeams().get(teamIndex);
+            if (team == own) continue;
+            Set<NavigationWire.Position> blocks = new HashSet<>();
+            for (BlockVector p : data.getBedBlocks(team)) blocks.add(new NavigationWire.Position(p.getBlockX(), p.getBlockY(), p.getBlockZ()));
+            beds.add(new BedFightWire.Bed(teamIndex, data.isBedAlive(team), blocks));
+            for (UUID uuid : team.getAllMembers()) {
+                Player enemy = Bukkit.getPlayer(uuid);
+                int life = enemy == null || !enemy.isOnline() || !team.isAlive(uuid) ? BedFightWire.ELIMINATED
+                        : data.isRespawning(enemy) ? BedFightWire.RESPAWNING : BedFightWire.ALIVE;
+                opponents.add(new BedFightWire.Opponent(uuid, life,
+                        life == BedFightWire.RESPAWNING ? data.getRemainingRespawnTicks(enemy) : 0));
+            }
+        }
+        boolean active = s.match.getState() == MatchState.IN_PROGRESS && own != null && own.isAlive(bot.getUniqueId());
+        byte[] comparison = BedFightWire.snapshot(s.token, s.match.getHistoryId(), s.world, 1, active,
+                data.isRespawning(bot), beds, opponents);
+        if (Arrays.equals(comparison, s.lastBedState) && tick - s.lastBedSnapshot < 20) return;
+        bot.sendPluginMessage(MicetPvP.getInstance(), "MineralBot", BedFightWire.snapshot(s.token,
+                s.match.getHistoryId(), s.world, ++s.bedSequence, active, data.isRespawning(bot), beds, opponents));
+        s.lastBedState = comparison; s.lastBedSnapshot = tick;
+    }
+
     private void synchronize(Player bot,Session s) throws IOException {
         boolean building=MatchBuildRules.active(s.match,bot);
         boolean full=s.revision==0 || s.building!=building || tick-s.lastSnapshot>=100
