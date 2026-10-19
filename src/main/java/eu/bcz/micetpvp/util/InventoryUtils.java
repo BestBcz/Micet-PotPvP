@@ -21,6 +21,9 @@ public final class InventoryUtils {
     }
 
     public static void resetInventoryNow(Player player) {
+        if (!player.isOnline()) return;
+        if (MicetPvP.getInstance().getPostMatchItemController() != null
+                && MicetPvP.getInstance().getPostMatchItemController().refresh(player)) return;
         MatchHandler matchHandler = MicetPvP.getInstance().getMatchHandler();
 
         if (matchHandler.isPlayingOrSpectatingMatch(player)) {

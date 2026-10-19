@@ -164,6 +164,10 @@ public final class QueueHandler {
         if (eu.bcz.micetpvp.builduhc.BuildUhcRules.isKit(kitType))
             player.sendMessage(ChatColor.GRAY + "玩法: " + mode.getDisplayName());
 
+        if (MicetPvP.getInstance().getPostMatchItemController() != null
+                && MicetPvP.getInstance().getPostMatchItemController().queueJoined(player, entry, requeueSlot != null)) {
+            return true;
+        }
         if (requeueSlot != null) {
             applyPostMatchRequeueQueueItems(player, ranked, requeueSlot);
         } else if (!isInPostMatchState(player)) {
@@ -196,7 +200,10 @@ public final class QueueHandler {
             player.sendMessage(String.format(LEAVE_SOLO_MESSAGE, queue.isRanked() ? "Ranked" : "Unranked", ChatColor.AQUA + queue.getKitType().getDisplayName()));
         }
 
-        InventoryUtils.resetInventoryDelayed(player);
+        if (MicetPvP.getInstance().getPostMatchItemController() == null
+                || !MicetPvP.getInstance().getPostMatchItemController().refresh(player)) {
+            InventoryUtils.resetInventoryDelayed(player);
+        }
         return true;
     }
 
@@ -373,6 +380,8 @@ public final class QueueHandler {
     }
 
     private void applyPostMatchRequeueQueueItems(Player player, boolean ranked, int requeueSlot) {
+        Match expectedMatch = MicetPvP.getInstance().getMatchHandler().getMatchPlayingOrSpectating(player);
+        SoloMatchQueueEntry expectedEntry = getQueueEntry(player.getUniqueId());
         boolean keepReturnToLobbyItem = PostMatchItems.hasReturnToLobbyItem(player);
         QueueItems.clearPostMatchRequeueItems(player);
 
@@ -383,7 +392,9 @@ public final class QueueHandler {
         player.updateInventory();
 
         Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> {
-            if (!player.isOnline() || !isQueued(player.getUniqueId()) || !isInPostMatchState(player)) {
+            if (!player.isOnline() || getQueueEntry(player.getUniqueId()) != expectedEntry
+                    || MicetPvP.getInstance().getMatchHandler().getMatchPlayingOrSpectating(player) != expectedMatch
+                    || !isInPostMatchState(player)) {
                 return;
             }
 

@@ -54,6 +54,8 @@ public final class LobbyHandler {
     }
 
     private void returnToLobbySkipItemSlot(Player player) {
+        if (MicetPvP.getInstance().getPostMatchItemController() != null)
+            MicetPvP.getInstance().getPostMatchItemController().forget(player);
         player.setMisplaceKit(null);
         player.teleport(getLobbyLocation());
 

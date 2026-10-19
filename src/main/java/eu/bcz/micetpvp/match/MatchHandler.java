@@ -233,6 +233,7 @@ public final class MatchHandler {
     }
 
     public static boolean canUseSchematic(KitType kitType, ArenaSchematic schematic) {
+        if (schematic.isEventBound()) return false;
         String kitId = kitType.getId();
 
         if (kitType.isBedFight()) return schematic.isBedFightOnly();

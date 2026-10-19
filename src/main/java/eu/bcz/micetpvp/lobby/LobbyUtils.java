@@ -4,16 +4,13 @@ import eu.bcz.micetpvp.party.Party;
 import eu.bcz.micetpvp.party.PartyHandler;
 import eu.bcz.micetpvp.party.PartyItems;
 import eu.bcz.micetpvp.MicetPvP;
-import eu.bcz.micetpvp.duel.DuelHandler;
 import eu.bcz.micetpvp.follow.FollowHandler;
 import eu.bcz.micetpvp.kit.KitItems;
 import eu.bcz.micetpvp.kit.menu.editkit.EditKitMenu;
 import eu.bcz.micetpvp.morpheus.EventItems;
 import eu.bcz.micetpvp.queue.QueueHandler;
 import eu.bcz.micetpvp.queue.QueueItems;
-import eu.bcz.micetpvp.rematch.RematchData;
 import eu.bcz.micetpvp.rematch.RematchHandler;
-import eu.bcz.micetpvp.rematch.RematchItems;
 import eu.revils.revilspvp.kt.menu.Menu;
 
 import org.bukkit.Bukkit;
@@ -75,7 +72,6 @@ public final class LobbyUtils {
     private void renderSoloItems(Player player, PlayerInventory inventory) {
         RematchHandler rematchHandler = MicetPvP.getInstance().getRematchHandler();
         QueueHandler queueHandler = MicetPvP.getInstance().getQueueHandler();
-        DuelHandler duelHandler = MicetPvP.getInstance().getDuelHandler();
         FollowHandler followHandler = MicetPvP.getInstance().getFollowHandler();
         LobbyHandler lobbyHandler = MicetPvP.getInstance().getLobbyHandler();
 
@@ -93,23 +89,7 @@ public final class LobbyUtils {
                 inventory.setItem(8, LobbyItems.UNFOLLOW_ITEM);
             }
         } else {
-            RematchData rematchData = rematchHandler.getRematchData(player);
-
-            if (rematchData != null) {
-                Player target = Bukkit.getPlayer(rematchData.getTarget());
-
-                if (rematchData.isSentRequest()) {
-                    inventory.setItem(3, RematchItems.SENT_REMATCH_ITEM);
-                } else if (rematchData.isReceivedRequest()) {
-                    inventory.setItem(3, RematchItems.ACCEPT_REMATCH_ITEM);
-                } else if (target != null && duelHandler.findInvite(player, target) != null) {
-                    inventory.setItem(3, RematchItems.SENT_REMATCH_ITEM);
-                } else if (target != null && duelHandler.findInvite(target, player) != null) {
-                    inventory.setItem(3, RematchItems.ACCEPT_REMATCH_ITEM);
-                } else {
-                    inventory.setItem(3, RematchItems.REQUEST_REMATCH_ITEM);
-                }
-            }
+            inventory.setItem(3, rematchHandler.getButtonState(player).createItem());
 
             if (queueHandler.isQueuedRanked(player.getUniqueId())) {
                 inventory.setItem(0, QueueItems.QUEUE_INVITE_ITEM);

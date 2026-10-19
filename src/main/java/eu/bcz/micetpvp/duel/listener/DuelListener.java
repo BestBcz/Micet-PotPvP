@@ -12,10 +12,18 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerQuitEvent;
 
 import java.util.UUID;
 
 public final class DuelListener implements Listener {
+
+    @EventHandler
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        DuelHandler handler = MicetPvP.getInstance().getDuelHandler();
+        handler.removeInvitesTo(event.getPlayer());
+        handler.removeInvitesFrom(event.getPlayer());
+    }
 
     @EventHandler
     public void onMatchSpectatorJoin(MatchSpectatorJoinEvent event) {

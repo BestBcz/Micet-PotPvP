@@ -436,6 +436,11 @@ public final class Match {
                         eu.bcz.micetpvp.Micet.listener.MatchRequeueListener.pushData(player.getUniqueId(), kitType,
                             isRanked(), context.getKbSelection(), context.getBuildUhcMode());
 
+                    if (MicetPvP.getInstance().getPostMatchItemController() != null
+                            && MicetPvP.getInstance().getPostMatchItemController().begin(player, this)) {
+                        continue;
+                    }
+
                     try {
                         // Delay giving items by a few ticks to allow for respawn logic / inventory resets to complete
                         // especially for dead players.

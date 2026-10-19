@@ -126,6 +126,8 @@ public final class MicetPvP extends JavaPlugin {
     @Getter
     private MatchHandler matchHandler;
     @Getter
+    private eu.bcz.micetpvp.match.PostMatchItemController postMatchItemController;
+    @Getter
     private PlayerFreezeHandler playerFreezeHandler;
     @Getter
     private PartyHandler partyHandler;
@@ -219,6 +221,8 @@ public final class MicetPvP extends JavaPlugin {
         partyHandler = new PartyHandler();
         queueHandler = new QueueHandler();
         rematchHandler = new RematchHandler();
+        postMatchItemController = new eu.bcz.micetpvp.match.PostMatchItemController(this);
+        getServer().getPluginManager().registerEvents(postMatchItemController, this);
         matchHistoryService = new eu.bcz.micetpvp.match.history.MatchHistoryService(this);
         postMatchInvHandler = new PostMatchInvHandler();
         getServer().getPluginManager().registerEvents(new eu.bcz.micetpvp.listener.FancyInventoryListener(), this);
@@ -316,6 +320,7 @@ public final class MicetPvP extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (postMatchItemController != null) postMatchItemController.clear();
         if (tablistHandler != null) tablistHandler.shutdown();
         eu.bcz.micetpvp.Micet.botduel.BotIdentityBridge.shutdown();
         try {

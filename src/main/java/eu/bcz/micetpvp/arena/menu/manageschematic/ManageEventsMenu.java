@@ -76,6 +76,37 @@ public final class ManageEventsMenu extends Menu {
             });
         }
 
+        buttons.put(buttons.size(), new Button() {
+            @Override
+            public String getName(Player player) {
+                return ChatColor.RED + "解除活动绑定";
+            }
+
+            @Override
+            public List<String> getDescription(Player player) {
+                List<String> description = new ArrayList<>();
+                description.add(ChatColor.GRAY + (schematic.isEventBound()
+                        ? "当前绑定: " + schematic.getEventName() : "当前没有活动绑定"));
+                description.add(ChatColor.GRAY + "解除后可重新用于符合条件的普通对局。");
+                return description;
+            }
+
+            @Override
+            public Material getMaterial(Player player) {
+                return Material.INK_SACK;
+            }
+
+            @Override
+            public byte getDamageValue(Player player) {
+                return 1;
+            }
+
+            @Override
+            public void clicked(Player player, int slot, ClickType clickType, InventoryView view) {
+                schematic.setEventName(null);
+            }
+        });
+
         return buttons;
     }
 

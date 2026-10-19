@@ -9,7 +9,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 import lombok.Getter;
-import lombok.Setter;
 import lombok.ToString;
 
 @ToString
@@ -29,14 +28,6 @@ public final class RematchData {
     @Getter private final java.util.Set<String> mapRange;
     @Getter private final eu.bcz.micetpvp.nomisplace.KbSelection kbSelection;
     @Getter private final eu.bcz.micetpvp.builduhc.BuildUhcMode buildUhcMode;
-
-    // 追踪重赛请求状态，用于在物品栏刷新时保持正确的物品显示
-    @Getter
-    @Setter
-    private boolean sentRequest = false; // 我方是否已发送重赛请求
-    @Getter
-    @Setter
-    private boolean receivedRequest = false; // 我方是否已收到对方的重赛请求
 
     RematchData(UUID sender, UUID target, KitType kitType, int durationSeconds, String arenaName) {
         this(sender, target, kitType, durationSeconds, arenaName, null);

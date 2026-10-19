@@ -105,12 +105,22 @@ public final class AcceptCommand {
         }
     }
 
+    /** Accept exactly the invitation validated by the rematch button, never a replacement. */
+    public static void acceptInvite(Player sender, Player target, PlayerDuelInvite invite) {
+        if (invite == null || target == null || !sender.isOnline() || !target.isOnline()
+                || !invite.getSender().equals(target.getUniqueId())
+                || !invite.getTarget().equals(sender.getUniqueId())
+                || MicetPvP.getInstance().getPartyHandler().hasParty(sender)
+                || MicetPvP.getInstance().getPartyHandler().hasParty(target)) return;
+        acceptPlayer(sender, target, invite);
+    }
+
     private static void acceptPlayer(Player sender, Player target, DuelInvite invite) {
         if (invite.getKitType().isHidden()) return;
         MatchHandler matchHandler = MicetPvP.getInstance().getMatchHandler();
         DuelHandler duelHandler = MicetPvP.getInstance().getDuelHandler();
 
-        if (invite.isExpired() || !MicetPvPValidation.canAcceptDuel(sender, target)) {
+        if (!duelHandler.isActiveInvite(invite) || !MicetPvPValidation.canAcceptDuel(sender, target)) {
             return;
         }
         if (!eu.bcz.micetpvp.nomisplace.NoMisplaceKb.validate(invite.getKitType(), invite.getKbSelection(), sender)) return;

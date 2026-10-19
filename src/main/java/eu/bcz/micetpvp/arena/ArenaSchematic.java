@@ -136,15 +136,17 @@ public final class ArenaSchematic {
         );
     }
 
+    public boolean isEventBound() {
+        return eventName != null && !eventName.trim().isEmpty();
+    }
+
     public GameEvent getEvent() {
-        if (eventName != null) {
+        if (isEventBound()) {
             for (GameEvent event : GameEvent.getEvents()) {
                 if (event.getName().equalsIgnoreCase(eventName)) {
                     return event;
                 }
             }
-
-            eventName = null;
         }
 
         return null;
