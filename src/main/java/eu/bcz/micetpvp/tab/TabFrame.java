@@ -5,13 +5,14 @@ import java.util.List;
 
 /** Immutable, preformatted frame for both supported client protocols. */
 final class TabFrame {
-    static final int WIDTH = 3;
+    static final int LEGACY_WIDTH = 3;
+    static final int MODERN_WIDTH = 4;
     static final int HEIGHT = 20;
     static final int ROSTER_FIRST = 9;
     static final int ROSTER_LAST = 12;
-    static final int PAGE_SIZE = (ROSTER_LAST - ROSTER_FIRST + 1) * WIDTH;
 
     final boolean modern;
+    final int width;
     final String header;
     final String footer;
     private final String[][] cells;
@@ -19,11 +20,12 @@ final class TabFrame {
 
     private TabFrame(Builder builder) {
         modern = builder.modern;
+        width = builder.width;
         header = modern ? TabText.BRAND : "";
         footer = modern ? "&b" + builder.settings.address + "     &fQQ群: &b" + builder.settings.qqGroup : "";
-        cells = new String[WIDTH][];
-        pings = new int[WIDTH][];
-        for (int x = 0; x < WIDTH; x++) {
+        cells = new String[width][];
+        pings = new int[width][];
+        for (int x = 0; x < width; x++) {
             cells[x] = builder.cells[x].clone();
             pings[x] = builder.pings[x].clone();
         }
@@ -31,6 +33,8 @@ final class TabFrame {
 
     String text(int x, int y) { return cells[x][y]; }
     int ping(int x, int y) { return pings[x][y]; }
+
+    static int width(boolean modern) { return modern ? MODERN_WIDTH : LEGACY_WIDTH; }
 
     static int pageIndex(int count, int capacity, long elapsed, long pageMillis) {
         int pages = Math.max(1, (int) Math.ceil(count / (double) capacity));
@@ -55,14 +59,18 @@ final class TabFrame {
 
     static final class Builder {
         private final boolean modern;
+        private final int width;
         private final TablistSettings settings;
-        private final String[][] cells = new String[WIDTH][HEIGHT];
-        private final int[][] pings = new int[WIDTH][HEIGHT];
+        private final String[][] cells;
+        private final int[][] pings;
 
         Builder(boolean modern, TablistSettings settings) {
             this.modern = modern;
+            this.width = width(modern);
             this.settings = settings;
-            for (int x = 0; x < WIDTH; x++) {
+            cells = new String[width][HEIGHT];
+            pings = new int[width][HEIGHT];
+            for (int x = 0; x < width; x++) {
                 Arrays.fill(cells[x], "");
                 Arrays.fill(pings[x], -1);
             }
@@ -95,15 +103,16 @@ final class TabFrame {
         }
 
         private void rosterGroup(List<Entry> entries, long elapsed, int heading, String title) {
-            int page = pageIndex(entries.size(), PAGE_SIZE, elapsed, settings.pageMillis);
-            int pages = Math.max(1, (entries.size() + PAGE_SIZE - 1) / PAGE_SIZE);
+            int pageSize = (ROSTER_LAST - ROSTER_FIRST + 1) * width;
+            int page = pageIndex(entries.size(), pageSize, elapsed, settings.pageMillis);
+            int pages = Math.max(1, (entries.size() + pageSize - 1) / pageSize);
             set(0, heading, TabText.title(title) + "&f: &b" + entries.size());
-            if (pages > 1) set(2, heading, TabText.stat("Page", (page + 1) + "/" + pages));
-            int start = page * PAGE_SIZE;
-            for (int i = 0; i < PAGE_SIZE && start + i < entries.size(); i++) {
+            if (pages > 1) set(width - 1, heading, TabText.stat("Page", (page + 1) + "/" + pages));
+            int start = page * pageSize;
+            for (int i = 0; i < pageSize && start + i < entries.size(); i++) {
                 Entry entry = entries.get(start + i);
-                int x = i % WIDTH;
-                int y = heading + 1 + i / WIDTH;
+                int x = i % width;
+                int y = heading + 1 + i / width;
                 String text = entry.color + TabText.plain(entry.name)
                         + (entry.queueSuffix.isEmpty() ? "" : " " + entry.queueSuffix);
                 cells[x][y] = modern ? TabText.color(text) : TabText.cell(text);

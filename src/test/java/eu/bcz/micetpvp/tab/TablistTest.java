@@ -121,6 +121,36 @@ public class TablistTest {
         assertEquals("", frame.text(2, 17));
     }
 
+    @Test public void modernRostersUseAllFourColumnsAndIndependentSixteenPlayerPages() {
+        TablistSettings settings = new TablistSettings(new YamlConfiguration());
+        List<TabFrame.Entry> lobby = new ArrayList<>(), matches = new ArrayList<>();
+        for (int i = 0; i < 33; i++) lobby.add(new TabFrame.Entry("Lobby" + i, i));
+        for (int i = 0; i < 17; i++) matches.add(new TabFrame.Entry("Match" + i, i));
+        Set<String> seen = new HashSet<>(), seenMatches = new HashSet<>();
+        for (int page = 0; page < 3; page++) {
+            TabFrame frame = new TabFrame.Builder(true, settings).set(0, 3, "Your Elo: 1337")
+                    .rosters(lobby, matches, page * 5000L).build();
+            assertEquals(4, frame.width);
+            assertEquals("Your Elo: 1337", plain(frame.text(0, 3)));
+            for (int y = 0; y < 8; y++) assertEquals("", frame.text(3, y));
+            assertEquals("Page: " + (page + 1) + "/3", plain(frame.text(3, 8)));
+            assertEquals("Page: " + (page % 2 + 1) + "/2", plain(frame.text(3, 13)));
+            for (int y = 9; y <= 12; y++) for (int x = 0; x < 4; x++) {
+                String name = plain(frame.text(x, y));
+                if (!name.isEmpty()) seen.add(name);
+            }
+            for (int y = 14; y <= 17; y++) for (int x = 0; x < 4; x++) {
+                String name = plain(frame.text(x, y));
+                if (!name.isEmpty()) seenMatches.add(name);
+            }
+        }
+        assertEquals(33, seen.size());
+        assertEquals(17, seenMatches.size());
+        TabFrame first = new TabFrame.Builder(true, settings).rosters(lobby, matches, 0).build();
+        assertEquals("Lobby3", plain(first.text(3, 9)));
+        assertEquals("Lobby15", plain(first.text(3, 12)));
+    }
+
     @Test public void longCellsStayWithinLegacyTeamLimitsAndNeverSplitFormattingOrSurrogates() {
         for (String text : Arrays.asList("&b&lABCDEFGHIJKLMNOP's Party", "&fPotion Accuracy: &b100%",
                 "&fQQ群: &b1076097032", "&b&l这是一个很长的队伍名称用于检查颜色代码和截断",

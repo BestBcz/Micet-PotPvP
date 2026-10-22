@@ -3,7 +3,6 @@ package eu.bcz.micetpvp.util;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchHandler;
-import net.frozenorb.qlib.tab.TabUtils;
 import net.minecraft.server.v1_7_R4.EntityTracker;
 import net.minecraft.server.v1_7_R4.EntityTrackerEntry;
 import net.minecraft.server.v1_7_R4.EntityPlayer;
@@ -24,19 +23,6 @@ import lombok.experimental.UtilityClass;
 public final class EntitySyncUtils {
 
     public static void repairMatchParticipants(Match match) {
-        repairMatchParticipants(match, false, false);
-    }
-
-    /** All 1.8 viewers, including spectators; bot participants remain valid targets. */
-    public static void repairMatchModernViewers(Match match) {
-        repairMatchParticipants(match, true, false);
-    }
-
-    public static void repairMatchLegacyParticipants(Match match) {
-        repairMatchParticipants(match, false, true);
-    }
-
-    private static void repairMatchParticipants(Match match, boolean modernViewers, boolean legacyOnly) {
         if (match == null) {
             return;
         }
@@ -51,10 +37,7 @@ public final class EntitySyncUtils {
                 .filter(player -> match.getTeam(player.getUniqueId()) != null)
                 .collect(Collectors.toList());
 
-        Iterable<? extends Player> viewers = modernViewers ? Bukkit.getOnlinePlayers() : participants;
-        for (Player viewer : viewers) {
-            if (modernViewers && !TabUtils.is18(viewer)) continue;
-            if (legacyOnly && TabUtils.is18(viewer)) continue;
+        for (Player viewer : participants) {
             for (Player target : participants) {
                 repairViewerTarget(viewer, target);
             }
@@ -124,11 +107,6 @@ public final class EntitySyncUtils {
 
         if (entry == null) {
             return;
-        }
-
-        if (MicetPvP.getInstance().getConfig().getBoolean("Tablist.DebugEntitySync", false)) {
-            MicetPvP.getInstance().getLogger().info("[TabEntitySync] viewer=" + viewer.getUniqueId()
-                    + " target=" + target.getUniqueId() + " action=entity-rebuild match=" + match.getState());
         }
 
         entry.clear(viewerHandle);

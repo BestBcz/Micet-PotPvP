@@ -33,10 +33,10 @@ LeaderboardHolograms:
 BotIdentity:
   SecretFile: "../../forwarding.secret"
 
-# Fixed three-column tablist panel for 1.7 and 1.8 clients.
+# 1.7: three columns; 1.8: four columns with native profiles retained for skins/entities.
+# Requires spigot.yml settings.only-custom-tab: false and settings.disable.player-list-packets: false.
 Tablist:
   Enabled: true
-  DebugEntitySync: false
   RefreshTicks: 5
   PageSeconds: 5
   ServerAddress: "Micet.cc"

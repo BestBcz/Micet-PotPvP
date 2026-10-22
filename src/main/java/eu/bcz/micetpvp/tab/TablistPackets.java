@@ -6,11 +6,8 @@ import com.comphenix.protocol.events.ListenerPriority;
 import com.comphenix.protocol.events.PacketAdapter;
 import com.comphenix.protocol.events.PacketContainer;
 import com.comphenix.protocol.events.PacketEvent;
-import com.comphenix.protocol.events.PacketPostListener;
+import net.frozenorb.qlib.tab.TabUtils;
 import net.minecraft.server.v1_7_R4.Packet;
-import net.minecraft.server.v1_7_R4.PacketPlayOutNamedEntitySpawn;
-import net.minecraft.server.v1_7_R4.PacketPlayOutEntityDestroy;
-import net.minecraft.server.v1_7_R4.PacketPlayOutRespawn;
 import net.minecraft.server.v1_7_R4.PacketPlayOutLogin;
 import net.minecraft.server.v1_7_R4.PacketPlayOutPlayerInfo;
 import net.minecraft.server.v1_7_R4.PacketPlayOutScoreboardTeam;
@@ -25,14 +22,12 @@ import org.bukkit.plugin.Plugin;
 import org.spigotmc.ProtocolInjector;
 
 import java.lang.reflect.Field;
-import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 
-/** Owns exactly 60 entries; qLib's asynchronous tab implementation is not involved. */
+/** Owns virtual display entries only. Modern native profiles belong to the server. */
 final class TablistPackets extends PacketAdapter {
     private static final Field ACTION = field("action");
     private static final Field PROFILE = field("player");
@@ -41,47 +36,32 @@ final class TablistPackets extends PacketAdapter {
     private static final Field LOGIN_CAPACITY = field(PacketPlayOutLogin.class, "f");
     private final Map<UUID, Session> sessions = new ConcurrentHashMap<>();
     private final BiConsumer<Player, Packet> sender;
-    private final Consumer<Runnable> later;
-    private final boolean debug;
 
     TablistPackets(Plugin plugin) {
-        this(plugin, TablistPackets::send, task -> Bukkit.getScheduler().runTaskLater(plugin, task, 2L),
-                plugin.getConfig().getBoolean("Tablist.DebugEntitySync", false));
+        this(plugin, TablistPackets::send);
         ProtocolLibrary.getProtocolManager().addPacketListener(this);
     }
 
-    TablistPackets(Plugin plugin, BiConsumer<Player, Packet> sender, Consumer<Runnable> later) {
-        this(plugin, sender, later, false);
-    }
-
-    private TablistPackets(Plugin plugin, BiConsumer<Player, Packet> sender, Consumer<Runnable> later, boolean debug) {
-        super(plugin, ListenerPriority.HIGHEST, PacketType.Play.Server.LOGIN, PacketType.Play.Server.PLAYER_INFO,
-                PacketType.Play.Server.NAMED_ENTITY_SPAWN, PacketType.Play.Server.ENTITY_DESTROY, PacketType.Play.Server.RESPAWN);
+    TablistPackets(Plugin plugin, BiConsumer<Player, Packet> sender) {
+        super(plugin, ListenerPriority.HIGHEST, PacketType.Play.Server.LOGIN, PacketType.Play.Server.PLAYER_INFO);
         this.sender = sender;
-        this.later = later;
-        this.debug = debug;
     }
 
     void update(Player viewer, TabFrame frame) {
         Session session = sessions.get(viewer.getUniqueId());
         if (session == null) {
             session = new Session(viewer, frame.modern);
-            Session created = session;
-            if (frame.modern) session.lifecycle = new EntityProfileLifecycle(viewer, sender, later, created::owns,
-                    () -> sessions.get(viewer.getUniqueId()) == created,
-                    line -> { if (debug) getPlugin().getLogger().info(line); });
             sessions.put(viewer.getUniqueId(), session);
-            if (session.lifecycle != null) session.lifecycle.install();
-            // Initial native entries predate our listener/session. Remove them too.
-            for (Player target : Bukkit.getOnlinePlayers()) {
-                PacketPlayOutPlayerInfo remove = PacketPlayOutPlayerInfo.removePlayer(((CraftPlayer) target).getHandle());
-                if (frame.modern) session.lifecycle.removeInitial(((CraftPlayer) target).getHandle().getProfile());
-                else sender.accept(viewer, remove);
+            // 1.7 carries profiles in entity spawns; only its display list can be filtered.
+            if (!frame.modern) {
+                for (Player target : Bukkit.getOnlinePlayers()) {
+                    sender.accept(viewer, PacketPlayOutPlayerInfo.removePlayer(((CraftPlayer) target).getHandle()));
+                }
             }
         }
         for (int index = 0; index < session.entries.length; index++) {
-            int x = frame.modern ? index / TabFrame.HEIGHT : index % TabFrame.WIDTH;
-            int y = frame.modern ? index % TabFrame.HEIGHT : index / TabFrame.WIDTH;
+            int x = frame.modern ? index / TabFrame.HEIGHT : index % frame.width;
+            int y = frame.modern ? index % TabFrame.HEIGHT : index / frame.width;
             Entry entry = session.entries[index];
             String text = frame.text(x, y);
             int ping = frame.ping(x, y);
@@ -109,62 +89,32 @@ final class TablistPackets extends PacketAdapter {
         if (event.isCancelled()) return;
         Object handle = event.getPacket().getHandle();
         if (handle instanceof PacketPlayOutLogin) {
-            try { LOGIN_CAPACITY.setInt(handle, TabFrame.WIDTH * TabFrame.HEIGHT); }
+            // 1.8 derives its grid from the actual entries, not the login capacity.
+            if (TabUtils.is18(event.getPlayer())) return;
+            try { LOGIN_CAPACITY.setInt(handle, TabFrame.LEGACY_WIDTH * TabFrame.HEIGHT); }
             catch (IllegalAccessException e) { throw new IllegalStateException("Cannot set tab display capacity", e); }
             return;
         }
         Session session = sessions.get(event.getPlayer().getUniqueId());
-        if (session == null) return; // Disabled, bots, or not initialized: keep vanilla updates.
+        if (session == null || session.modern) return;
         try {
-            if (handle instanceof PacketPlayOutNamedEntitySpawn || handle instanceof PacketPlayOutEntityDestroy
-                    || handle instanceof PacketPlayOutRespawn) {
-                if (session.modern && handle instanceof PacketPlayOutNamedEntitySpawn) post(event, session, (Packet) handle);
-                return;
-            }
             if (!(handle instanceof PacketPlayOutPlayerInfo)) return;
             GameProfile profile = (GameProfile) PROFILE.get(handle);
             if (profile == null || session.owns(profile.getId())) return;
             int action = ACTION.getInt(handle); // Read the named field, not qLib's incorrect integer index.
-            if (!session.modern) {
-                if (action != 4) event.setCancelled(true);
-            } else if (action == 0) {
-                post(event, session, (Packet) handle);
-            }
+            if (action != 4) event.setCancelled(true);
         } catch (IllegalAccessException e) {
             throw new IllegalStateException("Cannot read native tab packet", e);
         }
     }
 
-    private void post(PacketEvent event, Session session, Packet packet) {
-        WeakReference<Packet> reference = new WeakReference<>(packet);
-        WeakReference<PacketEvent> originalEvent = new WeakReference<>(event);
-        PacketPostListener listener = new PacketPostListener() {
-            @Override public Plugin getPlugin() { return TablistPackets.this.getPlugin(); }
-            @Override public void onPostEvent(PacketEvent completed) {
-                Packet original = reference.get();
-                if (original != null) session.lifecycle.postSent(original);
-            }
-        };
-        session.lifecycle.expectPost(packet, () -> listener.onPostEvent(originalEvent.get()));
-        event.getNetworkMarker().addPostListener(listener);
-    }
-
     void forget(Player viewer) {
-        Session removed = sessions.remove(viewer.getUniqueId());
-        if (removed != null && removed.lifecycle != null) removed.lifecycle.close();
-        for (Session session : sessions.values()) if (session.lifecycle != null) session.lifecycle.invalidate(viewer.getUniqueId());
-    }
-
-    void worldChanged(Player player) {
-        Session own = sessions.get(player.getUniqueId());
-        if (own != null && own.lifecycle != null) own.lifecycle.reset();
-        for (Session session : sessions.values()) if (session.lifecycle != null) session.lifecycle.invalidate(player.getUniqueId());
+        sessions.remove(viewer.getUniqueId());
     }
 
     void clear(Player viewer) {
         Session session = sessions.remove(viewer.getUniqueId());
         if (session == null) return;
-        if (session.lifecycle != null) session.lifecycle.close();
         for (Entry entry : session.entries) {
             if (entry.text == null) continue;
             sender.accept(viewer, info(entry.profile, entry.profile.getName(), 0, 4));
@@ -176,10 +126,12 @@ final class TablistPackets extends PacketAdapter {
     void close() {
         ProtocolLibrary.getProtocolManager().removePacketListener(this);
         for (Player viewer : Bukkit.getOnlinePlayers()) {
-            if (!sessions.containsKey(viewer.getUniqueId())) continue;
+            Session session = sessions.get(viewer.getUniqueId());
+            if (session == null) continue;
             clear(viewer);
+            if (session.modern) continue;
             for (Player target : Bukkit.getOnlinePlayers()) {
-                if (viewer.canSee(target)) {
+                if (((CraftPlayer) viewer).canSeeInPlayerList(target)) {
                     sender.accept(viewer, PacketPlayOutPlayerInfo.addPlayer(((CraftPlayer) target).getHandle()));
                 }
             }
@@ -243,14 +195,16 @@ final class TablistPackets extends PacketAdapter {
 
     private static final class Session {
         final boolean modern;
-        final Entry[] entries = new Entry[TabFrame.WIDTH * TabFrame.HEIGHT];
-        EntityProfileLifecycle lifecycle;
+        final Entry[] entries;
         String header, footer;
 
         Session(Player viewer, boolean modern) {
             this.modern = modern;
+            entries = new Entry[TabFrame.width(modern) * TabFrame.HEIGHT];
             Scoreboard scoreboard = modern ? null : new Scoreboard();
-            String namespace = "mt" + viewer.getUniqueId().toString().replace("-", "").substring(0, 8);
+            // Unteamed, non-spectator entries sort first. '!' precedes every legal
+            // player name, so the first 80 entries are ours without changing real teams.
+            String namespace = "!mt" + viewer.getUniqueId().toString().replace("-", "").substring(0, 8);
             for (int i = 0; i < entries.length; i++) {
                 String name = modern ? String.format(Locale.ROOT, namespace + "%03d", i)
                         : "\u00a70\u00a70\u00a70\u00a70\u00a70\u00a7" + Character.forDigit(i / 16, 16)

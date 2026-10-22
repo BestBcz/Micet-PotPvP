@@ -33,11 +33,11 @@ import org.bukkit.event.player.PlayerAnimationEvent;
 import org.bukkit.event.player.PlayerAnimationType;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.Potion;
 import org.bukkit.potion.PotionType;
 import org.bukkit.scheduler.BukkitTask;
+import org.spigotmc.SpigotConfig;
 
 import java.util.*;
 import java.util.function.ToIntFunction;
@@ -69,6 +69,12 @@ public final class TablistHandler implements Listener {
 
     public void enable() {
         if (!settings.enabled) return;
+        if (SpigotConfig.onlyCustomTab || !SpigotConfig.playerListPackets) {
+            plugin.getLogger().severe("Custom tablist disabled: native player profiles must remain enabled. "
+                    + "Set spigot.yml settings.only-custom-tab: false and settings.disable.player-list-packets: false, "
+                    + "then fully restart the server.");
+            return;
+        }
         // qLib's thread and its legacy TabAdapter must not own the same list.
         FrozenTabHandler.setLayoutProvider(null);
         packets = new TablistPackets(plugin);
@@ -460,11 +466,6 @@ public final class TablistHandler implements Listener {
         updated.remove(event.getPlayer().getUniqueId());
         frames = Collections.unmodifiableMap(updated);
         Bukkit.getScheduler().runTask(plugin, this::refresh);
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onWorldChange(PlayerChangedWorldEvent event) {
-        if (packets != null) packets.worldChanged(event.getPlayer());
     }
 
     public void shutdown() {
