@@ -34,6 +34,8 @@ import com.comphenix.protocol.ProtocolLibrary;
 import com.comphenix.protocol.ProtocolManager;
 import com.comphenix.protocol.events.PacketContainer;
 import com.comphenix.protocol.events.PacketEvent;
+import com.comphenix.protocol.injector.server.SocketInjector;
+import com.comphenix.protocol.injector.server.TemporaryPlayerFactory;
 import com.comphenix.protocol.reflect.StructureModifier;
 import net.minecraft.server.v1_7_R4.NetworkManager;
 import net.minecraft.server.v1_7_R4.Packet;
@@ -497,6 +499,61 @@ public class TablistHandlerTest {
         field(PacketPlayOutLogin.class, "f").setInt(login, 500);
         packets.onPacketSending(event(alice, login));
         assertEquals(500, field(PacketPlayOutLogin.class, "f").getInt(login));
+    }
+
+    @Test public void loginUsesConnectionVersionForActualProtocolLibTemporaryPlayers() throws Exception {
+        SocketInjector injector = org.mockito.Mockito.mock(SocketInjector.class);
+        Player temporary = new TemporaryPlayerFactory().createTemporaryPlayer(Bukkit.getServer(), injector);
+        assertFalse(temporary instanceof CraftPlayer);
+        try {
+            temporary.getUniqueId();
+            fail("This pre-login player must not have a UUID yet");
+        } catch (UnsupportedOperationException expected) { }
+        Field manager = field(ProtocolLibrary.class, "manager");
+        Object previous = manager.get(null);
+        ProtocolManager protocol = org.mockito.Mockito.mock(ProtocolManager.class);
+        manager.set(null, protocol);
+        try {
+            TablistPackets packets = new TablistPackets(plugin, (viewer, packet) -> fail("Login must not create tab entries"));
+            for (int version : new int[] {4, 5, 47, -1}) {
+                org.mockito.Mockito.when(protocol.getProtocolVersion(temporary)).thenReturn(version);
+                for (int originalCapacity : new int[] {60, 500}) {
+                    PacketPlayOutLogin login = new PacketPlayOutLogin();
+                    field(PacketPlayOutLogin.class, "f").setInt(login, originalCapacity);
+                    PacketEvent loginEvent = event(temporary, login);
+                    packets.onPacketSending(loginEvent);
+                    assertFalse(loginEvent.isCancelled());
+                    assertEquals(version == 4 || version == 5 ? 60 : originalCapacity,
+                            field(PacketPlayOutLogin.class, "f").getInt(login));
+                    assertSame(login, loginEvent.getPacket().getHandle());
+                }
+            }
+            org.mockito.Mockito.verify(protocol, org.mockito.Mockito.times(8)).getProtocolVersion(temporary);
+        } finally { manager.set(null, previous); }
+    }
+
+    @Test public void temporaryPlayerInfoWaitsForRealPlayerBindingBeforeUsingViewerSession() throws Exception {
+        SocketInjector injector = org.mockito.Mockito.mock(SocketInjector.class);
+        Player temporary = new TemporaryPlayerFactory().createTemporaryPlayer(Bukkit.getServer(), injector);
+        TablistPackets packets = new TablistPackets(plugin, (viewer, packet) -> {});
+        GameProfile target = new GameProfile(bob.getUniqueId(), "Bob");
+        PacketEvent beforeBinding = event(temporary, TablistPackets.info(target, "Bob", 0, 0));
+        packets.onPacketSending(beforeBinding);
+        assertFalse(beforeBinding.isCancelled());
+
+        org.mockito.Mockito.when(injector.getUpdatedPlayer()).thenReturn(alice);
+        packets.update(alice, new TabFrame.Builder(false, new TablistSettings(new YamlConfiguration())).build());
+        PacketEvent legacy = event(temporary, TablistPackets.info(target, "Bob", 0, 0));
+        packets.onPacketSending(legacy);
+        assertTrue("Bound legacy viewers still filter native display entries", legacy.isCancelled());
+
+        packets.clear(alice);
+        packets.update(alice, new TabFrame.Builder(true, new TablistSettings(new YamlConfiguration())).build());
+        for (int action : new int[] {0, 1, 2, 3, 4}) {
+            PacketEvent modern = event(temporary, TablistPackets.info(target, "Bob", 0, action));
+            packets.onPacketSending(modern);
+            assertFalse("Bound modern viewers must retain all native profile operations", modern.isCancelled());
+        }
     }
 
     @Test public void incompatibleNativePlayerListSettingsPreventTabStartup() throws Exception {

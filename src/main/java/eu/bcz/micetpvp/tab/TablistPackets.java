@@ -6,7 +6,6 @@ import com.comphenix.protocol.events.ListenerPriority;
 import com.comphenix.protocol.events.PacketAdapter;
 import com.comphenix.protocol.events.PacketContainer;
 import com.comphenix.protocol.events.PacketEvent;
-import net.frozenorb.qlib.tab.TabUtils;
 import net.minecraft.server.v1_7_R4.Packet;
 import net.minecraft.server.v1_7_R4.PacketPlayOutLogin;
 import net.minecraft.server.v1_7_R4.PacketPlayOutPlayerInfo;
@@ -87,15 +86,27 @@ final class TablistPackets extends PacketAdapter {
 
     @Override public void onPacketSending(PacketEvent event) {
         if (event.isCancelled()) return;
+        Player viewer = event.getPlayer();
+        if (viewer == null) return;
         Object handle = event.getPacket().getHandle();
         if (handle instanceof PacketPlayOutLogin) {
-            // 1.8 derives its grid from the actual entries, not the login capacity.
-            if (TabUtils.is18(event.getPlayer())) return;
+            // Netty may still expose a TemporaryPlayer here. Its connection has a
+            // protocol version, but it is neither a CraftPlayer nor UUID-addressable.
+            int version = viewer instanceof CraftPlayer
+                    ? ((CraftPlayer) viewer).getHandle().playerConnection.networkManager.getVersion()
+                    : ProtocolLibrary.getProtocolManager().getProtocolVersion(viewer);
+            // Only known 1.7 protocols need a display capacity; leave 1.8 and unknowns intact.
+            if (version != 4 && version != 5) return;
             try { LOGIN_CAPACITY.setInt(handle, TabFrame.LEGACY_WIDTH * TabFrame.HEIGHT); }
             catch (IllegalAccessException e) { throw new IllegalStateException("Cannot set tab display capacity", e); }
             return;
         }
-        Session session = sessions.get(event.getPlayer().getUniqueId());
+        if (!(viewer instanceof CraftPlayer)) {
+            // TemporaryPlayer#getPlayer is supported before authentication; getUniqueId is not.
+            viewer = viewer.getPlayer();
+            if (!(viewer instanceof CraftPlayer)) return;
+        }
+        Session session = sessions.get(viewer.getUniqueId());
         if (session == null || session.modern) return;
         try {
             if (!(handle instanceof PacketPlayOutPlayerInfo)) return;
