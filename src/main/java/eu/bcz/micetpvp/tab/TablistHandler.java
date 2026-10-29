@@ -448,7 +448,8 @@ public final class TablistHandler implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onSwing(PlayerAnimationEvent event) {
         if (running && event.getAnimationType() == PlayerAnimationType.ARM_SWING
-                && !BotStoragePolicy.isBot(event.getPlayer().getUniqueId())) {
+                && !BotStoragePolicy.isBot(event.getPlayer().getUniqueId())
+                && !SwingTarget.isBlock(event.getPlayer())) {
             clicks.record(event.getPlayer().getUniqueId(), System.currentTimeMillis());
         }
     }

@@ -24,9 +24,13 @@ import net.minecraft.server.v1_7_R4.DedicatedPlayerList;
 import net.minecraft.server.v1_7_R4.DedicatedServer;
 import net.minecraft.server.v1_7_R4.Entity;
 import net.minecraft.server.v1_7_R4.EntityPlayer;
+import net.minecraft.server.v1_7_R4.AxisAlignedBB;
+import net.minecraft.server.v1_7_R4.MovingObjectPosition;
+import net.minecraft.server.v1_7_R4.Vec3D;
 import net.minecraft.server.v1_7_R4.PlayerList;
 import net.minecraft.server.v1_7_R4.MinecraftServer;
 import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerAnimationEvent;
 import org.bukkit.inventory.*;
 import org.junit.*;
 import com.comphenix.protocol.PacketType;
@@ -55,6 +59,7 @@ import java.lang.reflect.*;
 import java.util.*;
 import static eu.bcz.micetpvp.testutil.MatchFixtures.*;
 import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
 
 public class TablistHandlerTest {
     private Object previousServer, previousPlugin;
@@ -298,6 +303,56 @@ public class TablistHandlerTest {
         assertEquals("CPS: 2", text(capture(alice, match), 0, 4));
         TabFrame later = handler.capture(alice, match, true, 24, 6, 12, 9000).build();
         assertEquals("CPS: 2", text(later, 0, 4));
+    }
+
+    @Test public void holdingAttackOnABlockDoesNotCountMiningAnimationsOrLimitAirClicks() throws Exception {
+        net.minecraft.server.v1_7_R4.World world = swingWorld(2);
+        set(handler, "running", true);
+        PlayerAnimationEvent swing = new PlayerAnimationEvent(alice);
+        // Cancelled mining/animation must also be filtered, as in protected arenas.
+        swing.setCancelled(true);
+        for (int i = 0; i < 20; i++) handler.onSwing(swing);
+        ClickTracker tracker = (ClickTracker) field(TablistHandler.class, "clicks").get(handler);
+        assertEquals(0, tracker.count(alice.getUniqueId(), System.currentTimeMillis()));
+
+        when(world.rayTrace(any(Vec3D.class), any(Vec3D.class), eq(false))).thenReturn(null);
+        for (int i = 0; i < 20; i++) handler.onSwing(swing);
+        assertEquals(20, tracker.count(alice.getUniqueId(), System.currentTimeMillis()));
+        assertEquals("CPS: 20", text(handler.capture(alice, duel(), false, 24, 6, 12,
+                System.currentTimeMillis()).build(), 0, 4));
+    }
+
+    @Test public void opponentInFrontOfAWallStillCountsCombatSwings() throws Exception {
+        net.minecraft.server.v1_7_R4.World world = swingWorld(2.5);
+        Entity target = mock(Entity.class);
+        when(target.R()).thenReturn(true);
+        field(Entity.class, "boundingBox").set(target,
+                AxisAlignedBB.a(-0.3, 0, 1.5, 0.3, 1.8, 2.1));
+        when(world.getEntities(eq(((TestPlayer) alice).handle),
+                any(AxisAlignedBB.class))).thenReturn(Collections.singletonList(target));
+        set(handler, "running", true);
+        handler.onSwing(new PlayerAnimationEvent(alice));
+        ClickTracker tracker = (ClickTracker) field(TablistHandler.class, "clicks").get(handler);
+        assertEquals(1, tracker.count(alice.getUniqueId(), System.currentTimeMillis()));
+
+        // An entity behind the block or beside the crosshair cannot turn mining into CPS.
+        for (AxisAlignedBB bounds : Arrays.asList(
+                AxisAlignedBB.a(-0.3, 0, 3, 0.3, 1.8, 3.6),
+                AxisAlignedBB.a(1, 0, 1.5, 1.6, 1.8, 2.1))) {
+            field(Entity.class, "boundingBox").set(target, bounds);
+            handler.onSwing(new PlayerAnimationEvent(alice));
+        }
+        assertEquals(1, tracker.count(alice.getUniqueId(), System.currentTimeMillis()));
+    }
+
+    private net.minecraft.server.v1_7_R4.World swingWorld(double blockDistance) {
+        net.minecraft.server.v1_7_R4.World world = mock(net.minecraft.server.v1_7_R4.World.class);
+        ((TestPlayer) alice).handle.world = world;
+        when(world.rayTrace(any(Vec3D.class), any(Vec3D.class), eq(false))).thenReturn(
+                new MovingObjectPosition(0, 1, (int) blockDistance, 2, Vec3D.a(0, 1.62, blockDistance)));
+        when(world.getEntities(eq(((TestPlayer) alice).handle),
+                any(AxisAlignedBB.class))).thenReturn(Collections.emptyList());
+        return world;
     }
 
     @Test public void botOnlyAppearsInItsMatchAndMixedTeamsLabelTheirBotCount() throws Exception {
@@ -788,6 +843,8 @@ public class TablistHandlerTest {
         @Override public boolean isOnline() { return true; }
         @Override public boolean hasMetadata(String key) { return flags.contains(key); }
         @Override public EntityPlayer getHandle() { return handle; }
+        @Override public Location getEyeLocation() { return new Location(null, 0, 1.62, 0); }
+        @Override public GameMode getGameMode() { return GameMode.SURVIVAL; }
     }
 
     private static Field field(Class<?> type, String name) throws Exception {
