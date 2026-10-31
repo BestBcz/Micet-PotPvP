@@ -26,7 +26,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 
-/** Owns virtual display entries only. Modern native profiles belong to the server. */
+/** Owns the 1.7 grid and 1.8 header/footer. Native 1.8 profiles belong to the server. */
 final class TablistPackets extends PacketAdapter {
     private static final Field ACTION = field("action");
     private static final Field PROFILE = field("player");
@@ -58,29 +58,31 @@ final class TablistPackets extends PacketAdapter {
                 }
             }
         }
+        if (frame.modern) {
+            if (!frame.header.equals(session.header) || !frame.footer.equals(session.footer)) {
+                sender.accept(viewer, header(frame.header, frame.footer));
+                session.header = frame.header;
+                session.footer = frame.footer;
+            }
+            return;
+        }
         for (int index = 0; index < session.entries.length; index++) {
-            int x = frame.modern ? index / TabFrame.HEIGHT : index % frame.width;
-            int y = frame.modern ? index % TabFrame.HEIGHT : index / frame.width;
+            int x = index % frame.width;
+            int y = index / frame.width;
             Entry entry = session.entries[index];
             String text = frame.text(x, y);
             int ping = frame.ping(x, y);
             if (entry.text == null) {
-                if (!frame.modern) team(viewer, entry, text, 0);
-                sender.accept(viewer, info(entry.profile, frame.modern ? display(text) : entry.profile.getName(), ping, 0));
+                team(viewer, entry, text, 0);
+                sender.accept(viewer, info(entry.profile, entry.profile.getName(), ping, 0));
             } else {
                 if (!entry.text.equals(text)) {
-                    if (frame.modern) sender.accept(viewer, info(entry.profile, display(text), ping, 3));
-                    else team(viewer, entry, text, 2);
+                    team(viewer, entry, text, 2);
                 }
                 if (entry.ping != ping) sender.accept(viewer, info(entry.profile, entry.profile.getName(), ping, 2));
             }
             entry.text = text;
             entry.ping = ping;
-        }
-        if (frame.modern && (!frame.header.equals(session.header) || !frame.footer.equals(session.footer))) {
-            sender.accept(viewer, header(frame.header, frame.footer));
-            session.header = frame.header;
-            session.footer = frame.footer;
         }
     }
 
@@ -157,8 +159,6 @@ final class TablistPackets extends PacketAdapter {
         sender.accept(viewer, new PacketPlayOutScoreboardTeam(entry.team, mode));
     }
 
-    private static String display(String text) { return text.isEmpty() ? "\u00a7r" : text; }
-
     static PacketPlayOutPlayerInfo info(GameProfile profile, String name, int ping, int action) {
         PacketPlayOutPlayerInfo packet = new PacketPlayOutPlayerInfo();
         try {
@@ -211,19 +211,16 @@ final class TablistPackets extends PacketAdapter {
 
         Session(Player viewer, boolean modern) {
             this.modern = modern;
-            entries = new Entry[TabFrame.width(modern) * TabFrame.HEIGHT];
-            Scoreboard scoreboard = modern ? null : new Scoreboard();
-            // Unteamed, non-spectator entries sort first. '!' precedes every legal
-            // player name, so the first 80 entries are ours without changing real teams.
-            String namespace = "!mt" + viewer.getUniqueId().toString().replace("-", "").substring(0, 8);
+            entries = new Entry[modern ? 0 : TabFrame.LEGACY_WIDTH * TabFrame.HEIGHT];
+            if (modern) return;
+            Scoreboard scoreboard = new Scoreboard();
             for (int i = 0; i < entries.length; i++) {
-                String name = modern ? String.format(Locale.ROOT, namespace + "%03d", i)
-                        : "\u00a70\u00a70\u00a70\u00a70\u00a70\u00a7" + Character.forDigit(i / 16, 16)
+                String name = "\u00a70\u00a70\u00a70\u00a70\u00a70\u00a7" + Character.forDigit(i / 16, 16)
                         + "\u00a7" + Character.forDigit(i % 16, 16) + "\u00a7r";
                 UUID id = UUID.nameUUIDFromBytes(("micet-tab:" + viewer.getUniqueId() + ":" + i).getBytes(StandardCharsets.UTF_8));
                 GameProfile profile = new GameProfile(id, name);
-                ScoreboardTeam team = modern ? null : new ScoreboardTeam(scoreboard, String.format(Locale.ROOT, "mpvptab%03d", i));
-                if (team != null) team.getPlayerNameSet().add(name);
+                ScoreboardTeam team = new ScoreboardTeam(scoreboard, String.format(Locale.ROOT, "mpvptab%03d", i));
+                team.getPlayerNameSet().add(name);
                 entries[i] = new Entry(profile, team);
             }
         }

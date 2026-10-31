@@ -178,7 +178,7 @@ public class TablistHandlerTest {
         assertEquals("Ranked: Test kit", text(frame, 2, 6));
         assertTrue(text(frame, 2, 7).startsWith("Waiting: "));
         set(handler, "running", true);
-        for (Player viewer : players.values()) connect(viewer, 47);
+        for (Player viewer : players.values()) connect(viewer, 5);
         handler.refresh();
         @SuppressWarnings("unchecked") Map<UUID, TabFrame> frames = (Map<UUID, TabFrame>) field(TablistHandler.class, "frames").get(handler);
         for (TabFrame roster : frames.values()) {
@@ -389,8 +389,8 @@ public class TablistHandlerTest {
         return handler.capture(viewer, match, false, 24, 6, 12, 3000).build();
     }
 
-    @Test public void groupsTrackLobbyMatchSpectatorAndReturnWithIndependentNameColors() throws Exception {
-        for (int version : new int[] {5, 47}) {
+    @Test public void legacyGroupsTrackLobbyMatchSpectatorAndReturnWithIndependentNameColors() throws Exception {
+        for (int version : new int[] {5}) {
             for (Player player : players.values()) connect(player, version);
             set(handler, "running", true);
             Match match = duel();
@@ -430,7 +430,7 @@ public class TablistHandlerTest {
         return (Map<UUID, TabFrame>) field(TablistHandler.class, "frames").get(handler);
     }
 
-    @Test public void bothProtocolsReceiveTheirOwnGridWithActualFormattedCells() throws Exception {
+    @Test public void legacyReceivesGridWhileModernReceivesOnlyExistingHeaderAndFooter() throws Exception {
         for (boolean modern : new boolean[] {false, true}) {
             List<Packet> sent = new ArrayList<>();
             TablistPackets packets = new TablistPackets(plugin, (viewer, packet) -> sent.add(packet));
@@ -440,22 +440,23 @@ public class TablistHandlerTest {
             packets.update(alice, frame);
             ClientTab client = new ClientTab(modern ? 47 : 5);
             client.accept(sent);
-            assertEquals(modern ? 80 : 60, client.names.size());
-            for (int y = 0; y < 20; y++) for (int x = 0; x < frame.width; x++) {
-                int index = modern ? x * 20 + y : y * 3 + x;
-                assertEquals("cell " + x + "," + y, ChatColor.stripColor(frame.text(x, y)),
-                        client.text(index));
-            }
-            assertEquals("Your Profile", client.text(modern ? 2 : 6));
-            assertEquals("Alice", client.text(modern ? 9 : 27));
-            assertEquals("Bob [Test kit]", client.text(modern ? 29 : 28));
-            assertTrue(frame.text(0, 9).startsWith("\u00a7a"));
-            assertFalse(frame.text(0, 9).contains("\u00a7l"));
+            assertEquals(modern ? 0 : 60, client.names.size());
             if (modern) {
-                for (String name : client.names.values()) assertTrue(name.matches("!mt[a-f0-9]{8}[0-9]{3}"));
+                assertEquals(1, sent.size());
+                assertTrue(sent.get(0) instanceof org.spigotmc.ProtocolInjector.PacketTabHeader);
                 assertEquals("Micet REv2", client.header);
                 assertTrue(client.footer.contains("1076097032"));
+                assertFalse(client.header.contains("Your Profile"));
+                assertFalse(client.footer.contains("Your Elo"));
             } else {
+                for (int y = 0; y < 20; y++) for (int x = 0; x < frame.width; x++) {
+                    assertEquals(ChatColor.stripColor(frame.text(x, y)), client.text(y * 3 + x));
+                }
+                assertEquals("Your Profile", client.text(6));
+                assertEquals("Alice", client.text(27));
+                assertEquals("Bob [Test kit]", client.text(28));
+                assertTrue(frame.text(0, 9).startsWith("\u00a7a"));
+                assertFalse(frame.text(0, 9).contains("\u00a7l"));
                 assertEquals("Micet REv2", client.text(1));
                 assertEquals("Micet.cc", client.text(57));
                 assertEquals("QQ群: 1076097032", client.text(59));
@@ -467,7 +468,19 @@ public class TablistHandlerTest {
     }
 
     @Test public void existingViewerReceivesPlayersWhoJoinLaterAndRemovesPlayersWhoQuit() throws Exception {
-        for (int version : new int[] {5, 47}) verifyRosterUpdates(version);
+        verifyRosterUpdates(5);
+    }
+
+    @Test public void modernRefreshOmitsAllPanelAndRosterInformation() throws Exception {
+        for (Player player : players.values()) connect(player, 47);
+        set(handler, "running", true);
+        handler.refresh();
+        for (TabFrame frame : frames().values()) {
+            assertEquals("Micet REv2", ChatColor.stripColor(ChatColor.translateAlternateColorCodes('&', frame.header)));
+            assertEquals("Micet.cc     QQ群: 1076097032",
+                    ChatColor.stripColor(ChatColor.translateAlternateColorCodes('&', frame.footer)));
+            for (int x = 0; x < frame.width; x++) for (int y = 0; y < 20; y++) assertEquals("", frame.text(x, y));
+        }
     }
 
     private void verifyRosterUpdates(int version) throws Exception {

@@ -168,6 +168,7 @@ public final class MicetPvP extends JavaPlugin {
     @Getter
     private eu.bcz.micetpvp.util.MessageConfig messageConfig;
     private eu.bcz.micetpvp.tab.TablistHandler tablistHandler;
+    private AutomaticRestartHandler automaticRestartHandler;
 
     @Override
     public void onEnable() {
@@ -260,7 +261,8 @@ public final class MicetPvP extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new ButtonListeners(), this);
 
         setupHourEvents();
-        new AutomaticRestartHandler(this).start();
+        automaticRestartHandler = new AutomaticRestartHandler(this);
+        automaticRestartHandler.start();
 
         getServer().getScheduler().runTaskTimerAsynchronously(this, cache, 20L, 20L);
 
@@ -320,6 +322,7 @@ public final class MicetPvP extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (automaticRestartHandler != null) automaticRestartHandler.stop();
         if (postMatchItemController != null) postMatchItemController.clear();
         if (tablistHandler != null) tablistHandler.shutdown();
         eu.bcz.micetpvp.Micet.botduel.BotIdentityBridge.shutdown();

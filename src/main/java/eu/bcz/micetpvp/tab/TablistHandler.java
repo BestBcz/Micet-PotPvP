@@ -109,9 +109,15 @@ public final class TablistHandler implements Listener {
         Map<UUID, TabFrame> updated = new HashMap<>();
         Set<Match> attached = Collections.newSetFromMap(new IdentityHashMap<>());
         for (Player viewer : humans) {
+            if (TabUtils.is18(viewer)) {
+                // Keep the existing brand/contact header and footer only.
+                // Native player rows do not need a virtual information panel.
+                updated.put(viewer.getUniqueId(), new TabFrame.Builder(true, settings).build());
+                continue;
+            }
             Match match = plugin.getMatchHandler().getMatchPlayingOrSpectating(viewer);
             if (match != null) attached.add(match);
-            TabFrame.Builder frame = capture(viewer, match, TabUtils.is18(viewer),
+            TabFrame.Builder frame = capture(viewer, match, false,
                     publicPlayers.size(), queued, fighting, now);
             List<TabFrame.Entry> lobby = new ArrayList<>(), matches = new ArrayList<>();
             for (Player player : publicPlayers) {

@@ -45,7 +45,7 @@ public final class BedFightMatchData {
     public static final int RESPAWN_DELAY_TICKS = 60;
     public static final int VOID_DISTANCE_BELOW_SPAWN = 15;
     public static final int MAX_BUILD_HEIGHT_ABOVE_SPAWN = 8;
-    public static final int SPAWN_PROTECTION_TICKS = 10;
+    public static final int SPAWN_PROTECTION_TICKS = 30;
 
     private static final int BED_DEFENCE_HORIZONTAL_RADIUS = 3;
     private static final int BED_DEFENCE_VERTICAL_RADIUS = 3;
@@ -59,7 +59,7 @@ public final class BedFightMatchData {
     private final Map<UUID, Kit> respawnKits = new HashMap<>();
     private final Set<UUID> respawning = new HashSet<>();
     private final Map<UUID, Integer> respawnDeadlines = new HashMap<>();
-    private final Set<UUID> spawnProtected = new HashSet<>();
+    private final Map<UUID, Integer> spawnProtectionDeadlines = new HashMap<>();
     private final Map<UUID, Integer> kills = new HashMap<>();
     private final Map<UUID, EntityDamageEvent> pendingDeathDamageEvents = new HashMap<>();
     private final Map<UUID, Vector> pendingDeathVelocities = new HashMap<>();
@@ -115,7 +115,21 @@ public final class BedFightMatchData {
     }
 
     public boolean isSpawnProtected(Player player) {
-        return spawnProtected.contains(player.getUniqueId());
+        UUID uuid = player.getUniqueId();
+        Integer deadline = spawnProtectionDeadlines.get(uuid);
+        if (deadline == null) return false;
+        if (deadline - eu.bcz.micetpvp.Micet.botduel.BotNavigationTask.getServerTick() > 0) return true;
+        spawnProtectionDeadlines.remove(uuid);
+        return false;
+    }
+
+    void protectSpawn(Player player) {
+        spawnProtectionDeadlines.put(player.getUniqueId(),
+                eu.bcz.micetpvp.Micet.botduel.BotNavigationTask.getServerTick() + SPAWN_PROTECTION_TICKS);
+    }
+
+    public void clearSpawnProtection(Player player) {
+        spawnProtectionDeadlines.remove(player.getUniqueId());
     }
 
     /**
@@ -289,6 +303,7 @@ public final class BedFightMatchData {
     }
 
     private void enterRespawnState(Player player) {
+        clearSpawnProtection(player);
         respawnDeadlines.put(player.getUniqueId(),
                 eu.bcz.micetpvp.Micet.botduel.BotNavigationTask.getServerTick() + RESPAWN_DELAY_TICKS);
         match.getLastDamagers().remove(player.getUniqueId());
@@ -354,7 +369,7 @@ public final class BedFightMatchData {
     public void clear() {
         respawning.clear();
         respawnDeadlines.clear();
-        spawnProtected.clear();
+        spawnProtectionDeadlines.clear();
         respawnKits.clear();
         kills.clear();
         pendingDeathDamageEvents.clear();
@@ -392,10 +407,7 @@ public final class BedFightMatchData {
         repairRespawnPosition(player);
         player.sendMessage(ChatColor.AQUA + "You have respawned!");
 
-        spawnProtected.add(player.getUniqueId());
-        UUID playerUuid = player.getUniqueId();
-        Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> spawnProtected.remove(playerUuid),
-                SPAWN_PROTECTION_TICKS);
+        protectSpawn(player);
     }
 
     private void repairRespawnPosition(Player player) {

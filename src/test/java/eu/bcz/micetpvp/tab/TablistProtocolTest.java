@@ -64,8 +64,8 @@ public class TablistProtocolTest {
                 Info self = wire.client.infos.get(viewer.id);
                 Info opponent = wire.client.infos.get(target.id);
                 wire.update(frame());
-                assertEquals(82, wire.client.infos.size());
-                assertEquals(80, wire.client.visible().size());
+                assertEquals(2, wire.client.infos.size());
+                assertEquals(2, wire.client.visible().size());
                 wire.send(spawn(target.profile(), 42));
                 for (int i = 0; i < 100; i++) wire.tick();
                 assertSame(self, wire.client.infos.get(viewer.id));
@@ -75,7 +75,8 @@ public class TablistProtocolTest {
                 assertEquals("signed-Bob", wire.client.infos.get(bob.id).profile.getProperties()
                         .get("textures").iterator().next().getSignature());
                 assertEquals(target.id, wire.client.entities.get(42));
-                assertEquals("Only virtual display entries may be emitted", 81, wire.emitted.size());
+                assertEquals("Only header/footer may be emitted", 1, wire.emitted.size());
+                assertTrue(wire.emitted.get(0) instanceof ProtocolInjector.PacketTabHeader);
             }
         }
     }
@@ -94,9 +95,9 @@ public class TablistProtocolTest {
                 wire.send(spawn(bob.profile(), 42));
                 wire.tick(); wire.tick();
                 assertEquals("skin-Bob", wire.client.skin(bob.id));
-                assertEquals(80, wire.client.visible().size());
+                assertEquals(2, wire.client.visible().size());
             }
-            assertEquals(81, wire.emitted.size());
+            assertEquals(1, wire.emitted.size());
         }
     }
 
@@ -130,7 +131,7 @@ public class TablistProtocolTest {
         }
     }
 
-    @Test public void eightyVirtualSlotsSortBeforeMoreThanEightyNativeProfilesWithoutChangingTeamsOrSkins() throws Exception {
+    @Test public void largeNativeListsKeepTheirOriginalSortTeamsAndSkinsWithoutVirtualRows() throws Exception {
         try (Wire wire = new Wire(alice)) {
             wire.add(alice.profile());
             List<Info> real = new ArrayList<>();
@@ -149,50 +150,42 @@ public class TablistProtocolTest {
                 real.add(wire.client.infos.get(profile.getId()));
             }
             Map<String, String> originalTeams = new HashMap<>(wire.client.membership);
+            List<Info> originalVisible = new ArrayList<>(wire.client.visible());
             TabFrame.Builder builder = new TabFrame.Builder(true, new TablistSettings(new YamlConfiguration()));
             for (int x = 0; x < 4; x++) for (int y = 0; y < 20; y++) builder.set(x, y, "Cell " + x + ":" + y);
             TabFrame frame = builder.build();
             wire.update(frame);
             List<Info> visible = wire.client.visible();
-            assertEquals(181, wire.client.infos.size());
+            assertEquals(101, wire.client.infos.size());
             assertEquals(80, visible.size());
             assertEquals(4, wire.client.columns());
             assertEquals(20, wire.client.rows());
-            for (int x = 0; x < 4; x++) for (int y = 0; y < 20; y++) {
-                Info cell = visible.get(x * 20 + y);
-                assertTrue(cell.profile.getName().startsWith("!mt"));
-                assertTrue(cell.profile.getName().length() <= 16);
-                assertEquals(0, cell.gamemode);
-                assertFalse(wire.client.membership.containsKey(cell.profile.getName()));
-                assertEquals("Cell " + x + ":" + y, cell.display);
-            }
+            assertEquals(originalVisible, visible);
+            for (Info info : visible) assertFalse(info.profile.getName().startsWith("!mt"));
             for (Info info : real) assertSame(info, wire.client.infos.get(info.profile.getId()));
             assertEquals(originalTeams, wire.client.membership);
-            Set<UUID> slotIds = new HashSet<>();
-            for (Info info : visible) slotIds.add(info.profile.getId());
             wire.update(builder.set(3, 19, "Changed").build());
-            Set<UUID> updatedIds = new HashSet<>();
-            for (Info info : wire.client.visible()) updatedIds.add(info.profile.getId());
-            assertEquals(slotIds, updatedIds);
-            assertEquals("Changed", wire.client.visible().get(79).display);
+            assertEquals(originalVisible, wire.client.visible());
+            assertEquals("Micet REv2", wire.client.header);
+            assertFalse(wire.client.footer.contains("Cell"));
             assertEquals(originalTeams, wire.client.membership);
-            assertEquals(82, wire.emitted.size());
+            assertEquals(1, wire.emitted.size());
         }
     }
 
-    @Test public void botProfilesAndNonParticipantSpectatorTargetsRemainAvailableOutsideDisplayRoster() throws Exception {
+    @Test public void botProfilesRemainVisibleInNativeListAndAvailableForEntitySkinReads() throws Exception {
         try (Wire wire = new Wire(alice)) {
             GameProfile bot = profile(UUID.randomUUID(), "MineralBot", "bot-skin");
             wire.add(alice.profile()); wire.add(bot); wire.update(frame());
             wire.send(spawn(bot, 7));
             for (int i = 0; i < 50; i++) wire.tick();
             assertEquals("bot-skin", wire.client.skin(bot.getId()));
-            for (Info info : wire.client.visible()) assertFalse(info.profile.getId().equals(bot.getId()));
+            assertTrue(wire.client.visible().contains(wire.client.infos.get(bot.getId())));
             assertEquals(bot.getId(), wire.client.entities.get(7));
         }
     }
 
-    @Test public void shuttingDownModernTabOnlyRemovesVirtualSlotsAndDoesNotReAddNativeProfiles() throws Exception {
+    @Test public void shuttingDownModernTabOnlyClearsHeaderFooterAndLeavesNativeProfilesAlone() throws Exception {
         try (Wire wire = new Wire(alice)) {
             wire.add(alice.profile()); wire.add(bob.profile()); wire.update(frame());
             Info self = wire.client.infos.get(alice.id), target = wire.client.infos.get(bob.id);
@@ -204,7 +197,7 @@ public class TablistProtocolTest {
             try { wire.packets.close(); wire.tick(); }
             finally { manager.set(null, previous); }
             verify(protocol).removePacketListener(wire.packets);
-            assertEquals(81, wire.emitted.size());
+            assertEquals(1, wire.emitted.size());
             assertEquals(2, wire.client.infos.size());
             assertSame(self, wire.client.infos.get(alice.id));
             assertSame(target, wire.client.infos.get(bob.id));

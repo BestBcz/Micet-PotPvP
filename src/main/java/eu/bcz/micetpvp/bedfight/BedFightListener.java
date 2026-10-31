@@ -21,9 +21,37 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerVelocityEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import eu.revils.revilspvp.kt.util.PlayerUtils;
 
 public final class BedFightListener implements Listener {
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onCombatProtection(EntityDamageEvent event) {
+        if (event.getEntity() instanceof Player && hasCombatProtection((Player) event.getEntity())) {
+            event.setCancelled(true);
+            return;
+        }
+        if (event instanceof EntityDamageByEntityEvent) {
+            Player attacker = PlayerUtils.getDamageSource(((EntityDamageByEntityEvent) event).getDamager());
+            if (attacker != null && hasCombatProtection(attacker)) event.setCancelled(true);
+        }
+    }
+
+    private boolean hasCombatProtection(Player player) {
+        Match match = MicetPvP.getInstance().getMatchHandler().getMatchPlayingOrSpectating(player);
+        if (match == null || match.getState() != MatchState.IN_PROGRESS || match.getBedFightData() == null) return false;
+        BedFightMatchData data = match.getBedFightData();
+        return data.isRespawning(player) || data.isSpawnProtected(player);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onQuit(PlayerQuitEvent event) {
+        Match match = MicetPvP.getInstance().getMatchHandler().getMatchPlayingOrSpectating(event.getPlayer());
+        if (match != null && match.getBedFightData() != null) {
+            match.getBedFightData().clearSpawnProtection(event.getPlayer());
+        }
+    }
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onRespawningBlockDamage(BlockDamageEvent event) {

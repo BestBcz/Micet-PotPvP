@@ -373,7 +373,7 @@ public final class MatchGeneralListener implements Listener {
      */
     @EventHandler
     public void onEntityDamageByEntity(EntityDamageByEntityEvent event) {
-        if (event.getEntityType() != EntityType.PLAYER) {
+        if (event.isCancelled() || event.getEntityType() != EntityType.PLAYER) {
             return;
         }
 

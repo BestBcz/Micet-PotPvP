@@ -33,7 +33,7 @@ LeaderboardHolograms:
 BotIdentity:
   SecretFile: "../../forwarding.secret"
 
-# 1.7: three columns; 1.8: four columns with native profiles retained for skins/entities.
+# 1.7: three custom columns; 1.8: native player list with brand header/contact footer only.
 # Requires spigot.yml settings.only-custom-tab: false and settings.disable.player-list-packets: false.
 Tablist:
   Enabled: true

@@ -97,6 +97,7 @@ final class TabFrame {
         }
 
         Builder rosters(List<Entry> lobby, List<Entry> matches, long elapsed) {
+            if (modern) return this;
             rosterGroup(lobby, elapsed, 8, "Online");
             rosterGroup(matches, elapsed, 13, "In Matches");
             return this;
