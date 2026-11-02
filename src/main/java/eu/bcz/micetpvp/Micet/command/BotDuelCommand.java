@@ -41,7 +41,7 @@ public final class BotDuelCommand {
                     () -> ready(sender) && !kitType.isHidden() && kitType.isBotDuelEnabled(),
                     (range, difficulty, latency, kb, mode) -> BotDuelHandler.getInstance().requestBotDuel(sender, kitType, difficulty, latency, range, kb, mode),
                     () -> botduel(sender));
-        }, false, "Select a kit for Bot Duel...", KitType::isBotDuelEnabled).openMenu(sender);
+        }, false, "menu.select-bot-kit", KitType::isBotDuelEnabled).openMenu(sender);
     }
 
     private static boolean ready(Player player) {

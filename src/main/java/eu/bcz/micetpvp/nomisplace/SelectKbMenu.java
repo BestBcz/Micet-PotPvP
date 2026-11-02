@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.nomisplace;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import eu.revils.revilspvp.kt.menu.Button;
 import eu.revils.revilspvp.kt.menu.Menu;
 import eu.revils.revilspvp.kt.util.Callback;
@@ -27,7 +29,7 @@ public final class SelectKbMenu extends Menu {
 
     public SelectKbMenu(Callback<KbSelection> callback,
             Function<KbSelection, KbQueuePopulation> population) {
-        super(ChatColor.DARK_GRAY + "Select NoMisPlace KB...");
+        super();
         this.callback = callback;
         this.population = population;
         setReadOnly(true);
@@ -48,7 +50,7 @@ public final class SelectKbMenu extends Menu {
         buttons.put(3, button(KbSelection.MMC));
         buttons.put(5, button(KbSelection.SYUU));
         buttons.put(7, new Button() {
-            @Override public String getName(Player p) { return ChatColor.AQUA + "Custom KB"; }
+            @Override public String getName(Player p) { return ChatColor.AQUA + MenuText.text(p, "ui.custom-kb"); }
             @Override public Material getMaterial(Player p) { return Material.PAPER; }
             @Override public void clicked(Player p, int slot, ClickType click, InventoryView view) {
                 p.closeInventory();
@@ -68,8 +70,8 @@ public final class SelectKbMenu extends Menu {
             @Override public List<String> getDescription(Player p) {
                 return counts == null ? Collections.emptyList() : Arrays.asList(
                         ChatColor.WHITE + " ",
-                        ChatColor.WHITE + "Players Fighting" + ChatColor.GRAY + ": " + ChatColor.GREEN + counts.getFighting(),
-                        ChatColor.WHITE + "Players In Queue" + ChatColor.GRAY + ": " + ChatColor.GREEN + counts.getQueued(),
+                        ChatColor.WHITE + MenuText.text(p, "ui.players-fighting") + ChatColor.GRAY + ": " + ChatColor.GREEN + counts.getFighting(),
+                        ChatColor.WHITE + MenuText.text(p, "ui.players-in-queue") + ChatColor.GRAY + ": " + ChatColor.GREEN + counts.getQueued(),
                         ChatColor.WHITE + "");
             }
             @Override public void clicked(Player p, int slot, ClickType click, InventoryView view) {
@@ -82,4 +84,9 @@ public final class SelectKbMenu extends Menu {
             }
         };
     }
+    @Override
+    public String getTitle(Player player) {
+        return ChatColor.DARK_GRAY + MenuText.text(player, "ui.select-nomisplace-kb");
+    }
+
 }

@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.kittype.menu.manage;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.collect.ImmutableList;
 
 import eu.bcz.micetpvp.command.ManageCommand;
@@ -27,7 +29,7 @@ public class ManageKitTypeMenu extends Menu {
     private final KitType type;
 
     public ManageKitTypeMenu(KitType type) {
-        super("Editing " + type.getDisplayName());
+        super();
 
         setNoncancellingInventory(true);
         setUpdateAfterClick(false);
@@ -49,30 +51,30 @@ public class ManageKitTypeMenu extends Menu {
             buttons.put(getSlot(i, 1), Button.placeholder(Material.OBSIDIAN));
         }
 
-        buttons.put(getSlot(0, 1), new BooleanTraitButton<>(type, "Hidden", KitType::setHidden, KitType::isHidden, KitType::saveAsync));
-        buttons.put(getSlot(0, 2), new BooleanTraitButton<>(type, "Editor Item Spawn", KitType::setEditorSpawnAllowed, KitType::isEditorSpawnAllowed, KitType::saveAsync));
-        buttons.put(getSlot(0, 3), new BooleanTraitButton<>(type, "Health Shown", KitType::setHealthShown, KitType::isHealthShown, KitType::saveAsync));
-        buttons.put(getSlot(0, 4), new BooleanTraitButton<>(type, "Building Allowed", KitType::setBuildingAllowed, KitType::isBuildingAllowed, KitType::saveAsync));
-        buttons.put(getSlot(0, 5), new BooleanTraitButton<>(type, "Hardcore Healing", KitType::setHardcoreHealing, KitType::isHardcoreHealing, KitType::saveAsync));
-        buttons.put(getSlot(0, 6), new BooleanTraitButton<>(type, "Pearl Damage", KitType::setPearlDamage, KitType::isPearlDamage, KitType::saveAsync));
-        buttons.put(getSlot(0, 7), new BooleanTraitButton<>(type, "Supports Ranked", KitType::setSupportsRanked, KitType::isSupportsRanked, KitType::saveAsync));
-        buttons.put(getSlot(0, 8), new BooleanTraitButton<>(type, "No Hunger", KitType::setNoHunger, KitType::isNoHunger, KitType::saveAsync));
+        buttons.put(getSlot(0, 1), new BooleanTraitButton<>(type, MenuText.text(player, "ui.hidden"), KitType::setHidden, KitType::isHidden, KitType::saveAsync));
+        buttons.put(getSlot(0, 2), new BooleanTraitButton<>(type, MenuText.text(player, "ui.editor-item-spawn"), KitType::setEditorSpawnAllowed, KitType::isEditorSpawnAllowed, KitType::saveAsync));
+        buttons.put(getSlot(0, 3), new BooleanTraitButton<>(type, MenuText.text(player, "ui.health-shown"), KitType::setHealthShown, KitType::isHealthShown, KitType::saveAsync));
+        buttons.put(getSlot(0, 4), new BooleanTraitButton<>(type, MenuText.text(player, "ui.building-allowed"), KitType::setBuildingAllowed, KitType::isBuildingAllowed, KitType::saveAsync));
+        buttons.put(getSlot(0, 5), new BooleanTraitButton<>(type, MenuText.text(player, "ui.hardcore-healing"), KitType::setHardcoreHealing, KitType::isHardcoreHealing, KitType::saveAsync));
+        buttons.put(getSlot(0, 6), new BooleanTraitButton<>(type, MenuText.text(player, "ui.pearl-damage"), KitType::setPearlDamage, KitType::isPearlDamage, KitType::saveAsync));
+        buttons.put(getSlot(0, 7), new BooleanTraitButton<>(type, MenuText.text(player, "ui.supports-ranked"), KitType::setSupportsRanked, KitType::isSupportsRanked, KitType::saveAsync));
+        buttons.put(getSlot(0, 8), new BooleanTraitButton<>(type, MenuText.text(player, "ui.no-hunger"), KitType::setNoHunger, KitType::isNoHunger, KitType::saveAsync));
         buttons.put(getSlot(1, 8), new Button() {
 
             @Override
             public String getName(Player player) {
-                return ChatColor.RED.toString() + ChatColor.BOLD + "Wipe existing kits";
+                return ChatColor.RED.toString() + ChatColor.BOLD + MenuText.text(player, "ui.wipe-existing-kits");
             }
 
             @Override
             public List<String> getDescription(Player player) {
                 return ImmutableList.of(
                     "",
-                    ChatColor.RED + "Removes all saved " + type.getDisplayName() + " kits",
-                    ChatColor.RED + "(includes online and offline players)",
+                    ChatColor.RED + MenuText.text(player, "ui.removes-all-saved") + type.getDisplayName() + MenuText.text(player, "ui.kits"),
+                    ChatColor.RED + MenuText.text(player, "ui.includes-online-and-offline-players"),
                     "",
-                    ChatColor.RED + "For safety reasons this button is disabled,",
-                    ChatColor.RED + "use /kit wipekits type " + type.getId().toLowerCase()
+                    ChatColor.RED + MenuText.text(player, "ui.for-safety-reasons-this-button-is-disabled"),
+                    ChatColor.RED + MenuText.text(player, "ui.use-kit-wipekits-type") + type.getId().toLowerCase()
                 );
             }
 
@@ -142,4 +144,9 @@ public class ManageKitTypeMenu extends Menu {
             }
         };
     }
+    @Override
+    public String getTitle(Player player) {
+        return MenuText.text(player, "ui.editing") + type.getDisplayName();
+    }
+
 }

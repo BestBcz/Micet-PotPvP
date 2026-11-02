@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.setting.menu;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import eu.revils.revilspvp.kt.menu.Button;
 import eu.revils.revilspvp.kt.menu.Menu;
 import eu.bcz.micetpvp.setting.Setting;
@@ -14,7 +16,7 @@ import java.util.Map;
 public final class SettingsMenu extends Menu {
 
     public SettingsMenu() {
-        super("Edit settings");
+        super();
 
         setReadOnly(true);
         setAutoUpdate(true);
@@ -26,7 +28,7 @@ public final class SettingsMenu extends Menu {
         int index = 0;
 
         for (Setting setting : Setting.values()) {
-            if (setting == Setting.VIEW_OTHERS_LIGHTNING) {
+            if (setting == Setting.VIEW_OTHERS_LIGHTNING || setting == Setting.MENU_LANGUAGE_ENGLISH) {
                 continue;
             }
 
@@ -36,6 +38,11 @@ public final class SettingsMenu extends Menu {
         }
 
         return buttons;
+    }
+
+    @Override
+    public String getTitle(Player player) {
+        return MenuText.text(player, "ui.edit-settings");
     }
 
 }

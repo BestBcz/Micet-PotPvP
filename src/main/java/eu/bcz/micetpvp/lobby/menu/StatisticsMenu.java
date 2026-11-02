@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.lobby.menu;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.lobby.menu.statistics.GlobalEloButton;
 import eu.bcz.micetpvp.lobby.menu.statistics.KitButton;
@@ -24,7 +26,7 @@ public final class StatisticsMenu extends Menu {
 
     @Override
     public String getTitle(Player player) {
-        return "Statistics";
+        return MenuText.text(player, "ui.statistics");
     }
 
     @Override

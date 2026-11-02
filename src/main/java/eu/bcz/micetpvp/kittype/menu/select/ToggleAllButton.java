@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.kittype.menu.select;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import java.util.List;
 import java.util.Set;
 
@@ -32,7 +34,7 @@ public class ToggleAllButton extends Button {
 
     @Override
     public String getName(Player arg0) {
-        return maps.isEmpty() ? ChatColor.GREEN + "Enable all maps" : ChatColor.RED + "Disable all maps";
+        return maps.isEmpty() ? ChatColor.GREEN + MenuText.text(arg0, "ui.enable-all-maps") : ChatColor.RED + MenuText.text(arg0, "ui.disable-all-maps");
     }
     
     @Override

@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.postmatchinv.menu;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.base.Preconditions;
 
 import eu.bcz.micetpvp.MicetPvP;
@@ -29,14 +31,14 @@ final class PostMatchSwapTargetButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.GREEN + "View " + newTarget.getLastUsername() + "'s inventory";
+        return ChatColor.GREEN + MenuText.text(player, "ui.view") + newTarget.getLastUsername() + MenuText.text(player, "ui.s-inventory");
     }
 
     @Override
     public List<String> getDescription(Player player) {
         return ImmutableList.of(
             "",
-            ChatColor.YELLOW + "Swap your view to " + newTarget.getLastUsername() + "'s inventory"
+            ChatColor.YELLOW + MenuText.text(player, "ui.swap-your-view-to") + newTarget.getLastUsername() + MenuText.text(player, "ui.s-inventory")
         );
     }
 

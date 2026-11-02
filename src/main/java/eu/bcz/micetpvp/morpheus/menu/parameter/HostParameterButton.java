@@ -1,5 +1,9 @@
 package eu.bcz.micetpvp.morpheus.menu.parameter;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
+import eu.bcz.micetpvp.locale.EventMenuText;
+
 import com.qrakn.morpheus.game.parameter.GameParameter;
 import com.qrakn.morpheus.game.parameter.GameParameterOption;
 import lombok.Getter;
@@ -38,7 +42,7 @@ public class HostParameterButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.DARK_PURPLE + parameter.getDisplayName();
+        return ChatColor.DARK_PURPLE + EventMenuText.parameterName(player, parameter);
     }
 
     @Override
@@ -47,9 +51,9 @@ public class HostParameterButton extends Button {
 
         for (GameParameterOption option : parameter.getOptions()) {
             if (option.equals(selectedOption)) {
-                toReturn.add(ChatColor.GREEN + "» " + ChatColor.GRAY + option.getDisplayName());
+                toReturn.add(ChatColor.GREEN + "» " + ChatColor.GRAY + EventMenuText.optionName(player, parameter, option));
             } else {
-                toReturn.add(ChatColor.GRAY + option.getDisplayName());
+                toReturn.add(ChatColor.GRAY + EventMenuText.optionName(player, parameter, option));
             }
         }
 

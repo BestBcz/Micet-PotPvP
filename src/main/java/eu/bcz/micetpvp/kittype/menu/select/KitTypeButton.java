@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.kittype.menu.select;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
 
@@ -44,7 +46,7 @@ final class KitTypeButton extends Button {
         List<String> description = new ArrayList<>();
 
         if (kitType.isHidden()) {
-            description.add(ChatColor.GRAY + "Hidden from normal players!");
+            description.add(ChatColor.GRAY + MenuText.text(player, "ui.hidden-from-normal-players"));
         }
 
         if (!descriptionLines.isEmpty()) {

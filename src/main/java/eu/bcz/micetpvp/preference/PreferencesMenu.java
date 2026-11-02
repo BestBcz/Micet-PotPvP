@@ -1,4 +1,6 @@
 package eu.bcz.micetpvp.preference;
+
+import eu.bcz.micetpvp.locale.MenuText;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.kittype.menu.select.SelectKitTypeMenu;
 import eu.bcz.micetpvp.arena.menu.select.SelectArenaMenu;
@@ -8,18 +10,18 @@ import org.bukkit.*;
 import org.bukkit.entity.Player;
 import java.util.*;
 public final class PreferencesMenu extends Menu {
-    public PreferencesMenu() { super("偏好设置"); setReadOnly(true); setPlaceholder(true); }
+    public PreferencesMenu() { super(); setReadOnly(true); setPlaceholder(true); }
     @Override public int size(Map<Integer, ? extends Button> buttons) { return 27; }
     public Map<Integer, Button> getButtons(Player player) {
         Map<Integer, Button> buttons = new HashMap<>();
-        buttons.put(11, new PreferenceButton("Bot 延迟偏好", Material.REDSTONE, p -> latency(p)));
-        buttons.put(15, new PreferenceButton("地图偏好", Material.MAP, p -> modes(p)));
+        buttons.put(11, new PreferenceButton(MenuText.text(player, "ui.bot-latency-preferences"), Material.REDSTONE, p -> latency(p)));
+        buttons.put(15, new PreferenceButton(MenuText.text(player, "ui.map-preferences"), Material.MAP, p -> modes(p)));
         return buttons;
     }
     public static void modes(Player player) {
         if (!MicetPvP.getInstance().getPreferenceHandler().ready(player)) return;
         SelectKitTypeMenu menu = new SelectKitTypeMenu(kit -> new SelectArenaMenu(kit, () -> -1, () -> player.isOnline(),
-                range -> modes(player), () -> modes(player), "地图偏好").openMenu(player), "选择模式");
+                range -> modes(player), () -> modes(player), "menu.map-preferences").openMenu(player), "menu.select-mode");
         menu.openMenu(player);
     }
     public static void latency(Player player) {
@@ -29,4 +31,9 @@ public final class PreferencesMenu extends Menu {
             latency(player);
         }, () -> new PreferencesMenu().openMenu(player)).openMenu(player);
     }
+    @Override
+    public String getTitle(Player player) {
+        return MenuText.text(player, "ui.preferences");
+    }
+
 }

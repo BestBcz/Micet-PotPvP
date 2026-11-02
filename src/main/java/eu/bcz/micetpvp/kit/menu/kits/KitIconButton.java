@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.kit.menu.kits;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
 
@@ -33,15 +35,15 @@ final class KitIconButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.GREEN.toString() + ChatColor.BOLD + (kitOpt.map(Kit::getName).orElse("Create Kit"));
+        return ChatColor.GREEN.toString() + ChatColor.BOLD + (kitOpt.map(Kit::getName).orElse(MenuText.text(player, "ui.create-kit")));
     }
 
     @Override
     public List<String> getDescription(Player player) {
         return kitOpt.map(kit -> ImmutableList.of(
             "",
-            ChatColor.GREEN + "Heals: " + ChatColor.WHITE + kit.countHeals(),
-            ChatColor.RED + "Debuffs: " + ChatColor.WHITE + kit.countDebuffs()
+            ChatColor.GREEN + MenuText.text(player, "ui.heals") + ChatColor.WHITE + kit.countHeals(),
+            ChatColor.RED + MenuText.text(player, "ui.debuffs") + ChatColor.WHITE + kit.countDebuffs()
         )).orElse(ImmutableList.of());
     }
 

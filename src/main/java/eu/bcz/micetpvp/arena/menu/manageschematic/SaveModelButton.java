@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.arena.menu.manageschematic;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
 
@@ -25,14 +27,14 @@ final class SaveModelButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.GOLD + "Save model";
+        return ChatColor.GOLD + MenuText.text(player, "ui.save-model");
     }
 
     @Override
     public List<String> getDescription(Player player) {
         return ImmutableList.of(
             "",
-            ChatColor.YELLOW + "Click to save the model arena"
+            ChatColor.YELLOW + MenuText.text(player, "ui.click-to-save-the-model-arena")
         );
     }
 

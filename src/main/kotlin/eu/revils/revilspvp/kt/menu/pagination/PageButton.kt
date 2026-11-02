@@ -1,5 +1,7 @@
 package eu.revils.revilspvp.kt.menu.pagination
 
+import eu.bcz.micetpvp.locale.MenuText
+
 import eu.revils.revilspvp.kt.menu.Button
 import org.bukkit.Material
 import org.bukkit.entity.Player
@@ -30,7 +32,7 @@ class PageButton(private val mod: Int, private val menu: PaginatedMenu) : Button
 
     override fun getName(player: Player): String {
         if (!this.hasNext(player)) {
-            return if (this.mod > 0) "§7Last page" else "§7First page"
+            return MenuText.text(player, if (this.mod > 0) "menu.last-page" else "menu.first-page")
         }
 
         val str = "(§e" + (menu.page + mod) + "/§e" + menu.getPages(player) + "§a)"

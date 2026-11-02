@@ -40,7 +40,7 @@ public final class PartyBotFightCommand {
                     () -> getPartyReadyToStart(sender) == selectedParty && !kitType.isHidden() && kitType.isBotDuelEnabled(),
                     (range, difficulty, latency, kb, mode) -> BotDuelHandler.getInstance().requestPartyBotFight(sender, selectedParty.getMembers(), kitType, difficulty, latency, range, kb, mode),
                     () -> partyBotFight(sender));
-        }, false, "Select a kit", KitType::isBotDuelEnabled).openMenu(sender);
+        }, false, "menu.select-kit", KitType::isBotDuelEnabled).openMenu(sender);
     }
 
     private static Party getPartyReadyToStart(Player sender) {

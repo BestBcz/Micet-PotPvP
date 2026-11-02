@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.arena.menu.manageschematics;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.base.Preconditions;
 
 import eu.bcz.micetpvp.arena.menu.manageschematic.ManageSchematicMenu;
@@ -28,7 +30,7 @@ final class ManageSchematicButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.YELLOW + "Manage " + schematic.getName();
+        return ChatColor.YELLOW + MenuText.text(player, "ui.manage") + schematic.getName();
     }
 
     @Override
@@ -48,9 +50,9 @@ final class ManageSchematicButton extends Button {
         List<String> description = new ArrayList<>();
 
         description.add("");
-        description.add(ChatColor.GREEN + "Enabled: " + ChatColor.WHITE + (schematic.isEnabled() ? "Yes" : "No"));
-        description.add(ChatColor.GREEN + "Copies: " + ChatColor.WHITE + totalCopies);
-        description.add(ChatColor.GREEN + "Copies in use: " + ChatColor.WHITE + inUseCopies);
+        description.add(ChatColor.GREEN + MenuText.text(player, "ui.enabled") + ChatColor.WHITE + (schematic.isEnabled() ? MenuText.text(player, "ui.yes") : MenuText.text(player, "ui.no")));
+        description.add(ChatColor.GREEN + MenuText.text(player, "ui.copies") + ChatColor.WHITE + totalCopies);
+        description.add(ChatColor.GREEN + MenuText.text(player, "ui.copies-in-use") + ChatColor.WHITE + inUseCopies);
 
         return description;
     }

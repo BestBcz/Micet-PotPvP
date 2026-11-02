@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.lobby.menu.statistics;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import java.util.List;
 import java.util.Map.Entry;
 
@@ -19,7 +21,7 @@ public class GlobalEloButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.AQUA.toString() + ChatColor.BOLD + "Global ELO" + ChatColor.GRAY + " \u2758 " + ChatColor.WHITE + "Top 10";
+        return ChatColor.AQUA.toString() + ChatColor.BOLD + MenuText.text(player, "ui.global-elo") + ChatColor.GRAY + " \u2758 " + ChatColor.WHITE + MenuText.text(player, "ui.top-10");
     }
 
     @Override

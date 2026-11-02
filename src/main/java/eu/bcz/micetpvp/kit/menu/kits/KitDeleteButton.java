@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.kit.menu.kits;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
 
@@ -29,16 +31,16 @@ final class KitDeleteButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.RED.toString() + ChatColor.BOLD + "Delete";
+        return ChatColor.RED.toString() + ChatColor.BOLD + MenuText.text(player, "ui.delete");
     }
 
     @Override
     public List<String> getDescription(Player player) {
         return ImmutableList.of(
             "",
-            ChatColor.RED + "Click here to delete this kit",
-            ChatColor.RED + "You will " + ChatColor.BOLD + "NOT" + ChatColor.RED + " be able to",
-            ChatColor.RED + "recover this kit."
+            ChatColor.RED + MenuText.text(player, "ui.click-here-to-delete-this-kit"),
+            ChatColor.RED + MenuText.text(player, "ui.you-will") + ChatColor.BOLD + MenuText.text(player, "ui.not") + ChatColor.RED + MenuText.text(player, "ui.be-able-to"),
+            ChatColor.RED + MenuText.text(player, "ui.recover-this-kit")
         );
     }
 

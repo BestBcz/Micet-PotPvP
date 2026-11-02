@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.lobby.menu;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchState;
@@ -25,7 +27,7 @@ public final class SpectateMenu extends PaginatedMenu {
     
     @Override
     public String getPrePaginatedTitle(Player player) {
-        return "Spectate a match";
+        return MenuText.text(player, "ui.spectate-a-match");
     }
     
     @Override

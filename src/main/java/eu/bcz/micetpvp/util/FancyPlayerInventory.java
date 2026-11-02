@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.util;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchHandler;
@@ -95,7 +97,7 @@ public final class FancyPlayerInventory {
             this.match = match;
             targetId = target.getUniqueId();
             viewerId = viewer.getUniqueId();
-            inventory = Bukkit.createInventory(this, 45, "Inventory: " + target.getName());
+            inventory = Bukkit.createInventory(this, 45, MenuText.text(viewer, "menu.live-inventory-title", target.getName()));
         }
 
         @Override public Inventory getInventory() { return inventory; }

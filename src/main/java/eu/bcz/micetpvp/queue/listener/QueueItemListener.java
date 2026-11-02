@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.queue.listener;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.collect.ImmutableList;
 
 import eu.bcz.micetpvp.MicetPvP;
@@ -29,8 +31,6 @@ import static net.md_5.bungee.api.ChatColor.BOLD;
 // harder to follow, but saves us from a lot of duplication
 public final class QueueItemListener extends ItemListener {
 
-    private final Function<KitType, CustomSelectKitTypeMenu.CustomKitTypeMeta> selectionAdditionRanked = selectionMenuAddition(true);
-    private final Function<KitType, CustomSelectKitTypeMenu.CustomKitTypeMeta> selectionAdditionUnranked = selectionMenuAddition(false);
     private final QueueHandler queueHandler;
 
     public QueueItemListener(QueueHandler queueHandler) {
@@ -73,7 +73,7 @@ public final class QueueItemListener extends ItemListener {
                     player.closeInventory();
                     eu.bcz.micetpvp.match.MatchOptionFlow.chooseQueue(player, kitType, ranked, false,
                             (kb, mode) -> queueHandler.joinQueue(player, kitType, ranked, kb, mode));
-                }, ranked ? selectionAdditionRanked : selectionAdditionUnranked, ChatColor.DARK_GRAY + "Join " + (ranked ? "Ranked" : "Unranked") + " Queue...", ranked).openMenu(player);
+                }, selectionMenuAddition(player, ranked), MenuText.text(player, "menu.queue-title", MenuText.text(player, ranked ? "ui.ranked" : "ui.unranked")), ranked).openMenu(player);
             }
         };
     }
@@ -112,12 +112,12 @@ public final class QueueItemListener extends ItemListener {
                                 && !eu.bcz.micetpvp.preference.PreferenceFlow.duelPlayersReady(player, party.getMembers())) return;
                         queueHandler.joinQueue(party, kitType, ranked, kb, mode);
                     });
-                }, ranked ? selectionAdditionRanked : selectionAdditionUnranked, "Play " + (ranked ? "Ranked" : "Unranked"), ranked).openMenu(player);
+                }, selectionMenuAddition(player, ranked), MenuText.text(player, "menu.party-queue-title", MenuText.text(player, ranked ? "ui.ranked" : "ui.unranked")), ranked).openMenu(player);
             }
         };
     }
 
-    private Function<KitType, CustomSelectKitTypeMenu.CustomKitTypeMeta> selectionMenuAddition(boolean ranked) {
+    private Function<KitType, CustomSelectKitTypeMenu.CustomKitTypeMeta> selectionMenuAddition(Player player, boolean ranked) {
         return kitType -> {
             MatchHandler matchHandler = MicetPvP.getInstance().getMatchHandler();
 
@@ -132,13 +132,13 @@ public final class QueueItemListener extends ItemListener {
                 Math.max(1, Math.min(64, ranked ? inQueueRanked + inFightsRanked : inQueueUnranked + inFightsUnranked)),
                 ranked ?  ImmutableList.of(
                         ChatColor.WHITE + " ",
-                        ChatColor.GREEN + "&fPlayers Fighting&7: " + ChatColor.GREEN + inFightsRanked,
-                        ChatColor.GREEN + "&fPlayers In Queue&7: " + ChatColor.GREEN + inQueueRanked,
+                        MenuText.text(player, "menu.queue-fighting", inFightsRanked),
+                        MenuText.text(player, "menu.queue-waiting", inQueueRanked),
                         ChatColor.WHITE + "") :
                 ImmutableList.of(
                         ChatColor.WHITE + " ",
-                        ChatColor.GREEN + "&fPlayers Fighting&7: " + ChatColor.GREEN + inFightsUnranked,
-                        ChatColor.GREEN + "&fPlayers In Queue&7: " + ChatColor.GREEN + inQueueUnranked,
+                        MenuText.text(player, "menu.queue-fighting", inFightsUnranked),
+                        MenuText.text(player, "menu.queue-waiting", inQueueUnranked),
                         ChatColor.WHITE + ""
 
                 )

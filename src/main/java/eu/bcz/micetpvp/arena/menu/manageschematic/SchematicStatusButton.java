@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.arena.menu.manageschematic;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.base.Preconditions;
 
 import eu.bcz.micetpvp.MicetPvP;
@@ -25,7 +27,7 @@ final class SchematicStatusButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.YELLOW + schematic.getName() + " Status";
+        return ChatColor.YELLOW + schematic.getName() + MenuText.text(player, "ui.status");
     }
 
     @Override
@@ -45,8 +47,8 @@ final class SchematicStatusButton extends Button {
         List<String> description = new ArrayList<>();
 
         description.add("");
-        description.add(ChatColor.GREEN + "Copies: " + ChatColor.WHITE + totalCopies);
-        description.add(ChatColor.GREEN + "Copies in use: " + ChatColor.WHITE + inUseCopies);
+        description.add(ChatColor.GREEN + MenuText.text(player, "ui.copies") + ChatColor.WHITE + totalCopies);
+        description.add(ChatColor.GREEN + MenuText.text(player, "ui.copies-in-use") + ChatColor.WHITE + inUseCopies);
 
         return description;
     }

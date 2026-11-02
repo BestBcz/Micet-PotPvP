@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.party.menu.otherparties;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.base.Preconditions;
 
 import eu.bcz.micetpvp.MicetPvP;
@@ -28,7 +30,7 @@ final class OtherPartyButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.AQUA + MicetPvP.getInstance().getUuidCache().name(party.getLeader()) + "'s Team";
+        return ChatColor.AQUA + MicetPvP.getInstance().getUuidCache().name(party.getLeader()) + MenuText.text(player, "ui.s-team");
     }
 
     @Override
@@ -36,7 +38,7 @@ final class OtherPartyButton extends Button {
         List<String> description = new ArrayList<>();
 
         description.add("");
-        description.add("&7Members:");
+        description.add(MenuText.text(player, "ui.members"));
 
         for (UUID member : party.getMembers()) {
             ChatColor color = party.isLeader(member) ? ChatColor.AQUA : ChatColor.WHITE;
@@ -44,7 +46,7 @@ final class OtherPartyButton extends Button {
         }
 
         description.add("");
-        description.add(ChatColor.AQUA.toString() + ChatColor.UNDERLINE + "Left-Click" + ChatColor.GRAY + " to duel " + ChatColor.WHITE + MicetPvP.getInstance().getUuidCache().name(party.getLeader()) + ChatColor.GRAY + "'s team.");
+        description.add(ChatColor.AQUA.toString() + ChatColor.UNDERLINE + MenuText.text(player, "ui.left-click-2") + ChatColor.GRAY + MenuText.text(player, "ui.to-duel") + ChatColor.WHITE + MicetPvP.getInstance().getUuidCache().name(party.getLeader()) + ChatColor.GRAY + MenuText.text(player, "ui.s-team-2"));
 
         return description;
     }

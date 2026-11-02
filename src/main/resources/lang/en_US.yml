@@ -1,0 +1,401 @@
+settings:
+  title: '&bArena Settings'
+  preferences: 'Preferences'
+  preferences-description: 'Map and bot latency preferences'
+  edit-kit: 'Edit Kit'
+  edit-kit-description: 'Click to edit your kits'
+  options: 'Arena Options'
+  options-description: 'Click to change your arena options'
+  language:
+    name: '&bLanguage'
+    current-english: '&7Current language: &fEnglish'
+    current-chinese: '&7Current language: &f简体中文'
+    switch-chinese: '&eClick to switch to 简体中文'
+    switch-english: '&eClick to switch to English'
+  requeue:
+    name: '&f★ &b&lPlay Again Location &f★'
+    description: '&7Choose where the post-match play again item appears.'
+    held: '&aCurrently selected slot'
+    fixed: '&aFixed third slot (slot 2)'
+ui:
+  back: 'Back'
+  click-here-to-return-to: 'Click here to return to'
+  the-previous-menu: 'the previous menu.'
+  edit: 'Edit '
+  current: 'Current: '
+  on: 'On'
+  off: 'Off'
+  yes: 'Yes'
+  no: 'No'
+  click-to-toggle: 'Click to toggle'
+  left-click: 'LEFT-CLICK '
+  shift-left-click: 'SHIFT LEFT-CLICK '
+  right-click: 'RIGHT-CLICK '
+  shift-right-click: 'SHIFT RIGHT-CLICK '
+  to-increase-by-1: 'to increase by 1'
+  to-increase-by-10: 'to increase by 10'
+  to-decrease-by-1: 'to decrease by 1'
+  to-decrease-by-10: 'to decrease by 10'
+  click: 'CLICK '
+  shift-click: 'SHIFT-CLICK '
+  create-copies-of: 'Create copies of '
+  remove-copies-of: 'Remove copies of '
+  to-create-1-new-copy: 'to create 1 new copy'
+  to-create-10-new-copies: 'to create 10 new copies'
+  to-remove-1-copy: 'to remove 1 copy'
+  to-remove-10-copies: 'to remove 10 copies'
+  scale-directly-to-a-desired-quantity: 'Scale directly to a desired quantity'
+  with-arena-scale: 'with /arena scale '
+  count: ' <count>'
+  save-model: 'Save model'
+  click-to-save-the-model-arena: 'Click to save the model arena'
+  status: ' Status'
+  copies: 'Copies: '
+  copies-in-use: 'Copies in use: '
+  teleport-to-model: 'Teleport to model'
+  click-to-teleport-to-the-model-arena-which: 'Click to teleport to the model arena, which'
+  will-allow-you-to-make-edits-to-the-schematic: 'will allow you to make edits to the schematic.'
+  disable: 'Disable '
+  enable: 'Enable '
+  click-to-disable: 'Click to disable '
+  which-will-prevent-matches: ', which will prevent matches'
+  being-scheduled-on-these-arenas-admin: 'being scheduled on these arenas. Admin'
+  commands-will-not-be-impacted: 'commands will not be impacted.'
+  click-to-enable: 'Click to enable '
+  which-will-allow-matches: ', which will allow matches'
+  to-be-scheduled-on-these-arenas: 'to be scheduled on these arenas.'
+  manage: 'Manage '
+  enabled: 'Enabled: '
+  manage-schematics: 'Manage schematics'
+  grid-is-busy: 'Grid is busy'
+  qrakn-game-events: 'Qrakn Game Events'
+  manage-which-events-can-utilize-this-arena: 'Manage which events can utilize this arena.'
+  click-to-lock-this-arena-to-the: 'Click to lock this arena to the '
+  event: ' event.'
+  click-to-unbind-this-arena-from-the: 'Click to unbind this arena from the '
+  unbind-event: 'Unbind Event'
+  currently-bound: 'Currently bound: '
+  no-event-is-currently-bound: 'No event is currently bound'
+  unbound-arenas-can-be-used-for-eligible-normal-matches: 'Unbound arenas can be used for eligible normal matches.'
+  click-here-to: 'Click here to '
+  remove: 'remove'
+  this-arena-from-the-selection: ' this arena from the selection.'
+  add: 'add'
+  this-arena-to-the-selection: ' this arena to the selection.'
+  deselect-all: 'Deselect All'
+  select-all: 'Select All'
+  selected: 'Selected'
+  not-selected: 'Not Selected'
+  skip-this-menu: 'Skip This Menu: '
+  only-affects-the-current-mode: 'Only affects the current mode'
+  previous-page: 'Previous Page'
+  next-page: 'Next Page'
+  confirm: 'Confirm'
+  choose-mode: 'Choose Mode...'
+  normal: 'Normal'
+  bowboost: 'BowBoost'
+  players-fighting: 'Players Fighting'
+  players-in-queue: 'Players In Queue'
+  this-is-automatically-equipped: 'This is automatically equipped.'
+  cancel: 'Cancel'
+  click-this-to-abort-editing-your-kit: 'Click this to abort editing your kit,'
+  and-return-to-the-kit-menu: 'and return to the kit menu.'
+  clear-inventory: 'Clear Inventory'
+  this-will-clear-your-inventory: 'This will clear your inventory'
+  so-you-can-start-over: 'so you can start over.'
+  editing: 'Editing '
+  fill-empty-space: 'Fill Empty Space'
+  fill-your-empty-inventory-space: 'Fill your empty inventory space'
+  with-splash-health-potions: 'with Splash Health Potions.'
+  editing-2: 'Editing: '
+  you-are-editing: 'You are editing '''
+  label: ''''
+  load-default-kit: 'Load default kit'
+  click-this-to-load-the-default-kit: 'Click this to load the default kit'
+  into-the-kit-editing-menu: 'into the kit editing menu.'
+  save: 'Save'
+  click-this-to-save-your-kit: 'Click this to save your kit.'
+  you-can-only-reorganize-your-inventory: 'You can only reorganize your inventory.'
+  no-items-can-be-changed-in-this-kit: 'No items can be changed in this kit.'
+  delete: 'Delete'
+  click-here-to-delete-this-kit: 'Click here to delete this kit'
+  you-will: 'You will '
+  not: 'NOT'
+  be-able-to: ' be able to'
+  recover-this-kit: 'recover this kit.'
+  load-edit: 'Load/Edit'
+  click-to-edit-this-kit: 'Click to edit this kit.'
+  create-kit: 'Create Kit'
+  heals: 'Heals: '
+  debuffs: 'Debuffs: '
+  rename: 'Rename'
+  click-to-rename-this-kit: 'Click to rename this kit.'
+  viewing: 'Viewing '
+  kits: ' kits'
+  click-this-to-abort-editing-this-kit-type: 'Click this to abort editing this kit type.'
+  wipe-existing-kits: 'Wipe existing kits'
+  removes-all-saved: 'Removes all saved '
+  includes-online-and-offline-players: '(includes online and offline players)'
+  for-safety-reasons-this-button-is-disabled: 'For safety reasons this button is disabled,'
+  use-kit-wipekits-type: 'use /kit wipekits type '
+  click-this-to-save-the-kit-type: 'Click this to save the kit type.'
+  hidden-from-normal-players: 'Hidden from normal players!'
+  send-duel: 'Send duel'
+  enable-all-maps: 'Enable all maps'
+  disable-all-maps: 'Disable all maps'
+  mode: 'Mode'
+  ranked: 'Ranked'
+  unranked: 'Unranked'
+  kit: 'Kit'
+  arena: 'Arena'
+  spectators: 'Spectators'
+  party-ffa: 'Party FFA'
+  vs: ' vs '
+  left-click-2: 'Left-Click'
+  to-spectate-the-match: ' to spectate the match!'
+  spectate-a-match: 'Spectate a match'
+  global-elo: 'Global ELO'
+  top-10: 'Top 10'
+  s-statistics: '''s Statistics'
+  global: 'Global'
+  statistics: 'Statistics'
+  match-history: 'Match History'
+  time: 'Time: '
+  mode-2: 'Mode: '
+  ranked-2: ' (Ranked)'
+  unranked-2: ' (Unranked)'
+  result: 'Result: '
+  duration: 'Duration: '
+  expires: 'Expires: '
+  click-to-view-match-data: 'Click to view match data'
+  no-match-history-yet: 'No match history yet'
+  kit-2: 'Kit: '
+  to-select: 'to select'
+  select-bot-difficulty: 'Select Bot Difficulty...'
+  custom-latency: 'Custom Latency'
+  last-selected: ' (Last selected: '
+  last-selected-2: ' (Last selected)'
+  last-selected-3: 'Last selected: '
+  difficulty: 'Difficulty: '
+  enter-a-custom-value-in-chat: 'Enter a custom value in chat.'
+  bot-latency: 'Bot latency: '
+  select-bot-latency: 'Select Bot Latency...'
+  applies-to-botduel-and-partybotfight: 'Applies to BotDuel and PartyBotFight'
+  when-enabled-use-the-last-selected-latency-directly: 'When enabled, use the last selected latency directly'
+  micet-server-menu: '&bMicet &7Server Menu'
+  hello: '&fHello: &b'
+  ping: ' &fPing&7: '
+  leaderboard: '&bLeaderboard'
+  view-ranked-ratings: ' &fView ranked ratings'
+  match-history-2: '&bMatch History'
+  view-your-latest-27-matches: ' &fView your latest &b27 &fmatches'
+  match-history-is-kept-for-up-to-7-days: ' &fMatch history is kept for up to &b7 &fdays'
+  click-to-view-post-match-data: '&7➢ &fClick to view post-match data'
+  bot-duel: '&bBot Duel'
+  beta-version: ' &fBeta version'
+  a-real-minecraft-client-for-authentic-combat: ' &fA real Minecraft client for authentic combat'
+  micet-community-contact: '&bMicet &f- &bCommunity & Contact'
+  qq-group-1076097032: '&8» &fQQ Group&7: &b1076097032'
+  discussion-suggestions-feedback: '&8» &fDiscussion | Suggestions | Feedback&7: &b'
+  tip-join-our-qq-group: '&7Tip: Join our QQ group!'
+  tags: '&bTags'
+  click-to-open: '&7➤ Click to open'
+  name-color: '&bName Color'
+  this-is-a-paid-feature: '&8This is a paid feature!'
+  kill-effects: '&bKill Effects'
+  click-to-open-kill-effects: ' &fClick to open kill effects'
+  select-all-kill-effects-here: ' &fSelect all kill effects here'
+  micet-staff: '&bMicet &f- &bStaff'
+  owner: '&3» &bOwner'
+  administrator: '&3» &cAdministrator'
+  moderator: '&3» &dModerator'
+  chat-moderator: '&3» &5Chat Moderator'
+  join-an-event: 'Join an event'
+  event-2: ' Event'
+  hosted-by: ' &7▪ &fHosted by&7: &a'
+  players: ' &7▪ &fPlayers&7: &a'
+  state: ' &7▪ &fState&7: &a'
+  left-click-to-join-the-event: '&e&nLeft-Click &eto join the event!'
+  left-click-to-spectate-the-event: '&e&nLeft-Click &eto spectate the event!'
+  host-an-event: 'Host an event'
+  options: ' options'
+  start: 'Start '
+  click-to-start-the-event: 'Click to start the event.'
+  select-nomisplace-kb: 'Select NoMisPlace KB...'
+  custom-kb: 'Custom KB'
+  add-a-bot-to-balance-teams: 'Add a bot to balance teams'
+  continue-with-uneven-teams: 'Continue with uneven teams'
+  balance-the-split-match: 'Balance the split match?'
+  other-parties: 'Other parties'
+  s-team: '''s Team'
+  members: '&7Members:'
+  to-duel: ' to duel '
+  s-team-2: '''s team.'
+  team-roster: 'Team Roster'
+  20-hunger: '/20 Hunger'
+  potion-effects: 'Potion Effects'
+  no-potion-effects: 'No potion effects.'
+  hits: 'Hits'
+  blocked-hits: 'Blocked Hits'
+  critical-hits: 'Critical Hits'
+  longest-combo: 'Longest Combo'
+  potion-accuracy: 'Potion Accuracy'
+  debuff-accuracy: 'Debuff Accuracy'
+  view: 'View '
+  s-inventory: '''s inventory'
+  swap-your-view-to: 'Swap your view to '
+  inventory-of: 'Inventory of '
+  back-to-match-history: 'Back to Match History'
+  preferences: 'Preferences'
+  bot-latency-preferences: 'Bot Latency Preferences'
+  map-preferences: 'Map Preferences'
+  select-mode: 'Select Mode'
+  edit-settings: 'Edit settings'
+  max-player-count: 'Max Player Count'
+  min-player-count: 'Min Player Count'
+  supports-ranked: 'Supports Ranked'
+  caveuhc-only: 'CaveUHC Only'
+  sumo-only: 'Sumo Only'
+  spleef-only: 'Spleef Only'
+  builduhc-only: 'BuildUHC Only'
+  hcf-only: 'HCF Only'
+  team-fights-only: 'Team Fights Only'
+  bedfight-only: 'BedFight Only'
+  topfight-only: 'TopFight Only'
+  boxing-only: 'Boxing Only'
+  hidden: 'Hidden'
+  editor-item-spawn: 'Editor Item Spawn'
+  health-shown: 'Health Shown'
+  building-allowed: 'Building Allowed'
+  hardcore-healing: 'Hardcore Healing'
+  pearl-damage: 'Pearl Damage'
+  no-hunger: 'No Hunger'
+menu:
+  show-scoreboard-name: "&f★ &b&lMatch Scoreboard &f★"
+  show-scoreboard-description: "&7Toggles the side scoreboard during matches."
+  show-scoreboard-enabled: "&aShow match scoreboard"
+  show-scoreboard-disabled: "&cHide match scoreboard"
+  show-spectator-join-messages-name: "&f★ &b&lSpectator Join Messages &f★"
+  show-spectator-join-messages-description: "&7Display messages when spectators join your match."
+  show-spectator-join-messages-enabled: "&aShow spectator join messages"
+  show-spectator-join-messages-disabled: "&cHide spectator join messages"
+  view-other-spectators-name: "&f★ &b&lOther Spectators &f★"
+  view-other-spectators-description: "&7Show other spectators in the same match."
+  view-other-spectators-enabled: "&aShow other spectators"
+  view-other-spectators-disabled: "&cHide other spectators"
+  allow-spectators-name: "&f★ &b&lAllow Spectators &f★"
+  allow-spectators-description: "&7Allow other players to spectate your matches."
+  allow-spectators-enabled: "&aAllow spectators"
+  allow-spectators-disabled: "&cDisallow spectators"
+  receive-duels-name: "&f★ &b&lDuel Invites &f★"
+  receive-duels-description: "&7Receive duel invites from players or parties."
+  receive-duels-enabled: "&aAllow duel invites"
+  receive-duels-disabled: "&cDisallow duel invites"
+  view-others-lightning-name: "&f★ &b&lDeath Lightning &f★"
+  view-others-lightning-description: "&7Show lightning when other players die."
+  view-others-lightning-enabled: "&aShow death lightning"
+  view-others-lightning-disabled: "&cHide death lightning"
+  night-mode-name: "&f★ &b&lNight Mode &f★"
+  night-mode-description: "&7Choose your personal world time."
+  night-mode-enabled: "&aTime is set to night"
+  night-mode-disabled: "&cTime is set to day"
+  block-hit-sound-name: "&f★ &b&lBlock Hit Sound &f★"
+  block-hit-sound-description: "&7Play an anvil sound when you successfully block a hit."
+  block-hit-sound-enabled: "&aPlay block hit sound"
+  block-hit-sound-disabled: "&cDon't play block hit sound"
+  see-tournament-join-message-name: "&f★ &b&lTournament Join Messages &f★"
+  see-tournament-join-message-description: "&7Show tournament announcements and joins."
+  see-tournament-join-message-enabled: "&aShow tournament join messages"
+  see-tournament-join-message-disabled: "&cHide tournament join messages"
+  see-tournament-elimination-messages-name: "&f★ &b&lTournament Elimination Messages &f★"
+  see-tournament-elimination-messages-description: "&7Show eliminations in the tournament."
+  see-tournament-elimination-messages-enabled: "&aShow tournament eliminations"
+  see-tournament-elimination-messages-disabled: "&cHide tournament eliminations"
+  select-kit-type: "Select a kit type..."
+  select-kit-edit: "Select a kit to edit..."
+  select-bot-kit: "Select a kit for Bot Duel..."
+  manage-kit-type: "Manage Kit Type..."
+  start-party-ffa: "Start a Party FFA..."
+  start-dev-party-ffa: "Start Dev Party FFA..."
+  start-team-split: "Start a Team Split..."
+  select-kit: "Select a kit"
+  stats-reset: "Stats reset"
+  select-map: "Select Maps"
+  map-preferences: "Map Preferences"
+  select-mode: "Select Mode"
+  manage-title: "Manage"
+  manage-kits: "Manage Kit Types"
+  manage-arenas: "Manage Arenas"
+  arena-events-title: "Manage {0} Events"
+  queue-title: "Join {0} Queue..."
+  party-queue-title: "Play {0}"
+  queue-fighting: "&fPlayers Fighting&7: &a{0}"
+  queue-waiting: "&fPlayers In Queue&7: &a{0}"
+  result-draw: "Draw"
+  result-win: "Victory"
+  result-loss: "Defeat"
+  live-inventory-title: "Inventory: {0}"
+  bot-noob-name: "Noob"
+  bot-noob-line1: "&7Slower aim, fewer item combos,"
+  bot-noob-line2: "&7and less precise melee timing."
+  bot-normal-name: "Normal"
+  bot-normal-line1: "&7The default MicetBot"
+  bot-normal-line2: "&7difficulty and behavior profile."
+  bot-pro-name: "Pro"
+  bot-pro-line1: "&7Faster aim, cleaner movement,"
+  bot-pro-line2: "&7and more aggressive utility usage."
+  heal-potions-one: "health potion"
+  heal-potions-many: "health potions"
+  heal-golden_apple-one: "golden apple"
+  heal-golden_apple-many: "golden apples"
+  heal-soup-one: "mushroom stew"
+  heal-soup-many: "mushroom stew"
+  heals-left: "{0} had {1} {2} left."
+  missed-heals: "{0} missed {1} health potions."
+  effect-speed: "Speed"
+  effect-slow: "Slowness"
+  effect-fast_digging: "Haste"
+  effect-slow_digging: "Mining Fatigue"
+  effect-increase_damage: "Strength"
+  effect-heal: "Instant Health"
+  effect-harm: "Instant Damage"
+  effect-jump: "Jump Boost"
+  effect-confusion: "Nausea"
+  effect-regeneration: "Regeneration"
+  effect-damage_resistance: "Resistance"
+  effect-fire_resistance: "Fire Resistance"
+  effect-water_breathing: "Water Breathing"
+  effect-invisibility: "Invisibility"
+  effect-blindness: "Blindness"
+  effect-night_vision: "Night Vision"
+  effect-hunger: "Hunger"
+  effect-weakness: "Weakness"
+  effect-poison: "Poison"
+  effect-wither: "Wither"
+  effect-health_boost: "Health Boost"
+  effect-absorption: "Absorption"
+  effect-saturation: "Saturation"
+  not-available: "N/A"
+  first-page: "&7First page"
+  last-page: "&7Last page"
+  page: "&ePage {0}"
+  jump-page: "Jump to page"
+  back: "&cGo back"
+  confirm: "&aConfirm"
+  cancel: "&cCancel"
+  event-brackets: "Brackets"
+  event-brackets-description: "Compete against other players in brackets."
+  event-sumo: "Sumo"
+  event-sumo-description: "Knock people off the sumo platform."
+  event-skywars: "Skywars"
+  event-skywars-description: "Be the last player standing on the islands."
+  event-lms: "LMS"
+  event-lms-description: "Compete to be the last player standing."
+  team-size: "Team Size"
+  event-kit: "Kit"
+  event-type: "Type"
+  classic: "Classic"
+  state-queued: "Queued"
+  state-starting: "Starting"
+  state-running: "Running"
+  state-ended: "Ended"

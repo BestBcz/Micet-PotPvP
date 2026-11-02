@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.kit.menu.editkit;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.collect.ImmutableList;
 
 import eu.bcz.micetpvp.MicetPvP;
@@ -19,15 +21,15 @@ final class ClearInventoryButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.YELLOW.toString() + ChatColor.BOLD + "Clear Inventory";
+        return ChatColor.YELLOW.toString() + ChatColor.BOLD + MenuText.text(player, "ui.clear-inventory");
     }
 
     @Override
     public List<String> getDescription(Player player) {
         return ImmutableList.of(
             "",
-            ChatColor.YELLOW + "This will clear your inventory",
-            ChatColor.YELLOW + "so you can start over."
+            ChatColor.YELLOW + MenuText.text(player, "ui.this-will-clear-your-inventory"),
+            ChatColor.YELLOW + MenuText.text(player, "ui.so-you-can-start-over")
         );
     }
 

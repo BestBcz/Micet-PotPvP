@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.builduhc;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import eu.revils.revilspvp.kt.menu.Button;
 import eu.revils.revilspvp.kt.menu.Menu;
 import eu.revils.revilspvp.kt.util.Callback;
@@ -21,7 +23,7 @@ public final class SelectBuildUhcModeMenu extends Menu {
 
     public SelectBuildUhcModeMenu(Callback<BuildUhcMode> callback,
             Function<BuildUhcMode, BuildUhcQueuePopulation> population) {
-        super(ChatColor.DARK_GRAY + "Choose Mode...");
+        super();
         this.callback = callback;
         this.population = population;
         setReadOnly(true);
@@ -41,7 +43,7 @@ public final class SelectBuildUhcModeMenu extends Menu {
         BuildUhcQueuePopulation counts = population == null ? null : population.apply(mode);
         return new Button() {
             @Override public String getName(Player p) {
-                return ChatColor.AQUA + (mode == BuildUhcMode.NORMAL ? "Normal" : "BowBoost");
+                return ChatColor.AQUA + (mode == BuildUhcMode.NORMAL ? MenuText.text(p, "ui.normal") : MenuText.text(p, "ui.bowboost"));
             }
             @Override public Material getMaterial(Player p) {
                 return mode == BuildUhcMode.NORMAL ? Material.LAVA_BUCKET : Material.BOW;
@@ -50,8 +52,8 @@ public final class SelectBuildUhcModeMenu extends Menu {
             @Override public List<String> getDescription(Player p) {
                 List<String> lore = new ArrayList<>();
                 if (counts != null) {
-                    lore.add(ChatColor.WHITE + "Players Fighting" + ChatColor.GRAY + ": " + ChatColor.GREEN + counts.getFighting());
-                    lore.add(ChatColor.WHITE + "Players In Queue" + ChatColor.GRAY + ": " + ChatColor.GREEN + counts.getQueued());
+                    lore.add(ChatColor.WHITE + MenuText.text(p, "ui.players-fighting") + ChatColor.GRAY + ": " + ChatColor.GREEN + counts.getFighting());
+                    lore.add(ChatColor.WHITE + MenuText.text(p, "ui.players-in-queue") + ChatColor.GRAY + ": " + ChatColor.GREEN + counts.getQueued());
                 }
                 return lore;
             }
@@ -61,4 +63,9 @@ public final class SelectBuildUhcModeMenu extends Menu {
             }
         };
     }
+    @Override
+    public String getTitle(Player player) {
+        return ChatColor.DARK_GRAY + MenuText.text(player, "ui.choose-mode");
+    }
+
 }

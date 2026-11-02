@@ -1,5 +1,7 @@
 package eu.revils.revilspvp.kt.menu.buttons
 
+import eu.bcz.micetpvp.locale.MenuText
+
 import eu.revils.revilspvp.kt.menu.Button
 import org.bukkit.Material
 import org.bukkit.entity.Player
@@ -10,7 +12,7 @@ import org.bukkit.inventory.InventoryView
 class BooleanButton(private val confirm: Boolean, private val callback: (Boolean) -> Unit) : Button() {
 
     override fun getName(player: Player): String {
-        return if (confirm) "§aConfirm" else "§cCancel"
+        return MenuText.text(player, if (confirm) "menu.confirm" else "menu.cancel")
     }
 
     override fun getDescription(player: Player): List<String> {

@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.kit.menu.editkit;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.collect.ImmutableList;
 
 import eu.revils.revilspvp.kt.menu.Button;
@@ -23,15 +25,15 @@ final class FillHealPotionsButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.GOLD + "Fill Empty Space";
+        return ChatColor.GOLD + MenuText.text(player, "ui.fill-empty-space");
     }
 
     @Override
     public List<String> getDescription(Player player) {
         return ImmutableList.of(
             "",
-            ChatColor.YELLOW + "Fill your empty inventory space",
-            ChatColor.YELLOW + "with Splash Health Potions."
+            ChatColor.YELLOW + MenuText.text(player, "ui.fill-your-empty-inventory-space"),
+            ChatColor.YELLOW + MenuText.text(player, "ui.with-splash-health-potions")
         );
     }
 

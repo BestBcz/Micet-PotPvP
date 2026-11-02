@@ -31,7 +31,7 @@ public final class CustomSelectKitTypeMenu extends Menu {
     private final boolean ranked;
 
     public CustomSelectKitTypeMenu(Callback<KitType> callback, Function<KitType, CustomKitTypeMeta> metaFunc, String title, boolean ranked) {
-        super(ChatColor.RED + title);
+        super(title);
 
         setAutoUpdate(true);
 
@@ -74,4 +74,5 @@ public final class CustomSelectKitTypeMenu extends Menu {
 
     }
 
+    @Override public String getTitle(Player player) { return ChatColor.RED + super.getTitle(player); }
 }

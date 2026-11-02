@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.morpheus.menu;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.qrakn.morpheus.game.event.GameEvent;
 import eu.revils.revilspvp.kt.menu.Button;
 import eu.revils.revilspvp.kt.menu.Menu;
@@ -12,7 +14,7 @@ import java.util.Map;
 public class HostMenu extends Menu {
 
     public HostMenu() {
-        super(ChatColor.DARK_PURPLE + "Host an event");
+        super();
     }
 
     @Override
@@ -24,6 +26,11 @@ public class HostMenu extends Menu {
         }
 
         return toReturn;
+    }
+
+    @Override
+    public String getTitle(Player player) {
+        return ChatColor.DARK_PURPLE + MenuText.text(player, "ui.host-an-event");
     }
 
 }

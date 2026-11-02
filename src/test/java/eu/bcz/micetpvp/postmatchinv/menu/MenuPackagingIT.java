@@ -19,6 +19,9 @@ public class MenuPackagingIT {
         try (JarFile jar = new JarFile(artifact)) {
             assertNotNull(jar.getJarEntry("eu/revils/revilspvp/kt/menu/Button.class"));
             assertNotNull(jar.getJarEntry("eu/revils/revilspvp/kt/menu/ItemButton.class"));
+            assertNotNull(jar.getJarEntry("lang/zh_CN.yml"));
+            assertNotNull(jar.getJarEntry("lang/en_US.yml"));
+            assertNotNull(jar.getJarEntry("eu/bcz/micetpvp/locale/MenuText.class"));
         }
         try (URLClassLoader loader = new URLClassLoader(new URL[]{artifact.toURI().toURL()}, getClass().getClassLoader()) {
             @Override protected synchronized Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {

@@ -1,5 +1,9 @@
 package eu.bcz.micetpvp.morpheus.menu.parameter;
 
+import eu.bcz.micetpvp.locale.EventMenuText;
+
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.qrakn.morpheus.game.Game;
 import com.qrakn.morpheus.game.GameQueue;
 import com.qrakn.morpheus.game.event.GameEvent;
@@ -21,7 +25,7 @@ public class HostParametersMenu extends Menu {
     private final List<HostParameterButton> buttons = new ArrayList<>();
 
     public HostParametersMenu(GameEvent event) {
-        super(ChatColor.DARK_PURPLE + event.getName() + " options");
+        super();
         setUpdateAfterClick(true);
         setPlaceholder(true);
 
@@ -43,12 +47,12 @@ public class HostParametersMenu extends Menu {
         toReturn.put(8, new Button() { // todo change although i doubt one event would ever have more than 8 parameters lol
             @Override
             public String getName(Player player) {
-                return ChatColor.GREEN + "Start " + event.getName() + " Event";
+                return ChatColor.GREEN + MenuText.text(player, "ui.start") + EventMenuText.name(player, event) + MenuText.text(player, "ui.event-2");
             }
 
             @Override
             public List<String> getDescription(Player player) {
-                return Collections.singletonList(ChatColor.GRAY + "Click to start the event.");
+                return Collections.singletonList(ChatColor.GRAY + MenuText.text(player, "ui.click-to-start-the-event"));
             }
 
             @Override
@@ -84,6 +88,11 @@ public class HostParametersMenu extends Menu {
         });
 
         return toReturn;
+    }
+
+    @Override
+    public String getTitle(Player player) {
+        return ChatColor.DARK_PURPLE + EventMenuText.name(player, event) + MenuText.text(player, "ui.options");
     }
 
 }

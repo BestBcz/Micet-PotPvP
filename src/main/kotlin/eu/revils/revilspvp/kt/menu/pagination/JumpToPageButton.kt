@@ -1,5 +1,7 @@
 package eu.revils.revilspvp.kt.menu.pagination
 
+import eu.bcz.micetpvp.locale.MenuText
+
 import eu.revils.revilspvp.kt.menu.Button
 import org.bukkit.Material
 import org.bukkit.event.inventory.ClickType
@@ -9,7 +11,7 @@ import org.bukkit.inventory.InventoryView
 class JumpToPageButton(private val page: Int, private val menu: PaginatedMenu) : Button() {
 
     override fun getName(player: Player): String {
-        return "§ePage " + this.page
+        return MenuText.text(player, "menu.page", this.page)
     }
 
     override fun getDescription(player: Player): List<String> {

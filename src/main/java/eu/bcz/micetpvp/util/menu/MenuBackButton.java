@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.util.menu;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
 
@@ -25,15 +27,15 @@ public final class MenuBackButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.RED.toString() + ChatColor.BOLD + "Back";
+        return ChatColor.RED.toString() + ChatColor.BOLD + MenuText.text(player, "ui.back");
     }
 
     @Override
     public List<String> getDescription(Player player) {
         return ImmutableList.of(
             "",
-            ChatColor.RED + "Click here to return to",
-            ChatColor.RED + "the previous menu."
+            ChatColor.RED + MenuText.text(player, "ui.click-here-to-return-to"),
+            ChatColor.RED + MenuText.text(player, "ui.the-previous-menu")
         );
     }
 

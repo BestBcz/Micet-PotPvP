@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.Micet;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import eu.revils.revilspvp.kt.command.Command;
 import eu.revils.revilspvp.kt.menu.Button;
 import eu.revils.revilspvp.kt.util.PlayerUtils;
@@ -16,7 +18,7 @@ import java.util.*;
 public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
 
     public MicetMenu() {
-        super(ChatColor.translateAlternateColorCodes('&', "&bMicet &7服务器菜单"));
+        super();
         setAutoUpdate(true);
         setReadOnly(true);
     }
@@ -31,92 +33,92 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
         Map<Integer, Button> buttons = new HashMap<>();
 
         buttons.put(0, new MicetButton(Material.SKULL_ITEM, (byte) 3,
-                "&f您好: &b" + player.getName(),
+                MenuText.text(player, "ui.hello") + player.getName(),
                 Arrays.asList(
                         "&3&m⇒⇒&8&m-------------&3&m⇐⇐",
-                        " &f延迟&7: " + PlayerUtils.getPing(player),
+                        MenuText.text(player, "ui.ping") + PlayerUtils.getPing(player),
                         "&3&m⇒⇒&8&m-------------&3&m⇐⇐"),
                 null));
 
         buttons.put(11, new MicetButton(Material.BEACON, (byte) 0,
-                "&bLeaderboard &f- &b排行榜",
+                MenuText.text(player, "ui.leaderboard"),
                 Arrays.asList(
                         "&3&m⇒⇒&8&m-------------&3&m⇐⇐",
-                        " &f查看排位分数",
+                        MenuText.text(player, "ui.view-ranked-ratings"),
                         "&3&m⇒⇒&8&m-------------&3&m⇐⇐"),
                 Collections.singletonList("leaderboard")));
 
         buttons.put(13, new MicetButton(Material.ANVIL, (byte) 0,
-                "&bMatch History &f- &b比赛记录",
+                MenuText.text(player, "ui.match-history-2"),
                 Arrays.asList(
                         "&3&m⇒⇒&8&m------------------&3&m⇐⇐",
-                        " &f查看最近 &b27 &f场比赛",
-                        " &f比赛记录最多保存 &b7 &f天",
-                        "&7➢ &f点击查看赛后数据",
+                        MenuText.text(player, "ui.view-your-latest-27-matches"),
+                        MenuText.text(player, "ui.match-history-is-kept-for-up-to-7-days"),
+                        MenuText.text(player, "ui.click-to-view-post-match-data"),
                         "&3&m⇒⇒&8&m------------------&3&m⇐⇐"),
                 Collections.singletonList("mh")));
 
         buttons.put(15, new MicetButton(Material.GOLD_SWORD, (byte) 0,
-                "&bBotDuel &f- &b人机对决",
+                MenuText.text(player, "ui.bot-duel"),
                 Arrays.asList(
                         "&3&m⇒⇒&8&m-------------&3&m⇐⇐",
-                        " &fBeta测试版",
-                        " &f基于内置mc客户端，提供最真实的对战",
+                        MenuText.text(player, "ui.beta-version"),
+                        MenuText.text(player, "ui.a-real-minecraft-client-for-authentic-combat"),
                         "",
                         "&3&m⇒⇒&8&m-------------&3&m⇐⇐"),
                 Collections.singletonList("botduel")));
 
         buttons.put(48, new MicetButton(Material.NETHER_STAR, (byte) 0,
-                "&bMicet &f- &b玩家交流&联系方式",
+                MenuText.text(player, "ui.micet-community-contact"),
                 Arrays.asList(
                         "&3&m⇒⇒&8&m-------------------&3&m⇐⇐",
                         "",
-                        "&8» &fQQ群&7: &b1076097032",
-                        "&8» &f交流|意见|反馈&7: &b",
+                        MenuText.text(player, "ui.qq-group-1076097032"),
+                        MenuText.text(player, "ui.discussion-suggestions-feedback"),
                         "",
                         "&3&m⇒⇒&8&m-------------------&3&m⇐⇐",
-                        "&7Tips: 最好加入QQ群!"),
+                        MenuText.text(player, "ui.tip-join-our-qq-group")),
                 Collections.singletonList("[close]")));
 
         buttons.put(49, new MicetButton(Material.DIODE, (byte) 0,
-                "&bTags &f- &b称号",
-                Arrays.asList("&7➤点击打开"),
+                MenuText.text(player, "ui.tags"),
+                Arrays.asList(MenuText.text(player, "ui.click-to-open")),
                 Collections.singletonList("tag"))); //
 
         buttons.put(50, new MicetButton(Material.PAPER, (byte) 0,
-                "&bNameColor &f- &b名字颜色",
+                MenuText.text(player, "ui.name-color"),
                 Arrays.asList(
-                        "&7➤点击打开",
-                        "&8此功能为付费功能!"),
+                        MenuText.text(player, "ui.click-to-open"),
+                        MenuText.text(player, "ui.this-is-a-paid-feature")),
                 Collections.singletonList("color")));
 
         buttons.put(29, new MicetButton(Material.INK_SACK, org.bukkit.DyeColor.ORANGE.getDyeData(),
-                "&bKill Effects &f- &b击杀特效",
-                Arrays.asList("&3&m⇒⇒&8&m-------------&3&m⇐⇐", " &f点击打开击杀特效菜单", " &f所有击杀特效都在此菜单选择", "&3&m⇒⇒&8&m-------------&3&m⇐⇐"),
+                MenuText.text(player, "ui.kill-effects"),
+                Arrays.asList("&3&m⇒⇒&8&m-------------&3&m⇐⇐", MenuText.text(player, "ui.click-to-open-kill-effects"), MenuText.text(player, "ui.select-all-kill-effects-here"), "&3&m⇒⇒&8&m-------------&3&m⇐⇐"),
                 Collections.singletonList("killeffect")));
 
         buttons.put(53, new MicetButton(Material.BOOK, (byte) 0,
-                "&bMicet &f- &bStaff名单",
+                MenuText.text(player, "ui.micet-staff"),
                 Arrays.asList(
                         "&3&m⇒⇒&8&m-------------------&3&m⇐⇐",
                         "",
                         "&3» &bMicet &7- &bREv2",
                         "    &8• &fBestBcz",
-                        "&3» &bOwner &7- &b服主",
+                        MenuText.text(player, "ui.owner"),
                         "    &8• &fCeydo",
                         "    &8• &fBiliBili_Xiaoka",
                         "    &8• &fYzcen",
                         "    &8• &fEmptyIrony",
-                        "&3» &cAdministrator &7- &c管理员",
+                        MenuText.text(player, "ui.administrator"),
                         "    &8• &fGANGMEMBERLOWB",
                         "    &8• &fCziSKY",
-                        "&3» &dModerator &7- &d监管",
+                        MenuText.text(player, "ui.moderator"),
                         "    &8• &fAV4399",
                         "    &8• &fW52",
                         "    &8• &fMztYuan",
                         "    &8• &fL77",
                         "    &8• &fMylr",
-                        "&3» &5ChatMod &7- &d聊天监管",
+                        MenuText.text(player, "ui.chat-moderator"),
                         "    &8• &fMztEsnIceXiaowei",
                         "",
                         "&3&m⇒⇒&8&m-------------------&3&m⇐⇐"),
@@ -200,4 +202,9 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
             }
         }
     }
+    @Override
+    public String getTitle(Player player) {
+        return ChatColor.translateAlternateColorCodes('&', MenuText.text(player, "ui.micet-server-menu"));
+    }
+
 }

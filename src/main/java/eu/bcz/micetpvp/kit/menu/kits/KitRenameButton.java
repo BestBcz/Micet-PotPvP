@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.kit.menu.kits;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
 
@@ -29,14 +31,14 @@ final class KitRenameButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.YELLOW.toString() + ChatColor.BOLD + "Rename";
+        return ChatColor.YELLOW.toString() + ChatColor.BOLD + MenuText.text(player, "ui.rename");
     }
 
     @Override
     public List<String> getDescription(Player player) {
         return ImmutableList.of(
             "",
-            ChatColor.YELLOW + "Click to rename this kit."
+            ChatColor.YELLOW + MenuText.text(player, "ui.click-to-rename-this-kit")
         );
     }
 

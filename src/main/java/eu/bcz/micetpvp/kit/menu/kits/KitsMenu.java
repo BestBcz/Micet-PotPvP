@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.kit.menu.kits;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import eu.bcz.micetpvp.kit.Kit;
 import eu.bcz.micetpvp.kit.KitHandler;
 import eu.bcz.micetpvp.MicetPvP;
@@ -23,7 +25,7 @@ public final class KitsMenu extends Menu {
     private final KitType kitType;
 
     public KitsMenu(KitType kitType) {
-        super("Viewing " + kitType.getDisplayName() + " kits");
+        super();
 
         setPlaceholder(true);
         setAutoUpdate(true);
@@ -61,10 +63,15 @@ public final class KitsMenu extends Menu {
         buttons.put(getSlot(0, 4), new MenuBackButton(p -> {
             new SelectKitTypeMenu(kitType -> {
                 new KitsMenu(kitType).openMenu(p);
-            }, "Select a kit type...").openMenu(p);
+            }, "menu.select-kit-type").openMenu(p);
         }));
 
         return buttons;
+    }
+
+    @Override
+    public String getTitle(Player player) {
+        return MenuText.text(player, "ui.viewing") + kitType.getDisplayName() + MenuText.text(player, "ui.kits");
     }
 
 }

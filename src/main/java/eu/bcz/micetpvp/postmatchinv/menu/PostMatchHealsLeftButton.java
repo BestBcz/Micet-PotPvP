@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.postmatchinv.menu;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.collect.ImmutableList;
 
 import eu.bcz.micetpvp.kittype.HealingMethod;
@@ -28,14 +30,14 @@ final class PostMatchHealsLeftButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.GREEN.toString() + healsRemaining + " " + (healsRemaining == 1 ? healingMethod.getLongSingular() : healingMethod.getLongPlural());
+        return ChatColor.GREEN.toString() + healsRemaining + " " + MenuText.text(player, "menu.heal-" + healingMethod.name().toLowerCase(java.util.Locale.ROOT) + (healsRemaining == 1 ? "-one" : "-many"));
     }
 
     @Override
     public List<String> getDescription(Player player) {
         return ImmutableList.of(
-            ChatColor.YELLOW + playerName + " had " + healsRemaining + " " + (healsRemaining == 1 ? healingMethod.getLongSingular() : healingMethod.getLongPlural()) + " left.",
-            ChatColor.YELLOW + playerName + " missed " + missedHeals + " health potion" + (missedHeals == 1 ? "." : "s.")
+            ChatColor.YELLOW + MenuText.text(player, "menu.heals-left", playerName, healsRemaining, MenuText.text(player, "menu.heal-" + healingMethod.name().toLowerCase(java.util.Locale.ROOT) + (healsRemaining == 1 ? "-one" : "-many"))),
+            ChatColor.YELLOW + MenuText.text(player, "menu.missed-heals", playerName, missedHeals)
         );
     }
 

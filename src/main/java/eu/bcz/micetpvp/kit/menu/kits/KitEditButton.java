@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.kit.menu.kits;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
 
@@ -33,14 +35,14 @@ final class KitEditButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.GREEN.toString() + ChatColor.BOLD + "Load/Edit";
+        return ChatColor.GREEN.toString() + ChatColor.BOLD + MenuText.text(player, "ui.load-edit");
     }
 
     @Override
     public List<String> getDescription(Player player) {
         return ImmutableList.of(
             "",
-            ChatColor.YELLOW + "Click to edit this kit."
+            ChatColor.YELLOW + MenuText.text(player, "ui.click-to-edit-this-kit")
         );
     }
 

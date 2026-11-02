@@ -39,7 +39,7 @@ public class StatsResetCommands {
         }
 
         Bukkit.getScheduler().runTask(MicetPvP.getInstance(), () -> {
-            new ConfirmMenu("Stats reset", (reset) -> {
+            new ConfirmMenu("menu.stats-reset", (reset) -> {
                 if (!reset) {
                     sender.sendMessage(ChatColor.RED + "Stats reset aborted.");
                     return null;

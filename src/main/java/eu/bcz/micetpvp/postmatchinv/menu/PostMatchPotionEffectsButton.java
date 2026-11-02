@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.postmatchinv.menu;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.collect.ImmutableList;
 
 import eu.revils.revilspvp.kt.menu.Button;
@@ -25,7 +27,7 @@ final class PostMatchPotionEffectsButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.GREEN + "Potion Effects";
+        return ChatColor.GREEN + MenuText.text(player, "ui.potion-effects");
     }
 
     @Override
@@ -34,7 +36,7 @@ final class PostMatchPotionEffectsButton extends Button {
             return effects.stream()
                 .map(effect ->
                     ChatColor.AQUA +
-                    formatEffectType(effect.getType()) +
+                    formatEffectType(player, effect.getType()) +
                     " " +
                     (effect.getAmplifier() + 1) + // 0-indexed to 1-indexed
                     ChatColor.GRAY +
@@ -45,7 +47,7 @@ final class PostMatchPotionEffectsButton extends Button {
         } else {
             return ImmutableList.of(
             "",
-            ChatColor.GRAY + "No potion effects."
+            ChatColor.GRAY + MenuText.text(player, "ui.no-potion-effects")
             );
         }
     }
@@ -55,13 +57,8 @@ final class PostMatchPotionEffectsButton extends Button {
         return Material.POTION;
     }
 
-    private String formatEffectType(PotionEffectType type) {
-        switch (type.getName().toLowerCase()) {
-            case "fire_resistance": return "Fire Resistance";
-            case "increase_damage": return "Strength";
-            case "damage_resistance": return "Resistance";
-            default: return StringUtils.capitalize(type.getName().toLowerCase());
-        }
+    private String formatEffectType(Player player, PotionEffectType type) {
+        return MenuText.text(player, "menu.effect-" + type.getName().toLowerCase(java.util.Locale.ROOT));
     }
 
 }

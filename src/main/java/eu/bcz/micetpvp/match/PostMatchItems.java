@@ -2,6 +2,10 @@ package eu.bcz.micetpvp.match;
 
 import eu.revils.revilspvp.kt.util.ItemUtils;
 import lombok.experimental.UtilityClass;
+import eu.bcz.micetpvp.MicetPvP;
+import eu.bcz.micetpvp.setting.Setting;
+import eu.bcz.micetpvp.queue.QueueItems;
+import eu.bcz.micetpvp.rematch.RematchItems;
 import org.bukkit.DyeColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -15,6 +19,25 @@ import static org.bukkit.ChatColor.RED;
 public final class PostMatchItems {
 
     public static final int RETURN_TO_LOBBY_SLOT = 8;
+
+    public static int resolveRequeueSlot(Player player) {
+        return MicetPvP.getInstance().getSettingHandler().getSetting(player, Setting.REQUEUE_IN_HELD_SLOT)
+                ? QueueItems.normalizeHotbarSlot(player.getInventory().getHeldItemSlot()) : 2;
+    }
+
+    /** Initial buttons for the legacy path, including bot matches. Called after the respawn delay. */
+    public static void applyInitialRequeueItems(Player player, boolean allowRematches) {
+        int requeueSlot = resolveRequeueSlot(player);
+        player.getInventory().setItem(requeueSlot, QueueItems.REQUEUE_ITEM.clone());
+        if (allowRematches) {
+            int rematchSlot = requeueSlot == 2 ? 3 : 2;
+            player.getInventory().setItem(rematchSlot, RematchItems.REQUEST_REMATCH_ITEM.clone());
+            applyReturnToLobbyItem(player, requeueSlot, rematchSlot);
+        } else {
+            applyReturnToLobbyItem(player, requeueSlot);
+        }
+        player.updateInventory();
+    }
     public static final ItemStack RETURN_TO_LOBBY_ITEM = new ItemStack(
             Material.INK_SACK, 1, DyeColor.WHITE.getDyeData());
 

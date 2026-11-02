@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.Micet.botduel;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.revils.revilspvp.kt.menu.Button;
 import eu.revils.revilspvp.kt.util.Callback;
@@ -39,11 +41,11 @@ final class SelectBotLatencyButton extends Button {
     @Override
     public String getName(Player player) {
         if (latencyMillis == null) {
-            return ChatColor.AQUA + "Custom Latency" + (isSelected(player)
-                    ? " (上次选择: " + savedLatency(player) + "ms)" : "");
+            return ChatColor.AQUA + MenuText.text(player, "ui.custom-latency") + (isSelected(player)
+                    ? MenuText.text(player, "ui.last-selected") + savedLatency(player) + "ms)" : "");
         }
         return ChatColor.AQUA.toString() + latencyMillis + "ms" +
-                (isSelected(player) ? " (上次选择)" : "");
+                (isSelected(player) ? MenuText.text(player, "ui.last-selected-2") : "");
     }
 
     private int savedLatency(Player player) {
@@ -65,21 +67,21 @@ final class SelectBotLatencyButton extends Button {
     @Override
     public List<String> getDescription(Player player) {
         List<String> description = new ArrayList<>();
-        description.add(ChatColor.GRAY + "上次选择: " + eu.bcz.micetpvp.MicetPvP.getInstance().getPreferenceHandler().get(player).getLatency() + "ms");
-        if (kitType != null) description.add(ChatColor.GRAY + "Kit: " + ChatColor.WHITE
+        description.add(ChatColor.GRAY + MenuText.text(player, "ui.last-selected-3") + eu.bcz.micetpvp.MicetPvP.getInstance().getPreferenceHandler().get(player).getLatency() + "ms");
+        if (kitType != null) description.add(ChatColor.GRAY + MenuText.text(player, "ui.kit-2") + ChatColor.WHITE
                 + ChatColor.stripColor(kitType.getDisplayName()));
-        if (difficulty != null) description.add(ChatColor.GRAY + "Difficulty: " + ChatColor.WHITE
-                + difficulty.getFormattedName());
+        if (difficulty != null) description.add(ChatColor.GRAY + MenuText.text(player, "ui.difficulty") + ChatColor.WHITE
+                + MenuText.text(player, "menu.bot-" + difficulty.getId() + "-name"));
         description.add("");
 
         if (latencyMillis == null) {
-            description.add(ChatColor.GRAY + "Enter a custom value in chat.");
+            description.add(ChatColor.GRAY + MenuText.text(player, "ui.enter-a-custom-value-in-chat"));
         } else {
-            description.add(ChatColor.GRAY + "Bot latency: " + ChatColor.WHITE + latencyMillis + "ms");
+            description.add(ChatColor.GRAY + MenuText.text(player, "ui.bot-latency") + ChatColor.WHITE + latencyMillis + "ms");
         }
 
         description.add("");
-        description.add(ChatColor.AQUA.toString() + ChatColor.BOLD + "CLICK " + ChatColor.AQUA + "to select");
+        description.add(ChatColor.AQUA.toString() + ChatColor.BOLD + MenuText.text(player, "ui.click") + ChatColor.AQUA + MenuText.text(player, "ui.to-select"));
         return description;
     }
 

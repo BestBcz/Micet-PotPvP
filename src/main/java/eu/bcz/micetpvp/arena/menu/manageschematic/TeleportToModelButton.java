@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.arena.menu.manageschematic;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
 
@@ -29,15 +31,15 @@ final class TeleportToModelButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.GOLD + "Teleport to model";
+        return ChatColor.GOLD + MenuText.text(player, "ui.teleport-to-model");
     }
 
     @Override
     public List<String> getDescription(Player player) {
         return ImmutableList.of(
             "",
-            ChatColor.YELLOW + "Click to teleport to the model arena, which",
-            ChatColor.YELLOW + "will allow you to make edits to the schematic."
+            ChatColor.YELLOW + MenuText.text(player, "ui.click-to-teleport-to-the-model-arena-which"),
+            ChatColor.YELLOW + MenuText.text(player, "ui.will-allow-you-to-make-edits-to-the-schematic")
         );
     }
 

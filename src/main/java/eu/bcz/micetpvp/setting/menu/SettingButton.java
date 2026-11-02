@@ -2,6 +2,7 @@ package eu.bcz.micetpvp.setting.menu;
 
 import com.google.common.base.Preconditions;
 import eu.bcz.micetpvp.MicetPvP;
+import eu.bcz.micetpvp.locale.MenuText;
 import eu.revils.revilspvp.kt.menu.Button;
 import eu.bcz.micetpvp.setting.Setting;
 import eu.bcz.micetpvp.setting.SettingHandler;
@@ -30,7 +31,7 @@ final class SettingButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return setting.getName();
+        return MenuText.resolve(player, setting.getName());
     }
 
     @Override
@@ -38,15 +39,15 @@ final class SettingButton extends Button {
         List<String> description = new ArrayList<>();
 
         description.add("");
-        description.addAll(setting.getDescription());
+        for (String line : setting.getDescription()) description.add(MenuText.resolve(player, line));
         description.add("");
 
         if (MicetPvP.getInstance().getSettingHandler().getSetting(player, setting)) {
-            description.add(ENABLED_ARROW + setting.getEnabledText());
-            description.add(DISABLED_SPACER + setting.getDisabledText());
+            description.add(ENABLED_ARROW + MenuText.resolve(player, setting.getEnabledText()));
+            description.add(DISABLED_SPACER + MenuText.resolve(player, setting.getDisabledText()));
         } else {
-            description.add(DISABLED_SPACER + setting.getEnabledText());
-            description.add(ENABLED_ARROW + setting.getDisabledText());
+            description.add(DISABLED_SPACER + MenuText.resolve(player, setting.getEnabledText()));
+            description.add(ENABLED_ARROW + MenuText.resolve(player, setting.getDisabledText()));
         }
 
         return description;

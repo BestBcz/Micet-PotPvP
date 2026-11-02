@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.match.history;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import eu.bcz.micetpvp.MicetPvP;
 import eu.revils.revilspvp.kt.menu.Button;
 import eu.revils.revilspvp.kt.menu.Menu;
@@ -19,7 +21,7 @@ public final class MatchHistoryMenu extends Menu {
     private final List<MatchHistoryRecord> records;
 
     public MatchHistoryMenu(List<MatchHistoryRecord> records) {
-        super(ChatColor.AQUA + "Match History 比赛记录");
+        super();
         this.records = new ArrayList<>(records);
         setReadOnly(true);
         setAutoUpdate(false);
@@ -40,13 +42,14 @@ public final class MatchHistoryMenu extends Menu {
                 @Override public List<String> getDescription(Player viewer) {
                     long seconds = Math.max(0, (record.getEndedAt() - record.getStartedAt()) / 1000);
                     return Arrays.asList(
-                            ChatColor.GRAY + "时间: " + ChatColor.WHITE + TIME.format(Instant.ofEpochMilli(record.getEndedAt())),
-                            ChatColor.GRAY + "模式: " + ChatColor.WHITE + record.getKitName()
-                                    + (record.isRanked() ? " (排位)" : " (非排位)"),
-                            ChatColor.GRAY + "结果: " + ChatColor.WHITE + record.result(viewer.getUniqueId()),
-                            ChatColor.GRAY + "时长: " + ChatColor.WHITE + String.format("%02d:%02d", seconds / 60, seconds % 60),
-                            ChatColor.GRAY + "到期: " + ChatColor.WHITE + TIME.format(Instant.ofEpochMilli(record.getExpiresAt())),
-                            "", ChatColor.YELLOW + "点击查看比赛数据");
+                            ChatColor.GRAY + MenuText.text(viewer, "ui.time") + ChatColor.WHITE + TIME.format(Instant.ofEpochMilli(record.getEndedAt())),
+                            ChatColor.GRAY + MenuText.text(viewer, "ui.mode-2") + ChatColor.WHITE + record.getKitName()
+                                    + (record.isRanked() ? MenuText.text(viewer, "ui.ranked-2") : MenuText.text(viewer, "ui.unranked-2")),
+                            ChatColor.GRAY + MenuText.text(viewer, "ui.result") + ChatColor.WHITE + MenuText.text(viewer, record.getWinnerTeam() < 0 ? "menu.result-draw"
+                                    : record.getTeams().get(record.getWinnerTeam()).contains(viewer.getUniqueId()) ? "menu.result-win" : "menu.result-loss"),
+                            ChatColor.GRAY + MenuText.text(viewer, "ui.duration") + ChatColor.WHITE + String.format("%02d:%02d", seconds / 60, seconds % 60),
+                            ChatColor.GRAY + MenuText.text(viewer, "ui.expires") + ChatColor.WHITE + TIME.format(Instant.ofEpochMilli(record.getExpiresAt())),
+                            "", ChatColor.YELLOW + MenuText.text(viewer, "ui.click-to-view-match-data"));
                 }
                 @Override public void clicked(Player viewer, int slot, ClickType click, InventoryView view) {
                     MicetPvP.getInstance().getMatchHistoryService().openRecord(viewer, record.getMatchId(), viewer.getUniqueId());
@@ -54,8 +57,13 @@ public final class MatchHistoryMenu extends Menu {
             });
         }
         if (buttons.isEmpty()) {
-            buttons.put(13, Button.placeholder(Material.PAPER, ChatColor.GRAY + "暂无比赛记录"));
+            buttons.put(13, Button.placeholder(Material.PAPER, ChatColor.GRAY + MenuText.text(player, "ui.no-match-history-yet")));
         }
         return buttons;
     }
+    @Override
+    public String getTitle(Player player) {
+        return ChatColor.AQUA + MenuText.text(player, "ui.match-history");
+    }
+
 }

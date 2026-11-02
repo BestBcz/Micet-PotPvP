@@ -12,138 +12,43 @@ import java.util.List;
 @AllArgsConstructor
 public enum Setting {
 
-    SHOW_SCOREBOARD(
-            ChatColor.WHITE + "★ " + ChatColor.AQUA.toString() + ChatColor.BOLD + "Match Scoreboard" + ChatColor.WHITE + " ★",
-            ImmutableList.of(
-                    ChatColor.GRAY + " Toggles side scoreboard in-match"
-            ),
-            Material.ITEM_FRAME,
-            ChatColor.GREEN + "Show match scoreboard",
-            ChatColor.RED + "Hide match scoreboard",
-            true,
-            null // no permission required
-    ),
-    SHOW_SPECTATOR_JOIN_MESSAGES(
-            ChatColor.WHITE + "★ " + ChatColor.AQUA.toString() + ChatColor.BOLD + "Spectator Join Messages" + ChatColor.WHITE + " ★",
-            ImmutableList.of(
-                    ChatColor.GRAY + " Enable this to display",
-                    ChatColor.GRAY + " messages as spectators join."
-            ),
-            Material.BONE,
-            ChatColor.GREEN + "Show spectator join messages",
-            ChatColor.RED + "Hide spectator join messages",
-            true,
-            null // no permission required
-    ),
-    VIEW_OTHER_SPECTATORS(
-            ChatColor.WHITE + "★ " + ChatColor.AQUA.toString() + ChatColor.BOLD + "Other Spectators" + ChatColor.WHITE + " ★",
-            ImmutableList.of(
-                    ChatColor.GRAY + " If enabled, you can see spectators",
-                    ChatColor.GRAY + " in the same match as you.",
-                    "",
-                    ChatColor.GRAY + " Disable to only see alive players in match."
-            ),
-            Material.GLASS_BOTTLE,
-            ChatColor.GREEN + "Show other spectators",
-            ChatColor.RED + "Hide other spectators",
-            true,
-            null // no permission required
-    ),
-    ALLOW_SPECTATORS(
-            ChatColor.WHITE + "★ " + ChatColor.AQUA.toString() + ChatColor.BOLD + "Allow Spectators" + ChatColor.WHITE + " ★",
-            ImmutableList.of(
-                    ChatColor.GRAY + " If enabled, players can spectate your",
-                    ChatColor.GRAY + " matches with /spectate.",
-                    "",
-                    ChatColor.GRAY + " Disable to disallow match spectators."
-            ),
-            Material.REDSTONE_TORCH_ON,
-            ChatColor.GREEN + "Let players spectate your matches",
-            ChatColor.RED + "Don't let players spectate your matches",
-            true,
-            null // no permission required
-    ),
-    RECEIVE_DUELS(
-            ChatColor.WHITE + "★ " + ChatColor.AQUA.toString() + ChatColor.BOLD + "Duel Invites" + ChatColor.WHITE + " ★",
-            ImmutableList.of(
-                    ChatColor.GRAY + " If enabled, you will be able to receive",
-                    ChatColor.GRAY + " duels from other players or parties.",
-                    "",
-                    ChatColor.GRAY + " Disable to not receive, but still send duels."
-            ),
-            Material.FIRE,
-            ChatColor.GREEN + "Allow duel invites",
-            ChatColor.RED + "Disallow duel invites",
+    SHOW_SCOREBOARD("menu.show-scoreboard-name", ImmutableList.of("menu.show-scoreboard-description"), Material.ITEM_FRAME,
+            "menu.show-scoreboard-enabled", "menu.show-scoreboard-disabled", true, null),
+    SHOW_SPECTATOR_JOIN_MESSAGES("menu.show-spectator-join-messages-name", ImmutableList.of("menu.show-spectator-join-messages-description"), Material.BONE,
+            "menu.show-spectator-join-messages-enabled", "menu.show-spectator-join-messages-disabled", true, null),
+    VIEW_OTHER_SPECTATORS("menu.view-other-spectators-name", ImmutableList.of("menu.view-other-spectators-description"), Material.GLASS_BOTTLE,
+            "menu.view-other-spectators-enabled", "menu.view-other-spectators-disabled", true, null),
+    ALLOW_SPECTATORS("menu.allow-spectators-name", ImmutableList.of("menu.allow-spectators-description"), Material.REDSTONE_TORCH_ON,
+            "menu.allow-spectators-enabled", "menu.allow-spectators-disabled", true, null),
+    RECEIVE_DUELS("menu.receive-duels-name", ImmutableList.of("menu.receive-duels-description"), Material.FIRE,
+            "menu.receive-duels-enabled", "menu.receive-duels-disabled", true, null),
+    VIEW_OTHERS_LIGHTNING("menu.view-others-lightning-name", ImmutableList.of("menu.view-others-lightning-description"), Material.TORCH,
+            "menu.view-others-lightning-enabled", "menu.view-others-lightning-disabled", true, null),
+    NIGHT_MODE("menu.night-mode-name", ImmutableList.of("menu.night-mode-description"), Material.GLOWSTONE,
+            "menu.night-mode-enabled", "menu.night-mode-disabled", false, null),
+    BLOCK_HIT_SOUND("menu.block-hit-sound-name", ImmutableList.of("menu.block-hit-sound-description"), Material.ANVIL,
+            "menu.block-hit-sound-enabled", "menu.block-hit-sound-disabled", false, null),
+    SEE_TOURNAMENT_JOIN_MESSAGE("menu.see-tournament-join-message-name", ImmutableList.of("menu.see-tournament-join-message-description"), Material.IRON_DOOR,
+            "menu.see-tournament-join-message-enabled", "menu.see-tournament-join-message-disabled", false, null),
+    SEE_TOURNAMENT_ELIMINATION_MESSAGES("menu.see-tournament-elimination-messages-name", ImmutableList.of("menu.see-tournament-elimination-messages-description"), Material.SKULL_ITEM,
+            "menu.see-tournament-elimination-messages-enabled", "menu.see-tournament-elimination-messages-disabled", true, null),
+    REQUEUE_IN_HELD_SLOT(
+            "settings.requeue.name",
+            ImmutableList.of("settings.requeue.description"),
+            Material.PAPER,
+            "settings.requeue.held",
+            "settings.requeue.fixed",
             true,
             null
     ),
-    VIEW_OTHERS_LIGHTNING(
-            ChatColor.WHITE + "★ " + ChatColor.AQUA.toString() + ChatColor.BOLD + "Death Lightning" + ChatColor.WHITE + " ★",
-            ImmutableList.of(
-                    ChatColor.GRAY + " If enabled, lightning will be visible",
-                    ChatColor.GRAY + " when other players die.",
-                    "",
-                    ChatColor.GRAY + " Disable to hide others lightning."
-            ),
-            Material.TORCH,
-            ChatColor.GREEN + "Show other lightning",
-            ChatColor.RED + "Hide other lightning",
-            true,
-            null // no permission required
-    ),
-    NIGHT_MODE(
-            ChatColor.WHITE + "★ " + ChatColor.AQUA.toString() + ChatColor.BOLD + "Night Mode" + ChatColor.WHITE + " ★",
-            ImmutableList.of(
-                    ChatColor.GRAY + " If enabled, your player time will be",
-                    ChatColor.GRAY + " changed to night time.",
-                    "",
-                    ChatColor.GRAY + " Disable to play in day time."
-            ),
-            Material.GLOWSTONE,
-            ChatColor.YELLOW + "Time is set to night",
-            ChatColor.YELLOW + "Time is set to day",
+    MENU_LANGUAGE_ENGLISH(
+            "settings.language.name",
+            ImmutableList.of(),
+            Material.LEVER,
+            "English",
+            "简体中文",
             false,
-            null // no permission required
-    ),
-    BLOCK_HIT_SOUND(
-            ChatColor.WHITE + "★ " + ChatColor.AQUA.toString() + ChatColor.BOLD + "Block Hit Sound" + ChatColor.WHITE + " ★",
-            ImmutableList.of(
-                    ChatColor.GRAY + " If enabled, an anvil sound will play",
-                    ChatColor.GRAY + " when you successfully block a hit."
-            ),
-            Material.ANVIL,
-            ChatColor.GREEN + "Play block hit sound",
-            ChatColor.RED + "Don't play block hit sound",
-            false,
-            null // no permission required
-    ),
-    SEE_TOURNAMENT_JOIN_MESSAGE(
-            ChatColor.WHITE + "★ " + ChatColor.AQUA.toString() + ChatColor.BOLD + "Tournament Join Messages" + ChatColor.WHITE + " ★",
-            ImmutableList.of(
-                    ChatColor.GRAY + " If enabled, you will see messages",
-                    ChatColor.GRAY + " for tournament announcements and joins",
-                    "",
-                    ChatColor.GRAY + " Disable to only see your own party's updates."
-            ),
-            Material.IRON_DOOR,
-            ChatColor.GREEN + "Tournament join messages are shown",
-            ChatColor.RED + "Tournament join messages are hidden",
-            false,
-            null // no permission required
-    ),
-    SEE_TOURNAMENT_ELIMINATION_MESSAGES(
-            ChatColor.WHITE + "★ " + ChatColor.AQUA.toString() + ChatColor.BOLD + "Tournament Elimination Messages" + ChatColor.WHITE + " ★",
-            ImmutableList.of(
-                    ChatColor.GRAY + " If enabled, you will see messages when",
-                    ChatColor.GRAY + " people are eliminated the tournament",
-                    "",
-                    ChatColor.GRAY + " Disable to only see your own party elimination messages."
-            ),
-            Material.SKULL_ITEM,
-            ChatColor.GREEN + "Tournament elimination messages are shown",
-            ChatColor.RED + "Tournament elimination messages are hidden",
-            true,
-            null // no permission required
+            null
     );
 
     /**

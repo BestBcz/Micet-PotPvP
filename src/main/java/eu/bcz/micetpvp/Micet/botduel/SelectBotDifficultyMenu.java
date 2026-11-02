@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.Micet.botduel;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.base.Preconditions;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.util.InventoryUtils;
@@ -26,7 +28,7 @@ public final class SelectBotDifficultyMenu extends Menu {
         this(kitType, callback, reset, () -> {});
     }
     public SelectBotDifficultyMenu(KitType kitType, Callback<BotDifficulty> callback, boolean reset, Runnable back) {
-        super(ChatColor.DARK_GRAY + "Select Bot Difficulty...");
+        super();
 
         this.kitType = Preconditions.checkNotNull(kitType, "kitType");
         this.callback = Preconditions.checkNotNull(callback, "callback");
@@ -51,4 +53,9 @@ public final class SelectBotDifficultyMenu extends Menu {
 
         return buttons;
     }
+    @Override
+    public String getTitle(Player player) {
+        return ChatColor.DARK_GRAY + MenuText.text(player, "ui.select-bot-difficulty");
+    }
+
 }

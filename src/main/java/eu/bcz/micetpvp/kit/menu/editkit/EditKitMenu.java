@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.kit.menu.editkit;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.base.Preconditions;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.kit.Kit;
@@ -24,7 +26,7 @@ public final class EditKitMenu extends Menu {
     private final Kit kit;
 
     public EditKitMenu(Kit kit) {
-        super("Editing " + kit.getName());
+        super();
 
         setNoncancellingInventory(true);
         setUpdateAfterClick(false);
@@ -132,6 +134,11 @@ public final class EditKitMenu extends Menu {
         }
 
         return buttons;
+    }
+
+    @Override
+    public String getTitle(Player player) {
+        return MenuText.text(player, "ui.editing") + kit.getName();
     }
 
 }

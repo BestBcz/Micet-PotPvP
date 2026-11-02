@@ -1,0 +1,401 @@
+settings:
+  title: '&b竞技场设置'
+  preferences: '偏好设置'
+  preferences-description: '地图与 Bot 延迟偏好'
+  edit-kit: '编辑 Kit'
+  edit-kit-description: '点击编辑您的 Kit'
+  options: '竞技场设置'
+  options-description: '点击修改您的竞技场偏好'
+  language:
+    name: '&b语言'
+    current-english: '&7当前语言：&fEnglish'
+    current-chinese: '&7当前语言：&f简体中文'
+    switch-chinese: '&e点击切换为简体中文'
+    switch-english: '&e点击切换为 English'
+  requeue:
+    name: '&f★ &b&l赛后再玩一把位置 &f★'
+    description: '&7选择赛后再玩一把物品生成的位置。'
+    held: '&a当前选中格'
+    fixed: '&a固定第三格（slot 2）'
+ui:
+  back: '返回'
+  click-here-to-return-to: '点击返回'
+  the-previous-menu: '上一级菜单。'
+  edit: '编辑 '
+  current: '当前：'
+  on: '开启'
+  off: '关闭'
+  yes: '是'
+  no: '否'
+  click-to-toggle: '点击切换'
+  left-click: '左键点击 '
+  shift-left-click: 'Shift + 左键点击 '
+  right-click: '右键点击 '
+  shift-right-click: 'Shift + 右键点击 '
+  to-increase-by-1: '增加 1'
+  to-increase-by-10: '增加 10'
+  to-decrease-by-1: '减少 1'
+  to-decrease-by-10: '减少 10'
+  click: '点击 '
+  shift-click: 'Shift + 点击 '
+  create-copies-of: '创建副本：'
+  remove-copies-of: '移除副本：'
+  to-create-1-new-copy: '创建 1 个新副本'
+  to-create-10-new-copies: '创建 10 个新副本'
+  to-remove-1-copy: '移除 1 个副本'
+  to-remove-10-copies: '移除 10 个副本'
+  scale-directly-to-a-desired-quantity: '直接调整为所需的副本数量'
+  with-arena-scale: '使用 /arena scale '
+  count: ' <数量>'
+  save-model: '保存模型'
+  click-to-save-the-model-arena: '点击保存竞技场模型'
+  status: ' 状态'
+  copies: '副本数量：'
+  copies-in-use: '使用中的副本：'
+  teleport-to-model: '传送至模型'
+  click-to-teleport-to-the-model-arena-which: '点击传送至竞技场模型，'
+  will-allow-you-to-make-edits-to-the-schematic: '以便编辑竞技场模板。'
+  disable: '禁用 '
+  enable: '启用 '
+  click-to-disable: '点击禁用 '
+  which-will-prevent-matches: '，此后将禁止比赛'
+  being-scheduled-on-these-arenas-admin: '使用这些竞技场。管理员'
+  commands-will-not-be-impacted: '命令不会受到影响。'
+  click-to-enable: '点击启用 '
+  which-will-allow-matches: '，此后将允许比赛'
+  to-be-scheduled-on-these-arenas: '使用这些竞技场。'
+  manage: '管理 '
+  enabled: '已启用：'
+  manage-schematics: '竞技场模板管理'
+  grid-is-busy: '竞技场网格忙碌中'
+  qrakn-game-events: '游戏活动'
+  manage-which-events-can-utilize-this-arena: '管理可以使用此竞技场的活动。'
+  click-to-lock-this-arena-to-the: '点击将此竞技场绑定至 '
+  event: ' 活动。'
+  click-to-unbind-this-arena-from-the: '点击解除此竞技场与 '
+  unbind-event: '解除活动绑定'
+  currently-bound: '当前绑定: '
+  no-event-is-currently-bound: '当前没有活动绑定'
+  unbound-arenas-can-be-used-for-eligible-normal-matches: '解除后可重新用于符合条件的普通对局。'
+  click-here-to: '点击'
+  remove: '移除'
+  this-arena-from-the-selection: '此竞技场的选择。'
+  add: '添加'
+  this-arena-to-the-selection: '此竞技场到选择中。'
+  deselect-all: '全部取消选定'
+  select-all: '全部选定'
+  selected: '已选定'
+  not-selected: '未选定'
+  skip-this-menu: '不再显示: '
+  only-affects-the-current-mode: '仅影响当前模式'
+  previous-page: '上一页'
+  next-page: '下一页'
+  confirm: '确认'
+  choose-mode: '选择模式...'
+  normal: '普通'
+  bowboost: '弓箭加速'
+  players-fighting: '正在对战人数'
+  players-in-queue: '正在排队人数'
+  this-is-automatically-equipped: '此装备会自动穿戴。'
+  cancel: '取消'
+  click-this-to-abort-editing-your-kit: '点击放弃本次 Kit 编辑，'
+  and-return-to-the-kit-menu: '并返回 Kit 菜单。'
+  clear-inventory: '清空背包'
+  this-will-clear-your-inventory: '点击清空您的背包，'
+  so-you-can-start-over: '以便重新编辑。'
+  editing: '正在编辑 '
+  fill-empty-space: '填充空位'
+  fill-your-empty-inventory-space: '将背包空位'
+  with-splash-health-potions: '填满喷溅治疗药水。'
+  editing-2: '正在编辑：'
+  you-are-editing: '您正在编辑『'
+  label: '』'
+  load-default-kit: '加载默认 Kit'
+  click-this-to-load-the-default-kit: '点击将默认 Kit'
+  into-the-kit-editing-menu: '加载到编辑界面中。'
+  save: '保存'
+  click-this-to-save-your-kit: '点击保存您的 Kit。'
+  you-can-only-reorganize-your-inventory: '您只能调整背包物品的位置。'
+  no-items-can-be-changed-in-this-kit: '此 Kit 不允许更换物品。'
+  delete: '删除'
+  click-here-to-delete-this-kit: '点击删除此 Kit'
+  you-will: '您将'
+  not: '无法'
+  be-able-to: ''
+  recover-this-kit: '恢复此 Kit。'
+  load-edit: '加载／编辑'
+  click-to-edit-this-kit: '点击编辑此 Kit。'
+  create-kit: '创建 Kit'
+  heals: '治疗物品：'
+  debuffs: '负面药水：'
+  rename: '重命名'
+  click-to-rename-this-kit: '点击重命名此 Kit。'
+  viewing: '查看 '
+  kits: ' 的 Kit'
+  click-this-to-abort-editing-this-kit-type: '点击放弃对此模式的编辑。'
+  wipe-existing-kits: '清除已有 Kit'
+  removes-all-saved: '移除所有已保存的 '
+  includes-online-and-offline-players: '（包括在线和离线玩家）'
+  for-safety-reasons-this-button-is-disabled: '为避免误操作，此按钮已禁用，'
+  use-kit-wipekits-type: '请使用 /kit wipekits type '
+  click-this-to-save-the-kit-type: '点击保存此模式。'
+  hidden-from-normal-players: '对普通玩家隐藏！'
+  send-duel: '发送对决邀请'
+  enable-all-maps: '启用全部地图'
+  disable-all-maps: '禁用全部地图'
+  mode: '模式'
+  ranked: '排位'
+  unranked: '非排位'
+  kit: 'Kit'
+  arena: '竞技场'
+  spectators: '旁观人数'
+  party-ffa: '组队混战'
+  vs: ' 对阵 '
+  left-click-2: '左键点击'
+  to-spectate-the-match: '旁观此比赛！'
+  spectate-a-match: '旁观比赛'
+  global-elo: '综合 ELO'
+  top-10: '前十名'
+  s-statistics: ' 的统计'
+  global: '综合'
+  statistics: '统计数据'
+  match-history: '比赛记录'
+  time: '时间: '
+  mode-2: '模式: '
+  ranked-2: ' (排位)'
+  unranked-2: ' (非排位)'
+  result: '结果: '
+  duration: '时长: '
+  expires: '到期: '
+  click-to-view-match-data: '点击查看比赛数据'
+  no-match-history-yet: '暂无比赛记录'
+  kit-2: 'Kit: '
+  to-select: '选择'
+  select-bot-difficulty: '选择 Bot 难度...'
+  custom-latency: '自定义延迟'
+  last-selected: ' (上次选择: '
+  last-selected-2: ' (上次选择)'
+  last-selected-3: '上次选择: '
+  difficulty: '难度：'
+  enter-a-custom-value-in-chat: '在聊天栏中输入自定义数值。'
+  bot-latency: 'Bot 延迟：'
+  select-bot-latency: '选择 Bot 延迟...'
+  applies-to-botduel-and-partybotfight: '适用于 BotDuel 与 PartyBotFight'
+  when-enabled-use-the-last-selected-latency-directly: '开启后直接使用上次选择的延迟'
+  micet-server-menu: '&bMicet &7服务器菜单'
+  hello: '&f您好: &b'
+  ping: ' &f延迟&7: '
+  leaderboard: '&b排行榜'
+  view-ranked-ratings: ' &f查看排位分数'
+  match-history-2: '&b比赛记录'
+  view-your-latest-27-matches: ' &f查看最近 &b27 &f场比赛'
+  match-history-is-kept-for-up-to-7-days: ' &f比赛记录最多保存 &b7 &f天'
+  click-to-view-post-match-data: '&7➢ &f点击查看赛后数据'
+  bot-duel: '&b人机对决'
+  beta-version: ' &fBeta测试版'
+  a-real-minecraft-client-for-authentic-combat: ' &f基于内置mc客户端，提供最真实的对战'
+  micet-community-contact: '&bMicet &f- &b玩家交流与联系方式'
+  qq-group-1076097032: '&8» &fQQ群&7: &b1076097032'
+  discussion-suggestions-feedback: '&8» &f交流|意见|反馈&7: &b'
+  tip-join-our-qq-group: '&7提示：欢迎加入 QQ 群！'
+  tags: '&b称号'
+  click-to-open: '&7➤点击打开'
+  name-color: '&b名字颜色'
+  this-is-a-paid-feature: '&8此功能为付费功能!'
+  kill-effects: '&b击杀特效'
+  click-to-open-kill-effects: ' &f点击打开击杀特效菜单'
+  select-all-kill-effects-here: ' &f所有击杀特效都在此菜单选择'
+  micet-staff: '&bMicet &f- &b管理团队'
+  owner: '&3» &b服主'
+  administrator: '&3» &c管理员'
+  moderator: '&3» &d监管'
+  chat-moderator: '&3» &5聊天监管'
+  join-an-event: '加入活动'
+  event-2: ' 活动'
+  hosted-by: ' &7▪ &f举办者&7: &a'
+  players: ' &7▪ &f玩家&7: &a'
+  state: ' &7▪ &f状态&7: &a'
+  left-click-to-join-the-event: '&e&n左键点击 &e加入活动！'
+  left-click-to-spectate-the-event: '&e&n左键点击 &e旁观活动！'
+  host-an-event: '举办活动'
+  options: ' 设置'
+  start: '开始 '
+  click-to-start-the-event: '点击开始活动。'
+  select-nomisplace-kb: '选择 NoMisPlace 击退...'
+  custom-kb: '自定义击退'
+  add-a-bot-to-balance-teams: '添加 Bot 以平衡队伍'
+  continue-with-uneven-teams: '继续使用人数不均的队伍'
+  balance-the-split-match: '是否平衡分队比赛？'
+  other-parties: '其他队伍'
+  s-team: ' 的队伍'
+  members: '&7成员：'
+  to-duel: '邀请对决：'
+  s-team-2: ' 的队伍。'
+  team-roster: '队伍成员'
+  20-hunger: '/20 饥饿值'
+  potion-effects: '药水效果'
+  no-potion-effects: '没有药水效果。'
+  hits: '命中次数'
+  blocked-hits: '格挡命中'
+  critical-hits: '暴击次数'
+  longest-combo: '最长连击'
+  potion-accuracy: '治疗药水命中率'
+  debuff-accuracy: '负面药水命中率'
+  view: '查看 '
+  s-inventory: ' 的背包'
+  swap-your-view-to: '切换查看 '
+  inventory-of: '背包：'
+  back-to-match-history: '返回比赛记录'
+  preferences: '偏好设置'
+  bot-latency-preferences: 'Bot 延迟偏好'
+  map-preferences: '地图偏好'
+  select-mode: '选择模式'
+  edit-settings: '竞技场选项'
+  max-player-count: '最大玩家人数'
+  min-player-count: '最小玩家人数'
+  supports-ranked: '支持排位'
+  caveuhc-only: '仅 CaveUHC'
+  sumo-only: '仅相扑'
+  spleef-only: '仅掘一死战'
+  builduhc-only: '仅 BuildUHC'
+  hcf-only: '仅 HCF'
+  team-fights-only: '仅团队对战'
+  bedfight-only: '仅起床战争'
+  topfight-only: '仅 TopFight'
+  boxing-only: '仅拳击'
+  hidden: '隐藏'
+  editor-item-spawn: '编辑器物品生成'
+  health-shown: '显示生命值'
+  building-allowed: '允许建筑'
+  hardcore-healing: '硬核治疗'
+  pearl-damage: '珍珠伤害'
+  no-hunger: '无饥饿值'
+menu:
+  show-scoreboard-name: "&f★ &b&l比赛记分板 &f★"
+  show-scoreboard-description: "&7控制比赛中侧边记分板的显示。"
+  show-scoreboard-enabled: "&a显示比赛记分板"
+  show-scoreboard-disabled: "&c隐藏比赛记分板"
+  show-spectator-join-messages-name: "&f★ &b&l旁观加入消息 &f★"
+  show-spectator-join-messages-description: "&7显示旁观者加入比赛的消息。"
+  show-spectator-join-messages-enabled: "&a显示旁观加入消息"
+  show-spectator-join-messages-disabled: "&c隐藏旁观加入消息"
+  view-other-spectators-name: "&f★ &b&l其他旁观者 &f★"
+  view-other-spectators-description: "&7显示同一场比赛中的其他旁观者。"
+  view-other-spectators-enabled: "&a显示其他旁观者"
+  view-other-spectators-disabled: "&c隐藏其他旁观者"
+  allow-spectators-name: "&f★ &b&l允许旁观 &f★"
+  allow-spectators-description: "&7允许其他玩家使用 /spectate 旁观您的比赛。"
+  allow-spectators-enabled: "&a允许旁观比赛"
+  allow-spectators-disabled: "&c禁止旁观比赛"
+  receive-duels-name: "&f★ &b&l对决邀请 &f★"
+  receive-duels-description: "&7接收其他玩家或队伍的对决邀请；关闭后仍可发送邀请。"
+  receive-duels-enabled: "&a接收对决邀请"
+  receive-duels-disabled: "&c拒收对决邀请"
+  view-others-lightning-name: "&f★ &b&l死亡闪电 &f★"
+  view-others-lightning-description: "&7显示其他玩家死亡时的闪电效果。"
+  view-others-lightning-enabled: "&a显示死亡闪电"
+  view-others-lightning-disabled: "&c隐藏死亡闪电"
+  night-mode-name: "&f★ &b&l夜间模式 &f★"
+  night-mode-description: "&7切换您看到的世界时间。"
+  night-mode-enabled: "&a夜晚"
+  night-mode-disabled: "&c白天"
+  block-hit-sound-name: "&f★ &b&l格挡命中音效 &f★"
+  block-hit-sound-description: "&7成功格挡攻击时播放铁砧音效。"
+  block-hit-sound-enabled: "&a播放格挡音效"
+  block-hit-sound-disabled: "&c关闭格挡音效"
+  see-tournament-join-message-name: "&f★ &b&l锦标赛加入消息 &f★"
+  see-tournament-join-message-description: "&7显示锦标赛公告和加入消息；关闭后仅显示自己队伍的消息。"
+  see-tournament-join-message-enabled: "&a显示锦标赛加入消息"
+  see-tournament-join-message-disabled: "&c隐藏锦标赛加入消息"
+  see-tournament-elimination-messages-name: "&f★ &b&l锦标赛淘汰消息 &f★"
+  see-tournament-elimination-messages-description: "&7显示锦标赛淘汰消息；关闭后仅显示自己队伍的淘汰消息。"
+  see-tournament-elimination-messages-enabled: "&a显示锦标赛淘汰消息"
+  see-tournament-elimination-messages-disabled: "&c隐藏锦标赛淘汰消息"
+  select-kit-type: "选择模式..."
+  select-kit-edit: "选择要编辑的 Kit..."
+  select-bot-kit: "选择人机对决模式..."
+  manage-kit-type: "管理模式..."
+  start-party-ffa: "开始组队混战..."
+  start-dev-party-ffa: "开始测试组队混战..."
+  start-team-split: "开始分队对战..."
+  select-kit: "选择 Kit"
+  stats-reset: "重置统计"
+  select-map: "选择地图"
+  map-preferences: "地图偏好"
+  select-mode: "选择模式"
+  manage-title: "管理"
+  manage-kits: "管理模式"
+  manage-arenas: "管理竞技场"
+  arena-events-title: "管理 {0} 的活动"
+  queue-title: "加入{0}队列..."
+  party-queue-title: "组队{0}"
+  queue-fighting: "&f正在对战人数&7: &a{0}"
+  queue-waiting: "&f正在排队人数&7: &a{0}"
+  result-draw: "平局"
+  result-win: "胜利"
+  result-loss: "战败"
+  live-inventory-title: "背包：{0}"
+  bot-noob-name: "新手"
+  bot-noob-line1: "&7瞄准较慢，物品连招较少，"
+  bot-noob-line2: "&7近战时机掌握较弱。"
+  bot-normal-name: "普通"
+  bot-normal-line1: "&7默认的 MicetBot"
+  bot-normal-line2: "&7难度与行为配置。"
+  bot-pro-name: "高手"
+  bot-pro-line1: "&7瞄准更快，走位更流畅，"
+  bot-pro-line2: "&7道具使用更具进攻性。"
+  heal-potions-one: "治疗药水"
+  heal-potions-many: "治疗药水"
+  heal-golden_apple-one: "金苹果"
+  heal-golden_apple-many: "金苹果"
+  heal-soup-one: "蘑菇煲"
+  heal-soup-many: "蘑菇煲"
+  heals-left: "{0} 剩余 {1} 个{2}。"
+  missed-heals: "{0} 丢失了 {1} 瓶治疗药水。"
+  effect-speed: "速度"
+  effect-slow: "缓慢"
+  effect-fast_digging: "急迫"
+  effect-slow_digging: "挖掘疲劳"
+  effect-increase_damage: "力量"
+  effect-heal: "瞬间治疗"
+  effect-harm: "瞬间伤害"
+  effect-jump: "跳跃提升"
+  effect-confusion: "反胃"
+  effect-regeneration: "生命恢复"
+  effect-damage_resistance: "抗性提升"
+  effect-fire_resistance: "防火"
+  effect-water_breathing: "水下呼吸"
+  effect-invisibility: "隐身"
+  effect-blindness: "失明"
+  effect-night_vision: "夜视"
+  effect-hunger: "饥饿"
+  effect-weakness: "虚弱"
+  effect-poison: "中毒"
+  effect-wither: "凋零"
+  effect-health_boost: "生命提升"
+  effect-absorption: "伤害吸收"
+  effect-saturation: "饱和"
+  not-available: "暂无数据"
+  first-page: "&7第一页"
+  last-page: "&7最后一页"
+  page: "&e第 {0} 页"
+  jump-page: "跳转页面"
+  back: "&c返回"
+  confirm: "&a确认"
+  cancel: "&c取消"
+  event-brackets: "淘汰赛"
+  event-brackets-description: "与其他玩家进行淘汰赛。"
+  event-sumo: "相扑"
+  event-sumo-description: "将其他玩家击落相扑平台。"
+  event-skywars: "空岛战争"
+  event-skywars-description: "在空岛上生存到最后。"
+  event-lms: "最后生还者"
+  event-lms-description: "与其他玩家竞争，生存到最后。"
+  team-size: "队伍人数"
+  event-kit: "Kit"
+  event-type: "类型"
+  classic: "经典"
+  state-queued: "排队中"
+  state-starting: "即将开始"
+  state-running: "进行中"
+  state-ended: "已结束"

@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.Micet.botduel;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.base.Preconditions;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.util.InventoryUtils;
@@ -29,7 +31,7 @@ public final class SelectBotLatencyMenu extends Menu {
         this(kitType, difficulty, callback, () -> {});
     }
     public SelectBotLatencyMenu(KitType kitType, BotDifficulty difficulty, Callback<Integer> callback, Runnable back) {
-        super(ChatColor.DARK_GRAY + "Select Bot Latency...");
+        super();
 
         this.kitType = kitType;
         this.difficulty = difficulty;
@@ -60,10 +62,15 @@ public final class SelectBotLatencyMenu extends Menu {
 
         buttons.put(17, new SelectBotLatencyButton(kitType, difficulty, callback));
         eu.bcz.micetpvp.preference.PreferenceHandler handler = eu.bcz.micetpvp.MicetPvP.getInstance().getPreferenceHandler();
-        buttons.put(18, new eu.bcz.micetpvp.preference.PreferenceButton("不再显示: " + (handler.get(player).isShowLatency() ? "关闭" : "开启"),
+        buttons.put(18, new eu.bcz.micetpvp.preference.PreferenceButton(MenuText.text(player, "ui.skip-this-menu") + (handler.get(player).isShowLatency() ? MenuText.text(player, "ui.off") : MenuText.text(player, "ui.on")),
                 handler.get(player).isShowLatency() ? org.bukkit.Material.LEVER : org.bukkit.Material.REDSTONE_TORCH_ON,
                 p -> handler.update(p, prefs -> prefs.withLatency(prefs.getLatency(), !prefs.isShowLatency())),
-                "适用于 BotDuel 与 PartyBotFight", "开启后直接使用上次选择的延迟"));
+                MenuText.text(player, "ui.applies-to-botduel-and-partybotfight"), MenuText.text(player, "ui.when-enabled-use-the-last-selected-latency-directly")));
         return buttons;
     }
+    @Override
+    public String getTitle(Player player) {
+        return ChatColor.DARK_GRAY + MenuText.text(player, "ui.select-bot-latency");
+    }
+
 }

@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.party.menu;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.party.Party;
 import eu.bcz.micetpvp.pvpclasses.PvPClasses;
@@ -30,7 +32,7 @@ public class RosterMenu extends PaginatedMenu {
 
     @Override
     public String getPrePaginatedTitle(Player player) {
-        return "Team Roster";
+        return MenuText.text(player, "ui.team-roster");
     }
 
     @Override

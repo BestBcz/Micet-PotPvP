@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.lobby.menu.statistics;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import java.util.List;
 import java.util.Map.Entry;
 
@@ -27,7 +29,7 @@ public class KitButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.AQUA.toString() + ChatColor.BOLD + kitType.getDisplayName() + ChatColor.GRAY + " \u2758 " + ChatColor.WHITE + "Top 10";
+        return ChatColor.AQUA.toString() + ChatColor.BOLD + kitType.getDisplayName() + ChatColor.GRAY + " \u2758 " + ChatColor.WHITE + MenuText.text(player, "ui.top-10");
     }
 
     @Override

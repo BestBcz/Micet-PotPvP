@@ -46,7 +46,7 @@ public final class PartyUtils {
                             (kb, mode) -> startTeamSplit(party, initiator, kitType, addBot, kb, mode));
                 }).openMenu(initiator);
             }
-        }, "Start a Team Split...").openMenu(initiator);
+        }, "menu.start-team-split").openMenu(initiator);
     }
 
     public static void startTeamSplit(Party party, Player initiator, KitType kitType, boolean addBot) {

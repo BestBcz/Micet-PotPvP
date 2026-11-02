@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.arena.menu.manageschematic;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
 
@@ -26,18 +28,18 @@ final class CreateCopiesButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.GREEN + "Create copies of " + schematic.getName() + "";
+        return ChatColor.GREEN + MenuText.text(player, "ui.create-copies-of") + schematic.getName() + "";
     }
 
     @Override
     public List<String> getDescription(Player player) {
         return ImmutableList.of(
             "",
-            ChatColor.GREEN.toString() + ChatColor.BOLD + "CLICK " + ChatColor.GREEN + "to create 1 new copy",
-            ChatColor.GREEN.toString() + ChatColor.BOLD + "SHIFT-CLICK " + ChatColor.GREEN + "to create 10 new copies",
+            ChatColor.GREEN.toString() + ChatColor.BOLD + MenuText.text(player, "ui.click") + ChatColor.GREEN + MenuText.text(player, "ui.to-create-1-new-copy"),
+            ChatColor.GREEN.toString() + ChatColor.BOLD + MenuText.text(player, "ui.shift-click") + ChatColor.GREEN + MenuText.text(player, "ui.to-create-10-new-copies"),
             "",
-            ChatColor.AQUA + "Scale directly to a desired quantity",
-            ChatColor.AQUA + "with /arena scale " + schematic.getName() + " <count>"
+            ChatColor.AQUA + MenuText.text(player, "ui.scale-directly-to-a-desired-quantity"),
+            ChatColor.AQUA + MenuText.text(player, "ui.with-arena-scale") + schematic.getName() + MenuText.text(player, "ui.count")
         );
     }
 

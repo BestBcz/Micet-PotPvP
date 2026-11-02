@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.arena.menu.manageschematics;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.arena.ArenaHandler;
 import eu.bcz.micetpvp.arena.ArenaSchematic;
@@ -16,7 +18,7 @@ import java.util.Map;
 public final class ManageSchematicsMenu extends Menu {
 
     public ManageSchematicsMenu() {
-        super("Manage schematics");
+        super();
         setAutoUpdate(true);
     }
 
@@ -33,6 +35,11 @@ public final class ManageSchematicsMenu extends Menu {
         }
 
         return buttons;
+    }
+
+    @Override
+    public String getTitle(Player player) {
+        return MenuText.text(player, "ui.manage-schematics");
     }
 
 }

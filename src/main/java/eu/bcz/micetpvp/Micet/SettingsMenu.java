@@ -1,110 +1,62 @@
 package eu.bcz.micetpvp.Micet;
 
+import eu.bcz.micetpvp.MicetPvP;
+import eu.bcz.micetpvp.locale.MenuText;
+import eu.bcz.micetpvp.preference.PreferenceButton;
+import eu.bcz.micetpvp.preference.PreferencesMenu;
+import eu.bcz.micetpvp.setting.Setting;
 import eu.revils.revilspvp.kt.menu.Button;
 import eu.revils.revilspvp.kt.menu.Menu;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.InventoryView;
 
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 public class SettingsMenu extends Menu {
-
     public SettingsMenu() {
-        super(ChatColor.translateAlternateColorCodes('&', "&b竞技场 设置"));
+        super("settings.title");
         setReadOnly(true);
         setAutoUpdate(true);
     }
 
+    @Override public int size(Map<Integer, ? extends Button> buttons) { return 27; }
+
     @Override
     public Map<Integer, Button> getButtons(Player player) {
         Map<Integer, Button> buttons = new HashMap<>();
-
-        buttons.put(11, new eu.bcz.micetpvp.preference.PreferenceButton("偏好设置", Material.LEASH,
-                p -> new eu.bcz.micetpvp.preference.PreferencesMenu().openMenu(p), "地图与 Bot 延迟偏好"));
-
-        buttons.put(13, new SettingItemButton(Material.BOOK,
-                "&b编辑Kit",
-                Arrays.asList("&7点击编辑您的Kit"),
-                "editkits"));
-
-        buttons.put(15, new SettingItemButton(Material.REDSTONE,
-                "&b竞技场设置",
-                Arrays.asList("&7点击修改您的竞技场偏好"),
-                "options"));
-
-        buttons.put(26, new SettingItemButton(Material.STAINED_GLASS_PANE, (byte) 15,
-                "&b",
-                Arrays.asList(""),
-                ""));
-
+        buttons.put(10, new PreferenceButton(MenuText.text(player, "settings.preferences"), Material.LEASH,
+                p -> new PreferencesMenu().openMenu(p), MenuText.text(player, "settings.preferences-description")));
+        buttons.put(12, new PreferenceButton(MenuText.text(player, "settings.edit-kit"), Material.BOOK,
+                p -> { p.closeInventory(); p.performCommand("editkits"); }, MenuText.text(player, "settings.edit-kit-description")));
+        buttons.put(14, new PreferenceButton(MenuText.text(player, "settings.options"), Material.REDSTONE,
+                p -> { p.closeInventory(); p.performCommand("options"); }, MenuText.text(player, "settings.options-description")));
+        buttons.put(16, new Button() {
+            @Override public String getName(Player viewer) { return MenuText.text(viewer, "settings.language.name"); }
+            @Override public Material getMaterial(Player viewer) {
+                return MenuText.isEnglish(viewer) ? Material.LEVER : Material.REDSTONE_TORCH_ON;
+            }
+            @Override public List<String> getDescription(Player viewer) {
+                return MenuText.lines(viewer, MenuText.isEnglish(viewer)
+                        ? "settings.language.current-english" : "settings.language.current-chinese",
+                        MenuText.isEnglish(viewer)
+                        ? "settings.language.switch-chinese" : "settings.language.switch-english");
+            }
+            @Override public void clicked(Player viewer, int slot, ClickType click, InventoryView view) {
+                MicetPvP plugin = MicetPvP.getInstance();
+                plugin.getSettingHandler().updateSetting(viewer, Setting.MENU_LANGUAGE_ENGLISH,
+                        !MenuText.isEnglish(viewer));
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (viewer.isOnline() && Menu.getCurrentlyOpenedMenus().get(viewer.getName()) == SettingsMenu.this) {
+                        new SettingsMenu().openMenu(viewer);
+                    }
+                });
+            }
+        });
         return buttons;
-    }
-
-    private static class SettingItemButton extends Button {
-        private final Material material;
-        private final byte data;
-        private final String name;
-        private final List<String> lore;
-        private final String command;
-
-        public SettingItemButton(Material material, String name, List<String> lore, String command) {
-            this(material, (byte) 0, name, lore, command);
-        }
-
-        public SettingItemButton(Material material, byte data, String name, List<String> lore, String command) {
-            this.material = material;
-            this.data = data;
-            this.name = name;
-            this.lore = lore;
-            this.command = command;
-        }
-
-        @Override
-        public String getName(Player player) {
-            return ChatColor.translateAlternateColorCodes('&', name);
-        }
-
-        @Override
-        public List<String> getDescription(Player player) {
-            List<String> coloredLore = new ArrayList<>();
-            if (lore != null) {
-                for (String line : lore) {
-                    coloredLore.add(ChatColor.translateAlternateColorCodes('&', line));
-                }
-            }
-            return coloredLore;
-        }
-
-        @Override
-        public Material getMaterial(Player player) {
-            return material;
-        }
-
-        @Override
-        public byte getDamageValue(Player player) {
-            return data;
-        }
-
-        @Override
-        public void clicked(Player player, int slot, ClickType clickType, InventoryView view) {
-            if (command != null && !command.isEmpty()) {
-                if (command.equalsIgnoreCase("killeffect") && Bukkit.getPluginCommand(command) == null) {
-                    player.closeInventory();
-                    player.sendMessage(ChatColor.RED + "击杀特效插件未安装或未启用。");
-                    return;
-                }
-
-                player.closeInventory();
-                player.performCommand(command);
-            }
-        }
     }
 }

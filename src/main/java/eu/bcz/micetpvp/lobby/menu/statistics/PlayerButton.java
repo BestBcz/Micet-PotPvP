@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.lobby.menu.statistics;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.collect.Lists;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.elo.EloHandler;
@@ -17,7 +19,7 @@ public class PlayerButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.AQUA + getColoredName(player) + ChatColor.BOLD + "'s Statistics";
+        return ChatColor.AQUA + getColoredName(player) + ChatColor.BOLD + MenuText.text(player, "ui.s-statistics");
     }
 
     @Override
@@ -25,7 +27,7 @@ public class PlayerButton extends Button {
         List<String> description = Lists.newArrayList();
 
         description.add(ChatColor.GRAY.toString() + ChatColor.STRIKETHROUGH + "---------------------------");
-        description.add(ChatColor.YELLOW + " ▪ " + ChatColor.WHITE + "Global" + ChatColor.GRAY + " - " + ChatColor.GREEN + eloHandler.getGlobalElo(player.getUniqueId()) + " ELO");
+        description.add(ChatColor.YELLOW + " ▪ " + ChatColor.WHITE + MenuText.text(player, "ui.global") + ChatColor.GRAY + " - " + ChatColor.GREEN + eloHandler.getGlobalElo(player.getUniqueId()) + " ELO");
 
         for (KitType kitType : KitType.getAllTypes()) {
             if (kitType.isSupportsRanked()) {

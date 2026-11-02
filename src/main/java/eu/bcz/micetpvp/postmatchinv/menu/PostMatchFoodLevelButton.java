@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.postmatchinv.menu;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.collect.ImmutableList;
 
 import eu.revils.revilspvp.kt.menu.Button;
@@ -20,7 +22,7 @@ final class PostMatchFoodLevelButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.GOLD.toString() + foodLevel + "/20 Hunger";
+        return ChatColor.GOLD.toString() + foodLevel + MenuText.text(player, "ui.20-hunger");
     }
 
     @Override

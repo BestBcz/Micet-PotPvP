@@ -34,7 +34,7 @@ public final class SelectKitTypeMenu extends Menu {
     }
 
     public SelectKitTypeMenu(Callback<KitType> callback, boolean reset, String title, Predicate<KitType> filter) {
-        super(ChatColor.DARK_GRAY + title);
+        super(title);
 
         this.callback = Preconditions.checkNotNull(callback, "callback");
         this.reset = reset;
@@ -67,4 +67,5 @@ public final class SelectKitTypeMenu extends Menu {
         return buttons;
     }
 
+    @Override public String getTitle(Player player) { return ChatColor.DARK_GRAY + super.getTitle(player); }
 }

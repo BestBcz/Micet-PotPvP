@@ -11,7 +11,7 @@ public class EditKitCommand {
     public static void editKits(Player player) {
         new SelectKitTypeMenu(kitType -> {
             new KitsMenu(kitType).openMenu(player);
-        }, "Select a kit to edit...").openMenu(player);
+        }, "menu.select-kit-edit").openMenu(player);
     }
 
 }

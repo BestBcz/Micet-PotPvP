@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.arena.menu.manageschematic;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
 
@@ -26,18 +28,18 @@ final class RemoveCopiesButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.RED + "Remove copies of " + schematic.getName() + "";
+        return ChatColor.RED + MenuText.text(player, "ui.remove-copies-of") + schematic.getName() + "";
     }
 
     @Override
     public List<String> getDescription(Player player) {
         return ImmutableList.of(
             "",
-            ChatColor.RED.toString() + ChatColor.BOLD + "CLICK " + ChatColor.RED + "to remove 1 copy",
-            ChatColor.RED.toString() + ChatColor.BOLD + "SHIFT-CLICK " + ChatColor.RED + "to remove 10 copies",
+            ChatColor.RED.toString() + ChatColor.BOLD + MenuText.text(player, "ui.click") + ChatColor.RED + MenuText.text(player, "ui.to-remove-1-copy"),
+            ChatColor.RED.toString() + ChatColor.BOLD + MenuText.text(player, "ui.shift-click") + ChatColor.RED + MenuText.text(player, "ui.to-remove-10-copies"),
             "",
-            ChatColor.AQUA + "Scale directly to a desired quantity",
-            ChatColor.AQUA + "with /arena scale " + schematic.getName() + " <count>"
+            ChatColor.AQUA + MenuText.text(player, "ui.scale-directly-to-a-desired-quantity"),
+            ChatColor.AQUA + MenuText.text(player, "ui.with-arena-scale") + schematic.getName() + MenuText.text(player, "ui.count")
         );
     }
 

@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.kittype.menu.manage;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.collect.ImmutableList;
 
 import eu.bcz.micetpvp.kittype.KitType;
@@ -25,14 +27,14 @@ final class SaveKitTypeButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.GREEN.toString() + ChatColor.BOLD + "Save";
+        return ChatColor.GREEN.toString() + ChatColor.BOLD + MenuText.text(player, "ui.save");
     }
 
     @Override
     public List<String> getDescription(Player player) {
         return ImmutableList.of(
             "",
-            ChatColor.YELLOW + "Click this to save the kit type."
+            ChatColor.YELLOW + MenuText.text(player, "ui.click-this-to-save-the-kit-type")
         );
     }
 

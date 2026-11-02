@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.Micet.botduel;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.collect.ImmutableList;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.revils.revilspvp.kt.menu.Button;
@@ -27,17 +29,18 @@ final class SelectBotDifficultyButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return difficulty.getDisplayName();
+        return org.bukkit.ChatColor.getLastColors(difficulty.getDisplayName())
+                + MenuText.text(player, "menu.bot-" + difficulty.getId() + "-name");
     }
 
     @Override
     public List<String> getDescription(Player player) {
         List<String> description = new ArrayList<>();
-        description.add(ChatColor.GRAY + "Kit: " + ChatColor.WHITE + ChatColor.stripColor(kitType.getDisplayName()));
+        description.add(ChatColor.GRAY + MenuText.text(player, "ui.kit-2") + ChatColor.WHITE + ChatColor.stripColor(kitType.getDisplayName()));
         description.add("");
-        description.addAll(ImmutableList.copyOf(difficulty.getDescription()));
+        description.addAll(MenuText.lines(player, "menu.bot-" + difficulty.getId() + "-line1", "menu.bot-" + difficulty.getId() + "-line2"));
         description.add("");
-        description.add(ChatColor.AQUA.toString() + ChatColor.BOLD + "CLICK " + ChatColor.AQUA + "to select");
+        description.add(ChatColor.AQUA.toString() + ChatColor.BOLD + MenuText.text(player, "ui.click") + ChatColor.AQUA + MenuText.text(player, "ui.to-select"));
         return description;
     }
 

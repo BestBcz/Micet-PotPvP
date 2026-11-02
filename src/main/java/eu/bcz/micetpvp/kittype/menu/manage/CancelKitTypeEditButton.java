@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.kittype.menu.manage;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.collect.ImmutableList;
 
 import eu.revils.revilspvp.kt.menu.Button;
@@ -17,14 +19,14 @@ final class CancelKitTypeEditButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.RED.toString() + ChatColor.BOLD + "Cancel";
+        return ChatColor.RED.toString() + ChatColor.BOLD + MenuText.text(player, "ui.cancel");
     }
 
     @Override
     public List<String> getDescription(Player player) {
         return ImmutableList.of(
             "",
-            ChatColor.YELLOW + "Click this to abort editing this kit type."
+            ChatColor.YELLOW + MenuText.text(player, "ui.click-this-to-abort-editing-this-kit-type")
         );
     }
 

@@ -1,5 +1,7 @@
 package eu.revils.revilspvp.kt.menu.menus
 
+import eu.bcz.micetpvp.locale.MenuText
+
 import eu.revils.revilspvp.kt.menu.Button
 import eu.revils.revilspvp.kt.menu.Menu
 import org.bukkit.entity.Player
@@ -24,7 +26,7 @@ class ConfirmMenu(private val title: String, private val callback: (Boolean) -> 
     }
 
     override fun getTitle(player: Player): String {
-        return title
+        return MenuText.resolve(player, title)
     }
 
 }

@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.kit.menu.editkit;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.collect.ImmutableList;
 
 import eu.revils.revilspvp.kt.menu.Button;
@@ -15,13 +17,13 @@ final class UnselectableItemButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.RED + "You can only reorganize your inventory.";
+        return ChatColor.RED + MenuText.text(player, "ui.you-can-only-reorganize-your-inventory");
     }
 
     @Override
     public List<String> getDescription(Player player) {
         return ImmutableList.of(
-            ChatColor.RED + "No items can be changed in this kit."
+            ChatColor.RED + MenuText.text(player, "ui.no-items-can-be-changed-in-this-kit")
         );
     }
 

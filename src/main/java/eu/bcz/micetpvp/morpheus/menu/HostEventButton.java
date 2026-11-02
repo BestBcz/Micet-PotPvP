@@ -1,5 +1,9 @@
 package eu.bcz.micetpvp.morpheus.menu;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
+import eu.bcz.micetpvp.locale.EventMenuText;
+
 import com.qrakn.morpheus.game.Game;
 import com.qrakn.morpheus.game.GameQueue;
 import com.qrakn.morpheus.game.event.GameEvent;
@@ -53,14 +57,14 @@ public class HostEventButton extends Button {
     @Override
     public String getName(Player player) {
         if (player.hasPermission(event.getPermission())) {
-            return ChatColor.GREEN + event.getName();
+            return ChatColor.GREEN + EventMenuText.name(player, event);
         }
-        return ChatColor.RED + event.getName();
+        return ChatColor.RED + EventMenuText.name(player, event);
     }
 
     @Override
     public List<String> getDescription(Player player) {
-        return Collections.singletonList(ChatColor.GRAY + event.getDescription());
+        return Collections.singletonList(ChatColor.GRAY + EventMenuText.description(player, event));
     }
 
     @Override

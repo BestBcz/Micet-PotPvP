@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.arena.menu.manageschematic;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
 
@@ -27,9 +29,9 @@ final class ToggleEnabledButton extends Button {
     @Override
     public String getName(Player player) {
         if (schematic.isEnabled()) {
-            return ChatColor.RED + "Disable " + schematic.getName();
+            return ChatColor.RED + MenuText.text(player, "ui.disable") + schematic.getName();
         } else {
-            return ChatColor.GREEN + "Enable " + schematic.getName();
+            return ChatColor.GREEN + MenuText.text(player, "ui.enable") + schematic.getName();
         }
     }
 
@@ -38,15 +40,15 @@ final class ToggleEnabledButton extends Button {
         if (schematic.isEnabled()) {
             return ImmutableList.of(
                 "",
-                ChatColor.YELLOW + "Click to disable " + schematic.getName() + ", which will prevent matches",
-                ChatColor.YELLOW + "being scheduled on these arenas. Admin",
-                ChatColor.YELLOW + "commands will not be impacted."
+                ChatColor.YELLOW + MenuText.text(player, "ui.click-to-disable") + schematic.getName() + MenuText.text(player, "ui.which-will-prevent-matches"),
+                ChatColor.YELLOW + MenuText.text(player, "ui.being-scheduled-on-these-arenas-admin"),
+                ChatColor.YELLOW + MenuText.text(player, "ui.commands-will-not-be-impacted")
             );
         } else {
             return ImmutableList.of(
                     "",
-                    ChatColor.YELLOW + "Click to enable " + schematic.getName() + ", which will allow matches",
-                    ChatColor.YELLOW + "to be scheduled on these arenas."
+                    ChatColor.YELLOW + MenuText.text(player, "ui.click-to-enable") + schematic.getName() + MenuText.text(player, "ui.which-will-allow-matches"),
+                    ChatColor.YELLOW + MenuText.text(player, "ui.to-be-scheduled-on-these-arenas")
             );
         }
     }

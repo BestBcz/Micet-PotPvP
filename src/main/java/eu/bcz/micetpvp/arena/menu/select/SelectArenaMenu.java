@@ -1,4 +1,6 @@
 package eu.bcz.micetpvp.arena.menu.select;
+
+import eu.bcz.micetpvp.locale.MenuText;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.preference.*;
@@ -21,7 +23,7 @@ public class SelectArenaMenu extends Menu {
     }
     public SelectArenaMenu(KitType kit, IntSupplier participants, BooleanSupplier valid,
             Callback<Set<String>> callback, Runnable back, String title) {
-        super(ChatColor.DARK_GRAY + title);
+        super(title);
         this.kit = kit; this.participants = participants; this.valid = valid; this.callback = callback; this.back = back;
         setReadOnly(true);
     }
@@ -34,22 +36,22 @@ public class SelectArenaMenu extends Menu {
         }
         page = Math.min(page, Math.max(0, (available.size() - 1) / MapSelectionDraft.PAGE_SIZE));
         Map<Integer, Button> buttons = new HashMap<>();
-        buttons.put(0, new PreferenceButton("全部取消选定", Material.REDSTONE_BLOCK, p -> draft.clear()));
-        buttons.put(8, new PreferenceButton("全部选定", Material.EMERALD_BLOCK, p -> draft.selectAll(available)));
+        buttons.put(0, new PreferenceButton(MenuText.text(player, "ui.deselect-all"), Material.REDSTONE_BLOCK, p -> draft.clear()));
+        buttons.put(8, new PreferenceButton(MenuText.text(player, "ui.select-all"), Material.EMERALD_BLOCK, p -> draft.selectAll(available)));
         int slot = 9;
         for (String name : MapSelectionDraft.page(available, page)) {
             boolean checked = draft.contains(name);
             buttons.put(slot++, new PreferenceButton(name, checked ? Material.MAP : Material.EMPTY_MAP,
                     p -> draft.toggle(name),
-                    checked ? ChatColor.GREEN + "已选定" : ChatColor.GRAY + "未选定"));
+                    checked ? ChatColor.GREEN + MenuText.text(player, "ui.selected") : ChatColor.GRAY + MenuText.text(player, "ui.not-selected")));
         }
-        buttons.put(45, new PreferenceButton("不再显示: " + (draft.isHidden() ? "开启" : "关闭"),
+        buttons.put(45, new PreferenceButton(MenuText.text(player, "ui.skip-this-menu") + (draft.isHidden() ? MenuText.text(player, "ui.on") : MenuText.text(player, "ui.off")),
                 draft.isHidden() ? Material.REDSTONE_TORCH_ON : Material.LEVER, p -> draft.toggleHidden(),
-                ChatColor.GRAY + "仅影响当前模式"));
-        if (page > 0) buttons.put(47, new PreferenceButton("上一页", Material.ARROW, p -> page--));
-        buttons.put(49, new PreferenceButton("返回", Material.ARROW, p -> { p.closeInventory(); back.run(); }));
-        if ((page + 1) * MapSelectionDraft.PAGE_SIZE < available.size()) buttons.put(51, new PreferenceButton("下一页", Material.ARROW, p -> page++));
-        buttons.put(53, new PreferenceButton("确认", Material.DIAMOND, p -> {
+                ChatColor.GRAY + MenuText.text(player, "ui.only-affects-the-current-mode")));
+        if (page > 0) buttons.put(47, new PreferenceButton(MenuText.text(player, "ui.previous-page"), Material.ARROW, p -> page--));
+        buttons.put(49, new PreferenceButton(MenuText.text(player, "ui.back"), Material.ARROW, p -> { p.closeInventory(); back.run(); }));
+        if ((page + 1) * MapSelectionDraft.PAGE_SIZE < available.size()) buttons.put(51, new PreferenceButton(MenuText.text(player, "ui.next-page"), Material.ARROW, p -> page++));
+        buttons.put(53, new PreferenceButton(MenuText.text(player, "ui.confirm"), Material.DIAMOND, p -> {
             if (!valid.getAsBoolean()) return;
             Set<String> current = PreferenceFlow.available(kit, participants.getAsInt());
             Set<String> range = draft.range(current);
@@ -59,4 +61,5 @@ public class SelectArenaMenu extends Menu {
         }));
         return buttons;
     }
+    @Override public String getTitle(Player player) { return ChatColor.DARK_GRAY + super.getTitle(player); }
 }

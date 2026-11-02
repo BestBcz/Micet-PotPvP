@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.kit.menu.editkit;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
 
@@ -29,7 +31,7 @@ final class ArmorButton extends Button {
         ItemMeta itemMeta = newItem.getItemMeta();
         
         if (itemMeta != null) {
-            itemMeta.setLore(ImmutableList.of("", ChatColor.YELLOW + "This is automatically equipped."));
+            itemMeta.setLore(ImmutableList.of("", ChatColor.YELLOW + MenuText.text(player, "ui.this-is-automatically-equipped")));
             newItem.setItemMeta(itemMeta);
         }
         

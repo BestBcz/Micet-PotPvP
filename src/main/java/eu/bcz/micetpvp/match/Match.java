@@ -455,38 +455,13 @@ public final class Match {
                                     // Give Rematch and Requeue items without clearing the post-match inventory.
                                     // These items replace only the slots they are assigned to.
             
-                                    int heldSlot = player.getInventory().getHeldItemSlot();
                                     if (context.isPartyReplayable() || MicetPvP.getInstance().getPartyHandler().hasParty(player)) {
                                         eu.bcz.micetpvp.party.replay.PartyReplayHandler.getInstance().refresh(player);
                                         PostMatchItems.applyReturnToLobbyItem(player, 3);
                                         return;
                                     }
 
-                                    if (allowRematches) { // allowRematches is false for Ranked
-                                        // Slot 0 (1st slot): Requeue Item
-                                        // Slot 2 (3rd slot): Rematch Item
-                                        // If they are holding the Rematch Item slot, swap them.
-
-                                        int requeueSlot = heldSlot;
-                                        int rematchSlot = 2;
-            
-                                        if (requeueSlot == rematchSlot) {
-                                            requeueSlot = 2; // move requeue to 3rd slot
-                                            rematchSlot = 3; // move rematch to 4th slot
-                                        }
-            
-                                        player.getInventory().setItem(requeueSlot,
-                                                eu.bcz.micetpvp.queue.QueueItems.REQUEUE_ITEM.clone());
-                                        player.getInventory().setItem(rematchSlot,
-                                                eu.bcz.micetpvp.rematch.RematchItems.REQUEST_REMATCH_ITEM.clone());
-                                        PostMatchItems.applyReturnToLobbyItem(player, requeueSlot, rematchSlot);
-                                        player.updateInventory();
-                                    } else {
-                                        // For Ranked or others where Rematch isn't allowed, just give Requeue in hand
-                                        player.getInventory().setItemInHand(eu.bcz.micetpvp.queue.QueueItems.REQUEUE_ITEM.clone());
-                                        PostMatchItems.applyReturnToLobbyItem(player, heldSlot);
-                                        player.updateInventory();
-                                    }
+                                    PostMatchItems.applyInitialRequeueItems(player, allowRematches);
                                 } catch (Exception e) {
                                     e.printStackTrace();
                                 }

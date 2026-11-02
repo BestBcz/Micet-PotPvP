@@ -1,6 +1,7 @@
 package eu.revils.revilspvp.kt.menu
 
 import eu.bcz.micetpvp.MicetPvP
+import eu.bcz.micetpvp.locale.MenuText
 import eu.revils.revilspvp.kt.util.Reflections
 import org.apache.commons.lang.StringUtils
 import org.bukkit.entity.Player
@@ -38,7 +39,7 @@ abstract class Menu {
     abstract fun getButtons(player: Player): Map<Int, Button>
 
     open fun getTitle(player: Player): String {
-        return staticTitle
+        return MenuText.resolve(player, staticTitle)
     }
 
     open fun onOpen(player: Player) {

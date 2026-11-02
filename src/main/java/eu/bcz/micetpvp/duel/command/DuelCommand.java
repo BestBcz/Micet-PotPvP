@@ -66,7 +66,7 @@ public final class DuelCommand {
                         sender.sendMessage(MicetPvPLang.NOT_LEADER_OF_PARTY);
                     }
                 }
-            }, "Select a kit type...").openMenu(sender);
+            }, "menu.select-kit-type").openMenu(sender);
         } else if (senderParty == null && targetParty == null) {
             // player dueling player (legal)
             if (!MicetPvPValidation.canSendDuel(sender, target)) {
@@ -88,7 +88,7 @@ public final class DuelCommand {
                                 && MicetPvPValidation.canSendDuel(sender, target),
                         range -> eu.bcz.micetpvp.match.MatchOptionFlow.choose(sender, kitType,
                                 (kb, mode) -> duel(sender, target, kitType, range, kb, mode)), () -> duel(sender, target));
-            }, "Select a kit type...").openMenu(sender);
+            }, "menu.select-kit-type").openMenu(sender);
         } else if (senderParty == null) {
             // player dueling party (illegal)
             sender.sendMessage(ChatColor.RED + "You must create a party to duel " + target.getName() + "'s party.");

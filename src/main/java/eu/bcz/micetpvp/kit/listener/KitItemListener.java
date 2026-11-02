@@ -16,7 +16,7 @@ public final class KitItemListener extends ItemListener {
             if (lobbyHandler.isInLobby(player)) {
                 new SelectKitTypeMenu(kitType -> {
                     new KitsMenu(kitType).openMenu(player);
-                }, "Select a kit to edit...").openMenu(player);
+                }, "menu.select-kit-edit").openMenu(player);
             }
         });
     }

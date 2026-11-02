@@ -1,5 +1,7 @@
 package eu.revils.revilspvp.kt.menu.buttons
 
+import eu.bcz.micetpvp.locale.MenuText
+
 import eu.revils.revilspvp.kt.menu.Button
 import org.bukkit.Material
 import org.bukkit.event.inventory.ClickType
@@ -14,7 +16,7 @@ class BackButton(private val callback: (Player) -> Unit) : Button() {
     }
 
     override fun getName(player: Player): String {
-        return "§cGo back"
+        return MenuText.text(player, "menu.back")
     }
 
     override fun getDescription(player: Player): List<String> {

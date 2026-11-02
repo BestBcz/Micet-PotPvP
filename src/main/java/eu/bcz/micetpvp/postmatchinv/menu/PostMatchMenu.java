@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.postmatchinv.menu;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.base.Preconditions;
 
 import eu.bcz.micetpvp.MicetPvP;
@@ -20,7 +22,7 @@ public final class PostMatchMenu extends Menu {
     private final MatchHistoryRecord record;
 
     public PostMatchMenu(MatchHistoryRecord record, UUID target) {
-        super("Inventory of " + record.name(target));
+        super();
         this.record = record;
         this.target = Preconditions.checkNotNull(record.getPlayers().get(target), "target");
         setReadOnly(true);
@@ -77,7 +79,7 @@ public final class PostMatchMenu extends Menu {
             buttons.put(getSlot(8, y), new PostMatchSwapTargetButton(record, record.nextPlayer(target.getPlayerUuid())));
         }
         buttons.put(getSlot(7, y), new Button() {
-            @Override public String getName(Player viewer) { return org.bukkit.ChatColor.GREEN + "返回比赛记录"; }
+            @Override public String getName(Player viewer) { return org.bukkit.ChatColor.GREEN + MenuText.text(viewer, "ui.back-to-match-history"); }
             @Override public org.bukkit.Material getMaterial(Player viewer) { return org.bukkit.Material.ARROW; }
             @Override public void clicked(Player viewer, int slot, org.bukkit.event.inventory.ClickType click,
                                           org.bukkit.inventory.InventoryView view) {
@@ -86,6 +88,11 @@ public final class PostMatchMenu extends Menu {
         });
 
         return buttons;
+    }
+
+    @Override
+    public String getTitle(Player player) {
+        return MenuText.text(player, "ui.inventory-of") + target.getLastUsername();
     }
 
 }

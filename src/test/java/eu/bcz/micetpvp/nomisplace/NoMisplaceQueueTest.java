@@ -123,18 +123,18 @@ public class NoMisplaceQueueTest {
         assertTrue(menu.getAutoUpdate());
         assertEquals(Material.PAPER, buttons.get(2).getMaterial(null));
         assertEquals(2, buttons.get(2).getAmount(null));
-        assertEquals("Players In Queue: 1", ChatColor.stripColor(buttons.get(2).getDescription(null).get(2)));
+        assertEquals("正在排队人数: 1", ChatColor.stripColor(buttons.get(2).getDescription(null).get(2)));
 
         populations.put(mine, new KbQueuePopulation(1, 2));
         buttons = menu.getButtons(null); // Same refresh path used by Menu's existing task.
         assertEquals(3, buttons.get(2).getAmount(null));
-        assertEquals("Players Fighting: 2", ChatColor.stripColor(buttons.get(2).getDescription(null).get(1)));
+        assertEquals("正在对战人数: 2", ChatColor.stripColor(buttons.get(2).getDescription(null).get(1)));
         menu.onClose(allocate(TestPlayer.class), true);
         assertEquals(0, selected.get());
 
         SelectKbMenu privateMenu = new SelectKbMenu(kb -> selected.incrementAndGet());
         assertEquals(new HashSet<>(Arrays.asList(1, 3, 5, 7)), privateMenu.getButtons(null).keySet());
-        assertEquals("Custom KB", ChatColor.stripColor(privateMenu.getButtons(null).get(7).getName(null)));
+        assertEquals("自定义击退", ChatColor.stripColor(privateMenu.getButtons(null).get(7).getName(null)));
     }
 
     @Test public void customCannotEnterQueueButItsPrivateMatchSnapshotSurvives() throws Exception {

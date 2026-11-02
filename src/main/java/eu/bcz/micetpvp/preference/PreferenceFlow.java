@@ -31,7 +31,7 @@ public final class PreferenceFlow {
                 if (Collections.disjoint(range, available(kit, size.getAsInt()))) {
                     player.sendMessage(ChatColor.RED + "所选地图已失效，请重新选择。");
                     new SelectArenaMenu(kit, size, valid,
-                            updated -> botWithRange(player, kit, size, valid, start, back, updated), back, "地图选择").openMenu(player);
+                            updated -> botWithRange(player, kit, size, valid, start, back, updated), back, "menu.select-map").openMenu(player);
                     return;
                 }
                 eu.bcz.micetpvp.match.MatchOptionFlow.choose(player, kit, (selection, mode) -> {
@@ -40,7 +40,7 @@ public final class PreferenceFlow {
                 });
             }, () -> botWithRange(player, kit, size, valid, start, back, range));
         }, true, () -> new SelectArenaMenu(kit, size, valid,
-                updated -> botWithRange(player, kit, size, valid, start, back, updated), back, "地图选择").openMenu(player)).openMenu(player);
+                updated -> botWithRange(player, kit, size, valid, start, back, updated), back, "menu.select-map").openMenu(player)).openMenu(player);
     }
     public static boolean duelPlayersReady(Player initiator, Collection<UUID> participants) {
         MicetPvP plugin = MicetPvP.getInstance();
@@ -84,7 +84,7 @@ public final class PreferenceFlow {
         }
         if (range.isEmpty() && preferences.getMaps().containsKey(kit.getId()))
             player.sendMessage(ChatColor.RED + "保存的地图范围已失效，请重新选择。");
-        new SelectArenaMenu(kit, size, valid, callback, back, "地图选择").openMenu(player);
+        new SelectArenaMenu(kit, size, valid, callback, back, "menu.select-map").openMenu(player);
     }
     public static void latency(Player player, KitType kit, BotDifficulty difficulty, Callback<Integer> callback, Runnable back) {
         if (!MicetPvP.getInstance().getPreferenceHandler().ready(player)) return;

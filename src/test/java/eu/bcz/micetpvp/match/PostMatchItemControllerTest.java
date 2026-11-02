@@ -6,6 +6,7 @@ import eu.bcz.micetpvp.match.event.MatchTerminateEvent;
 import eu.bcz.micetpvp.queue.QueueItems;
 import eu.bcz.micetpvp.queue.SoloMatchQueueEntry;
 import eu.bcz.micetpvp.rematch.RematchItems;
+import eu.bcz.micetpvp.setting.Setting;
 import eu.bcz.micetpvp.testutil.PostMatchFixture;
 import eu.bcz.micetpvp.util.InventoryUtils;
 import org.bukkit.Material;
@@ -22,11 +23,14 @@ public class PostMatchItemControllerTest {
     @After public void cleanup() throws Exception { if (f != null) f.close(); }
 
     @Test public void winnersAndLosersRecoverTheirOriginalButtonsWithoutClearingCombatItems() throws Exception {
+        for (boolean inHeldSlot : new boolean[]{true, false})
         for (boolean ranked : new boolean[]{false, true}) for (int slot : new int[]{0, 2, 8}) {
             for (boolean winner : new boolean[]{false, true}) {
                 Player a = f.player("A", slot), b = f.player("B", slot);
                 Match match = f.ending(a, b, ranked);
                 Player player = winner ? a : b;
+                f.plugin.getSettingHandler().updateSetting(player, Setting.REQUEUE_IN_HELD_SLOT, inHeldSlot);
+                int actionSlot = inHeldSlot ? slot : 2;
                 PostMatchFixture.Inventory inv = f.inventories.get(player.getUniqueId());
                 for (int i = 0; i < inv.contents.length; i++) inv.contents[i] = new ItemStack(Material.APPLE, i + 1);
                 inv.armor[0] = new ItemStack(Material.DIAMOND_BOOTS);
@@ -36,22 +40,23 @@ public class PostMatchItemControllerTest {
                 f.ticks.advance(9);
                 assertArrayEquals(before, inv.contents);
                 f.ticks.advance(1);
+                assertEquals(slot, inv.held);
                 for (int repeat = 0; repeat < 2; repeat++) {
-                    assertTrue(inv.contents[slot].isSimilar(QueueItems.REQUEUE_ITEM));
+                    assertTrue(inv.contents[actionSlot].isSimilar(QueueItems.REQUEUE_ITEM));
                     inv.held = 5; // A refresh must not move the original action slot.
-                    assertTrue(f.queues.joinQueueFromPostMatchRequeueItem(player, f.kit, ranked, slot));
+                    assertTrue(f.queues.joinQueueFromPostMatchRequeueItem(player, f.kit, ranked, actionSlot));
                     f.ticks.advance(9);
                     f.buttons.refresh(player);
                     assertEquals(0, count(inv, QueueItems.REQUEUE_ITEM));
                     assertEquals(0, count(inv, QueueItems.LEAVE_SOLO_UNRANKED_QUEUE_ITEM));
                     assertEquals(0, count(inv, QueueItems.LEAVE_SOLO_RANKED_QUEUE_ITEM));
                     f.ticks.advance(1);
-                    int leaveSlot = slot == 8 ? 4 : slot;
+                    int leaveSlot = actionSlot == 8 ? 4 : actionSlot;
                     assertTrue(inv.contents[leaveSlot].isSimilar(ranked
                             ? QueueItems.LEAVE_SOLO_RANKED_QUEUE_ITEM : QueueItems.LEAVE_SOLO_UNRANKED_QUEUE_ITEM));
                     assertTrue(f.queues.leaveQueue(player, false));
                     InventoryUtils.resetInventoryNow(player);
-                    assertTrue(inv.contents[slot].isSimilar(QueueItems.REQUEUE_ITEM));
+                    assertTrue(inv.contents[actionSlot].isSimilar(QueueItems.REQUEUE_ITEM));
                     assertEquals(1, count(inv, QueueItems.REQUEUE_ITEM));
                     assertEquals(0, count(inv, QueueItems.QUEUE_INVITE_ITEM));
                     assertEquals(0, count(inv, QueueItems.LEAVE_SOLO_UNRANKED_QUEUE_ITEM));
@@ -65,6 +70,47 @@ public class PostMatchItemControllerTest {
                 assertEquals(0, inv.clears); assertEquals(0, inv.armorChanges);
             }
         }
+    }
+
+    @Test public void legacyAndBotButtonsRespectThePreferenceWithoutChangingTheHeldSlot() throws Exception {
+        for (boolean inHeldSlot : new boolean[]{true, false})
+        for (boolean rematch : new boolean[]{true, false}) for (int held : new int[]{0, 2, 8}) {
+            Player player = f.player("Human", held);
+            f.plugin.getSettingHandler().updateSetting(player, Setting.REQUEUE_IN_HELD_SLOT, inHeldSlot);
+            PostMatchFixture.Inventory inv = f.inventories.get(player.getUniqueId());
+            for (int i = 0; i < 36; i++) inv.contents[i] = new ItemStack(Material.APPLE, i + 1);
+            inv.armor[0] = new ItemStack(Material.DIAMOND_BOOTS);
+            ItemStack[] before = inv.contents.clone(), armor = inv.armor.clone();
+            PostMatchItems.applyInitialRequeueItems(player, rematch);
+            int action = inHeldSlot ? held : 2;
+            int rematchSlot = action == 2 ? 3 : 2;
+            assertTrue(inv.contents[action].isSimilar(QueueItems.REQUEUE_ITEM));
+            if (rematch) assertTrue(inv.contents[rematchSlot].isSimilar(RematchItems.REQUEST_REMATCH_ITEM));
+            assertEquals(1, count(inv, QueueItems.REQUEUE_ITEM));
+            assertEquals(rematch ? 1 : 0, count(inv, RematchItems.REQUEST_REMATCH_ITEM));
+            assertEquals(1, count(inv, PostMatchItems.RETURN_TO_LOBBY_ITEM));
+            int lobby = action == 8 ? 7 : 8;
+            for (int i = 0; i < 36; i++) {
+                if (i != action && (!rematch || i != rematchSlot) && i != lobby) assertEquals(before[i], inv.contents[i]);
+            }
+            assertEquals(held, inv.held);
+            assertArrayEquals(armor, inv.armor);
+            assertEquals(0, inv.clears);
+        }
+    }
+
+    @Test public void changingTheHeldSlotDuringTheRespawnDelayAffectsOnlyTheFirstRender() throws Exception {
+        Player a = f.player("A", 0), b = f.player("B", 0);
+        f.buttons.begin(a, f.ending(a, b, false));
+        PostMatchFixture.Inventory inv = f.inventories.get(a.getUniqueId());
+        f.ticks.advance(9); inv.held = 6;
+        f.ticks.advance(1);
+        assertTrue(inv.contents[6].isSimilar(QueueItems.REQUEUE_ITEM));
+        inv.held = 1;
+        f.plugin.getSettingHandler().updateSetting(a, Setting.REQUEUE_IN_HELD_SLOT, false);
+        f.buttons.refresh(a);
+        assertTrue(inv.contents[6].isSimilar(QueueItems.REQUEUE_ITEM));
+        assertEquals(1, count(inv, QueueItems.REQUEUE_ITEM));
     }
 
     @Test public void anOldQueueCallbackCannotShortenTheNextQueueDelay() throws Exception {

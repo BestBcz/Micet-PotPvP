@@ -38,7 +38,7 @@ public final class PostMatchItemController implements Listener {
         sessions.put(player.getUniqueId(), session);
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (!owns(player, session)) return;
-            session.actionSlot = QueueItems.normalizeHotbarSlot(player.getInventory().getHeldItemSlot());
+            session.actionSlot = PostMatchItems.resolveRequeueSlot(player);
             session.ready = true;
             render(player, session);
         }, BUTTON_DELAY_TICKS);

@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.kittype.menu.select;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import java.util.List;
 import java.util.Set;
 
@@ -40,7 +42,7 @@ public class SendDuelButton extends Button {
     
     @Override
     public String getName(Player player) {
-        return ChatColor.GREEN + "Send duel";
+        return ChatColor.GREEN + MenuText.text(player, "ui.send-duel");
     }
     
     @Override

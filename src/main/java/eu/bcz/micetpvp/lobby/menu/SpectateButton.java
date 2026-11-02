@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.lobby.menu;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.base.Preconditions;
 
 import eu.bcz.micetpvp.MicetPvP;
@@ -39,23 +41,23 @@ final class SpectateButton extends Button {
         MatchTeam teamB = match.getTeams().get(1);
 
         if (match.isRanked()) {
-            description.add(ChatColor.GRAY + " ▪ " + ChatColor.WHITE + "Mode" + ChatColor.GRAY + ": " + ChatColor.GREEN + "Ranked");
+            description.add(ChatColor.GRAY + " ▪ " + ChatColor.WHITE + MenuText.text(player, "ui.mode") + ChatColor.GRAY + ": " + ChatColor.GREEN + MenuText.text(player, "ui.ranked"));
         } else {
-            description.add(ChatColor.GRAY + " ▪ " + ChatColor.WHITE + "Mode" + ChatColor.GRAY + ": " + ChatColor.GREEN + "Unranked");
+            description.add(ChatColor.GRAY + " ▪ " + ChatColor.WHITE + MenuText.text(player, "ui.mode") + ChatColor.GRAY + ": " + ChatColor.GREEN + MenuText.text(player, "ui.unranked"));
         }
 
         description.add("");
-        description.add(ChatColor.GRAY + " ▪ " + ChatColor.WHITE + "Kit" + ChatColor.GRAY + ": " + ChatColor.GREEN + match.getKitType().getDisplayName());
-        description.add(ChatColor.GRAY + " ▪ " + ChatColor.WHITE + "Arena" + ChatColor.GRAY + ": " + ChatColor.GREEN + match.getArena().getSchematic());
+        description.add(ChatColor.GRAY + " ▪ " + ChatColor.WHITE + MenuText.text(player, "ui.kit") + ChatColor.GRAY + ": " + ChatColor.GREEN + match.getKitType().getDisplayName());
+        description.add(ChatColor.GRAY + " ▪ " + ChatColor.WHITE + MenuText.text(player, "ui.arena") + ChatColor.GRAY + ": " + ChatColor.GREEN + match.getArena().getSchematic());
 
         List<UUID> spectators = new ArrayList<>(match.getSpectators());
         // don't count actual players and players in silent mode.
         spectators.removeIf(uuid -> Bukkit.getPlayer(uuid) != null && Bukkit.getPlayer(uuid).hasMetadata("ModMode") || match.getPreviousTeam(uuid) != null);
 
-        description.add(ChatColor.GRAY + " ▪ " + ChatColor.WHITE + "Spectators" + ChatColor.GRAY + ": " + ChatColor.GREEN + spectators.size());
+        description.add(ChatColor.GRAY + " ▪ " + ChatColor.WHITE + MenuText.text(player, "ui.spectators") + ChatColor.GRAY + ": " + ChatColor.GREEN + spectators.size());
 
         if (match.getContext().isPartyFfa()) {
-            description.add(ChatColor.AQUA + "Party FFA");
+            description.add(ChatColor.AQUA + MenuText.text(player, "ui.party-ffa"));
             for (MatchTeam team : match.getTeams())
                 for (UUID member : team.getAliveMembers())
                     description.add(ChatColor.AQUA + MicetPvP.getInstance().getUuidCache().name(member));
@@ -66,7 +68,7 @@ final class SpectateButton extends Button {
                 description.add(ChatColor.AQUA + MicetPvP.getInstance().getUuidCache().name(member));
             }
 
-            description.add(ChatColor.YELLOW + " vs ");
+            description.add(ChatColor.YELLOW + MenuText.text(player, "ui.vs"));
 
             for (UUID member : teamB.getAliveMembers()) {
                 description.add(ChatColor.AQUA + MicetPvP.getInstance().getUuidCache().name(member));
@@ -74,7 +76,7 @@ final class SpectateButton extends Button {
         }
 
         description.add("");
-        description.add(ChatColor.YELLOW.toString() + ChatColor.UNDERLINE + "Left-Click" + ChatColor.YELLOW + " to spectate the match!");
+        description.add(ChatColor.YELLOW.toString() + ChatColor.UNDERLINE + MenuText.text(player, "ui.left-click-2") + ChatColor.YELLOW + MenuText.text(player, "ui.to-spectate-the-match"));
 
         return description;
     }

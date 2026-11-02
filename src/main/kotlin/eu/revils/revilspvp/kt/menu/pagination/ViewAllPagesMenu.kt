@@ -1,5 +1,7 @@
 package eu.revils.revilspvp.kt.menu.pagination
 
+import eu.bcz.micetpvp.locale.MenuText
+
 import eu.revils.revilspvp.kt.menu.Button
 import eu.revils.revilspvp.kt.menu.Menu
 import eu.revils.revilspvp.kt.menu.buttons.BackButton
@@ -13,7 +15,7 @@ class ViewAllPagesMenu(private val menu: PaginatedMenu) : Menu() {
     }
 
     override fun getTitle(player: Player): String {
-        return "Jump to page"
+        return MenuText.text(player, "menu.jump-page")
     }
 
     override fun getButtons(player: Player): Map<Int, Button> {

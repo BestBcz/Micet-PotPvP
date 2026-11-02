@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.util.menu;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.collect.ImmutableList;
 
 import eu.revils.revilspvp.kt.menu.Button;
@@ -37,15 +39,15 @@ public final class BooleanTraitButton<T> extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.GOLD + "Edit " + trait;
+        return ChatColor.GOLD + MenuText.text(player, "ui.edit") + trait;
     }
 
     @Override
     public List<String> getDescription(Player player) {
         return ImmutableList.of(
-            ChatColor.YELLOW + "Current: " + ChatColor.WHITE + (readFunction.apply(target) ? "On" : "Off"),
+            ChatColor.YELLOW + MenuText.text(player, "ui.current") + ChatColor.WHITE + (readFunction.apply(target) ? MenuText.text(player, "ui.on") : MenuText.text(player, "ui.off")),
             "",
-            ChatColor.GREEN.toString() + ChatColor.BOLD + "Click to toggle"
+            ChatColor.GREEN.toString() + ChatColor.BOLD + MenuText.text(player, "ui.click-to-toggle")
         );
     }
 

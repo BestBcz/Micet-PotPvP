@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.party.menu.otherparties;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -27,7 +29,7 @@ public final class OtherPartiesMenu extends PaginatedMenu {
 
     @Override
     public String getPrePaginatedTitle(Player player) {
-        return "Other parties";
+        return MenuText.text(player, "ui.other-parties");
     }
 
     @Override

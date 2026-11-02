@@ -1,5 +1,9 @@
 package eu.bcz.micetpvp.arena.menu.manageschematic;
 
+import eu.bcz.micetpvp.locale.EventMenuText;
+
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.qrakn.morpheus.game.event.GameEvent;
 import eu.bcz.micetpvp.arena.ArenaSchematic;
 import eu.revils.revilspvp.kt.menu.Button;
@@ -20,7 +24,7 @@ public final class ManageEventsMenu extends Menu {
     private final ArenaSchematic schematic;
 
     public ManageEventsMenu(ArenaSchematic schematic) {
-        super("Manage " + schematic.getName() + "Events");
+        super();
         setAutoUpdate(true);
 
         this.schematic = schematic;
@@ -35,9 +39,9 @@ public final class ManageEventsMenu extends Menu {
                 @Override
                 public String getName(Player player) {
                     if (schematic.getEvent() == event) {
-                        return ChatColor.GREEN + event.getName();
+                        return ChatColor.GREEN + EventMenuText.name(player, event);
                     } else {
-                        return ChatColor.RED + event.getName();
+                        return ChatColor.RED + EventMenuText.name(player, event);
                     }
                 }
 
@@ -46,9 +50,9 @@ public final class ManageEventsMenu extends Menu {
                     List<String> toReturn = new ArrayList<>();
 
                     if (schematic.getEvent() != event) {
-                        toReturn.add(ChatColor.GRAY + "Click to lock this arena to the " + event.getName() + " event.");
+                        toReturn.add(ChatColor.GRAY + MenuText.text(player, "ui.click-to-lock-this-arena-to-the") + EventMenuText.name(player, event) + MenuText.text(player, "ui.event"));
                     } else {
-                        toReturn.add(ChatColor.GRAY + "Click to unbind this arena from the " + event.getName() + " event.");
+                        toReturn.add(ChatColor.GRAY + MenuText.text(player, "ui.click-to-unbind-this-arena-from-the") + EventMenuText.name(player, event) + MenuText.text(player, "ui.event"));
                     }
 
                     return toReturn;
@@ -79,15 +83,15 @@ public final class ManageEventsMenu extends Menu {
         buttons.put(buttons.size(), new Button() {
             @Override
             public String getName(Player player) {
-                return ChatColor.RED + "解除活动绑定";
+                return ChatColor.RED + MenuText.text(player, "ui.unbind-event");
             }
 
             @Override
             public List<String> getDescription(Player player) {
                 List<String> description = new ArrayList<>();
                 description.add(ChatColor.GRAY + (schematic.isEventBound()
-                        ? "当前绑定: " + schematic.getEventName() : "当前没有活动绑定"));
-                description.add(ChatColor.GRAY + "解除后可重新用于符合条件的普通对局。");
+                        ? MenuText.text(player, "ui.currently-bound") + EventMenuText.name(player, schematic.getEventName()) : MenuText.text(player, "ui.no-event-is-currently-bound")));
+                description.add(ChatColor.GRAY + MenuText.text(player, "ui.unbound-arenas-can-be-used-for-eligible-normal-matches"));
                 return description;
             }
 
@@ -108,6 +112,11 @@ public final class ManageEventsMenu extends Menu {
         });
 
         return buttons;
+    }
+
+    @Override
+    public String getTitle(Player player) {
+        return MenuText.text(player, "menu.arena-events-title", schematic.getName());
     }
 
 }

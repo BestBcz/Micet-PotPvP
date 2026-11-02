@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.command;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 
@@ -29,7 +31,7 @@ public final class ManageCommand {
     public static class ManageMenu extends Menu {
 
         public ManageMenu() {
-            super(eu.bcz.micetpvp.MicetPvP.getInstance().getMessageConfig().get("admin.manage.menu-title"));
+            super("menu.manage-title");
         }
 
         @Override
@@ -45,7 +47,7 @@ public final class ManageCommand {
 
         @Override
         public String getName(Player player) {
-            return eu.bcz.micetpvp.MicetPvP.getInstance().getMessageConfig().get("admin.manage.kit-button.name");
+            return MenuText.text(player, "menu.manage-kits");
         }
 
         @Override
@@ -65,7 +67,7 @@ public final class ManageCommand {
             new SelectKitTypeMenu((kitType) -> {
                 player.closeInventory();
                 new ManageKitTypeMenu(kitType).openMenu(player);
-            }, false, "Manage Kit Type...").openMenu(player);
+            }, false, "menu.manage-kit-type").openMenu(player);
         }
 
     }
@@ -74,7 +76,7 @@ public final class ManageCommand {
 
         @Override
         public String getName(Player player) {
-            return eu.bcz.micetpvp.MicetPvP.getInstance().getMessageConfig().get("admin.manage.arena-button.name");
+            return MenuText.text(player, "menu.manage-arenas");
         }
 
         @Override

@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.util.menu;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.collect.ImmutableList;
 
 import eu.revils.revilspvp.kt.menu.Button;
@@ -37,19 +39,19 @@ public final class IntegerTraitButton<T> extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.GOLD + "Edit " + trait;
+        return ChatColor.GOLD + MenuText.text(player, "ui.edit") + trait;
     }
 
     @Override
     public List<String> getDescription(Player player) {
         return ImmutableList.of(
-            ChatColor.YELLOW + "Current: " + ChatColor.WHITE + readFunction.apply(target),
+            ChatColor.YELLOW + MenuText.text(player, "ui.current") + ChatColor.WHITE + readFunction.apply(target),
             "",
-            ChatColor.GREEN.toString() + ChatColor.BOLD + "LEFT-CLICK " + ChatColor.GREEN + "to increase by 1",
-            ChatColor.GREEN.toString() + ChatColor.BOLD + "SHIFT LEFT-CLICK " + ChatColor.GREEN + "to increase by 10",
+            ChatColor.GREEN.toString() + ChatColor.BOLD + MenuText.text(player, "ui.left-click") + ChatColor.GREEN + MenuText.text(player, "ui.to-increase-by-1"),
+            ChatColor.GREEN.toString() + ChatColor.BOLD + MenuText.text(player, "ui.shift-left-click") + ChatColor.GREEN + MenuText.text(player, "ui.to-increase-by-10"),
             "",
-            ChatColor.RED.toString() + ChatColor.BOLD + "RIGHT-CLICK " + ChatColor.GREEN + "to decrease by 1",
-            ChatColor.RED.toString() + ChatColor.BOLD + "SHIFT RIGHT-CLICK " + ChatColor.GREEN + "to decrease by 10"
+            ChatColor.RED.toString() + ChatColor.BOLD + MenuText.text(player, "ui.right-click") + ChatColor.GREEN + MenuText.text(player, "ui.to-decrease-by-1"),
+            ChatColor.RED.toString() + ChatColor.BOLD + MenuText.text(player, "ui.shift-right-click") + ChatColor.GREEN + MenuText.text(player, "ui.to-decrease-by-10")
         );
     }
 

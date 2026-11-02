@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.party.menu.oddmanout;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
 
@@ -29,9 +31,9 @@ final class OddManOutButton extends Button {
     @Override
     public String getName(Player player) {
         if (oddManOut) {
-            return ChatColor.AQUA.toString() + ChatColor.BOLD + "Add a bot to balance teams";
+            return ChatColor.AQUA.toString() + ChatColor.BOLD + MenuText.text(player, "ui.add-a-bot-to-balance-teams");
         } else {
-            return ChatColor.RED.toString() + ChatColor.BOLD + "Continue with uneven teams";
+            return ChatColor.RED.toString() + ChatColor.BOLD + MenuText.text(player, "ui.continue-with-uneven-teams");
         }
     }
 

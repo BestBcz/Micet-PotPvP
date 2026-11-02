@@ -1,5 +1,7 @@
 package eu.bcz.micetpvp.arena.menu.select;
 
+import eu.bcz.micetpvp.locale.MenuText;
+
 import java.util.List;
 import java.util.Set;
 
@@ -32,9 +34,9 @@ public class ArenaButton extends Button {
         boolean isEnabled = maps.contains(mapName);
         
         if (isEnabled) {
-            lines.add(ChatColor.GRAY + "Click here to " + ChatColor.RED + "remove" + ChatColor.GRAY + " this arena from the selection.");
+            lines.add(ChatColor.GRAY + MenuText.text(player, "ui.click-here-to") + ChatColor.RED + MenuText.text(player, "ui.remove") + ChatColor.GRAY + MenuText.text(player, "ui.this-arena-from-the-selection"));
         } else {
-            lines.add(ChatColor.GRAY + "Click here to " + ChatColor.GREEN + "add" + ChatColor.GRAY + " this arena to the selection.");
+            lines.add(ChatColor.GRAY + MenuText.text(player, "ui.click-here-to") + ChatColor.GREEN + MenuText.text(player, "ui.add") + ChatColor.GRAY + MenuText.text(player, "ui.this-arena-to-the-selection"));
         }
         
         return lines;

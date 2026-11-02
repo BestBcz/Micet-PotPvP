@@ -1,5 +1,9 @@
 package eu.bcz.micetpvp.morpheus.menu;
 
+import eu.bcz.micetpvp.locale.EventMenuText;
+
+import eu.bcz.micetpvp.locale.MenuText;
+
 import com.qrakn.morpheus.game.Game;
 import com.qrakn.morpheus.game.GameQueue;
 import com.qrakn.morpheus.game.GameState;
@@ -17,7 +21,7 @@ import java.util.*;
 public class EventsMenu extends Menu {
 
     public EventsMenu() {
-        super(ChatColor.DARK_PURPLE + "Join an event");
+        super();
         setAutoUpdate(true);
     }
 
@@ -29,7 +33,7 @@ public class EventsMenu extends Menu {
             toReturn.put(toReturn.size(), new Button() {
                 @Override
                 public String getName(Player player) {
-                    return ChatColor.AQUA.toString() + ChatColor.BOLD + game.getEvent().getName() + " Event";
+                    return ChatColor.AQUA.toString() + ChatColor.BOLD + EventMenuText.name(player, game.getEvent()) + MenuText.text(player, "ui.event-2");
                 }
 
                 @Override
@@ -39,11 +43,11 @@ public class EventsMenu extends Menu {
 
                     for (String line : Arrays.asList(
                             "",
-                            " &7▪ &fHosted by&7: &a" + game.getHost().getDisplayName(),
-                            " &7▪ &fPlayers&7: &a" + game.getPlayers().size() + (game.getMaxPlayers() == -1 ? "" : "/" + game.getMaxPlayers()),
-                            " &7▪ &fState&7: &a" + StringUtils.capitalize(game.getState().name().toLowerCase()) + "..",
+                            MenuText.text(player, "ui.hosted-by") + game.getHost().getDisplayName(),
+                            MenuText.text(player, "ui.players") + game.getPlayers().size() + (game.getMaxPlayers() == -1 ? "" : "/" + game.getMaxPlayers()),
+                            MenuText.text(player, "ui.state") + MenuText.text(player, "menu.state-" + game.getState().name().toLowerCase(java.util.Locale.ROOT)) + "..",
                             " ",
-                            (game.getState() == GameState.STARTING ? "&e&nLeft-Click &eto join the event!" : "&e&nLeft-Click &eto spectate the event!"))) {
+                            (game.getState() == GameState.STARTING ? MenuText.text(player, "ui.left-click-to-join-the-event") : MenuText.text(player, "ui.left-click-to-spectate-the-event")))) {
                         lines.add(ChatColor.translateAlternateColorCodes('&', line));
                     }
 
@@ -80,6 +84,11 @@ public class EventsMenu extends Menu {
             player.closeInventory();
         }
         return toReturn;
+    }
+
+    @Override
+    public String getTitle(Player player) {
+        return ChatColor.DARK_PURPLE + MenuText.text(player, "ui.join-an-event");
     }
 
 }
