@@ -13,6 +13,22 @@ import java.util.regex.Pattern;
 import static org.junit.Assert.*;
 
 public class MenuCatalogTest {
+    @Test public void booleanLikeKeysRemainDistinctStringsInBothLanguages() throws Exception {
+        String[] keys = {"on", "off", "yes", "no"};
+        String[][] translations = {{"开启", "关闭", "是", "否"}, {"On", "Off", "Yes", "No"}};
+        String[] languages = {"zh_CN", "en_US"};
+        for (int language = 0; language < languages.length; language++) {
+            YamlConfiguration catalog = load(languages[language]);
+            for (int key = 0; key < keys.length; key++) {
+                String path = "ui." + keys[key];
+                assertEquals(languages[language] + ": " + path,
+                        translations[language][key], catalog.getString(path));
+            }
+            assertFalse(languages[language], catalog.contains("ui.true"));
+            assertFalse(languages[language], catalog.contains("ui.false"));
+        }
+    }
+
     @Test public void catalogsHaveIdenticalKeysAndPlaceholdersAndEveryValueRenders() throws Exception {
         YamlConfiguration chinese = load("zh_CN"), english = load("en_US");
         assertEquals(chinese.getKeys(true), english.getKeys(true));
