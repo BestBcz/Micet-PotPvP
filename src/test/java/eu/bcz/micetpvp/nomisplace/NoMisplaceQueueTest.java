@@ -13,14 +13,19 @@ import eu.bcz.micetpvp.party.Party;
 import eu.bcz.micetpvp.queue.*;
 import eu.revils.revilspvp.kt.menu.Button;
 import net.hylist.profile.CraftKnockbackProfile;
+import net.hylist.profile.KnockbackProfile;
+import net.hylist.profile.ProfileManager;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.craftbukkit.v1_7_R4.CraftServer;
 import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer;
+import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.ClickType;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import org.spigotmc.SpigotConfig;
 import sun.misc.Unsafe;
 
 import java.lang.reflect.Constructor;
@@ -30,6 +35,8 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 public class NoMisplaceQueueTest {
     private Object previousServer, previousPlugin;
@@ -135,6 +142,33 @@ public class NoMisplaceQueueTest {
         SelectKbMenu privateMenu = new SelectKbMenu(kb -> selected.incrementAndGet());
         assertEquals(new HashSet<>(Arrays.asList(1, 3, 5, 7)), privateMenu.getButtons(null).keySet());
         assertEquals("自定义击退", ChatColor.stripColor(privateMenu.getButtons(null).get(7).getName(null)));
+    }
+
+    @Test public void mmcButtonsSelectTheMmcProfile() {
+        KnockbackProfile mmc = new CraftKnockbackProfile("MMC");
+        @SuppressWarnings("unchecked")
+        ProfileManager<KnockbackProfile> manager = mock(ProfileManager.class);
+        when(manager.getProfileByName("MMC")).thenReturn(mmc);
+
+        ProfileManager<KnockbackProfile> previous = SpigotConfig.knockbackManager;
+        SpigotConfig.knockbackManager = manager;
+        try {
+            Player player = mock(Player.class);
+            List<KnockbackProfile> selected = new ArrayList<>();
+            SelectKbMenu queueMenu = new SelectKbMenu(kb -> selected.add(kb.resolve()),
+                    kb -> new KbQueuePopulation(0, 0));
+            SelectKbMenu privateMenu = new SelectKbMenu(kb -> selected.add(kb.resolve()));
+
+            Button queueButton = queueMenu.getButtons(player).get(6);
+            Button privateButton = privateMenu.getButtons(player).get(5);
+            assertEquals("MMC", ChatColor.stripColor(queueButton.getName(player)));
+            assertEquals("MMC", ChatColor.stripColor(privateButton.getName(player)));
+            queueButton.clicked(player, 6, ClickType.LEFT, null);
+            privateButton.clicked(player, 5, ClickType.LEFT, null);
+            assertEquals(Arrays.asList(mmc, mmc), selected);
+        } finally {
+            SpigotConfig.knockbackManager = previous;
+        }
     }
 
     @Test public void customCannotEnterQueueButItsPrivateMatchSnapshotSurvives() throws Exception {

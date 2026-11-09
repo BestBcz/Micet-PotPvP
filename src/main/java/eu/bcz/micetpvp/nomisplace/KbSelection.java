@@ -11,6 +11,7 @@ import java.util.Objects;
 public final class KbSelection {
     public static final String MINEHQ = "MineHQ2018";
     public static final String MMC = "MMC2017";
+    public static final String MMC_UNVERSIONED = "MMC";
     public static final String SYUU = "SYUU";
 
     private final String preset;
@@ -26,7 +27,7 @@ public final class KbSelection {
     }
 
     public static KbSelection preset(String name) {
-        if (!MINEHQ.equals(name) && !MMC.equals(name) && !SYUU.equals(name))
+        if (!MINEHQ.equals(name) && !MMC.equals(name) && !MMC_UNVERSIONED.equals(name) && !SYUU.equals(name))
             throw new IllegalArgumentException("Unknown NoMisPlace KB preset: " + name);
         return new KbSelection(name, null, false, 0);
     }

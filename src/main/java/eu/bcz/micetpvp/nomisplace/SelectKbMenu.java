@@ -43,12 +43,12 @@ public final class SelectKbMenu extends Menu {
         if (population != null) {
             buttons.put(2, button(KbSelection.MINEHQ));
             buttons.put(4, button(KbSelection.MMC));
-            buttons.put(6, button(KbSelection.SYUU));
+            buttons.put(6, button(KbSelection.MMC_UNVERSIONED));
             return buttons;
         }
         buttons.put(1, button(KbSelection.MINEHQ));
         buttons.put(3, button(KbSelection.MMC));
-        buttons.put(5, button(KbSelection.SYUU));
+        buttons.put(5, button(KbSelection.MMC_UNVERSIONED));
         buttons.put(7, new Button() {
             @Override public String getName(Player p) { return ChatColor.AQUA + MenuText.text(p, "ui.custom-kb"); }
             @Override public Material getMaterial(Player p) { return Material.PAPER; }
