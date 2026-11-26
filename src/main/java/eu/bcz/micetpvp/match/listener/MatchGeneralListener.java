@@ -1,6 +1,8 @@
 package eu.bcz.micetpvp.match.listener;
 
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.arena.Arena;
@@ -36,6 +38,9 @@ import org.bukkit.inventory.ItemStack;
 import eu.revils.revilspvp.kt.util.Cuboid;
 
 public final class MatchGeneralListener implements Listener {
+
+    private final Map<UUID, Long> lastBoundaryPushNanos = new ConcurrentHashMap<>();
+    private final Map<UUID, Boolean> outsideSoftBoundary = new ConcurrentHashMap<>();
 
     @EventHandler
     public void onPlayerDeath(PlayerDeathEvent event) {
@@ -89,6 +94,8 @@ public final class MatchGeneralListener implements Listener {
     public void onPlayerQuit(PlayerQuitEvent event) {
         MatchHandler matchHandler = MicetPvP.getInstance().getMatchHandler();
         Player player = event.getPlayer();
+        lastBoundaryPushNanos.remove(player.getUniqueId());
+        outsideSoftBoundary.remove(player.getUniqueId());
         Match match = matchHandler.getMatchPlaying(player);
 
         if (match == null) {
@@ -117,9 +124,8 @@ public final class MatchGeneralListener implements Listener {
         match.markDead(player);
     }
 
-    // "natural" teleports (like enderpearls) are forwarded down and
-    // treated as a move event, plugin teleports (specifically
-    // those originating in this plugin) are ignored.
+    // "natural" teleports (like enderpearls) are checked against arena bounds;
+    // plugin teleports (specifically those originating in this plugin) are ignored.
     @EventHandler
     public void onPlayerTeleport(PlayerTeleportEvent event) {
         switch (event.getCause()) {
@@ -131,18 +137,32 @@ public final class MatchGeneralListener implements Listener {
                 break;
         }
 
-        onPlayerMove(event);
+        handleMovement(event, true);
     }
 
     @EventHandler
     public void onPlayerMove(PlayerMoveEvent event) {
+        handleMovement(event, false);
+    }
+
+    private void handleMovement(PlayerMoveEvent event, boolean isNaturalTeleport) {
         Player player = event.getPlayer();
         Location from = event.getFrom();
         Location to = event.getTo();
 
-        if (from.getBlockX() == to.getBlockX() &&
-                from.getBlockY() == to.getBlockY() &&
-                from.getBlockZ() == to.getBlockZ()) {
+        if (to == null) {
+            return;
+        }
+
+        if (from.getX() == to.getX() && from.getY() == to.getY() && from.getZ() == to.getZ()) {
+            return;
+        }
+
+        boolean sameBlock = from.getBlockX() == to.getBlockX()
+                && from.getBlockY() == to.getBlockY()
+                && from.getBlockZ() == to.getBlockZ();
+
+        if (!isNaturalTeleport && sameBlock && !outsideSoftBoundary.containsKey(player.getUniqueId())) {
             return;
         }
 
@@ -150,6 +170,7 @@ public final class MatchGeneralListener implements Listener {
         Match match = matchHandler.getMatchPlayingOrSpectating(player);
 
         if (match == null) {
+            outsideSoftBoundary.remove(player.getUniqueId());
             return;
         }
 
@@ -158,6 +179,7 @@ public final class MatchGeneralListener implements Listener {
         if (match.getBedFightData() != null
                 && shouldProcessVoidDeath(match, player)
                 && to.getBlockY() <= match.getBedFightData().getVoidY(player)) {
+            outsideSoftBoundary.remove(player.getUniqueId());
             MatchTeam team = match.getTeam(player.getUniqueId());
             if (team != null && match.getBedFightData().isBedAlive(team)) {
                 match.getBedFightData().handleNonFinalDeath(player, null);
@@ -170,6 +192,7 @@ public final class MatchGeneralListener implements Listener {
         if (match.getKitType().getId().equals("SUMO")
                 && shouldProcessVoidDeath(match, player)
                 && isInEliminationLiquid(to)) {
+            outsideSoftBoundary.remove(player.getUniqueId());
             eliminateWithoutDeathEvent(match, player);
             player.teleport(arena.getSpectatorSpawn());
             return;
@@ -181,11 +204,13 @@ public final class MatchGeneralListener implements Listener {
         // are to avoid issues with players hitting their heads on the glass (Jon said
         // to do this)
         // looks kind of funny but in a high frequency event this is by far the fastest
-        if (!bounds.contains(to) || !bounds.contains(to.getBlockX(), to.getBlockY() + 2, to.getBlockZ())) {
-            // spectators get a nice message, players just get cancelled
+        if (!ArenaBoundaryPolicy.isWithinEffectiveBounds(bounds, to)) {
+            // spectators get teleported back to spectator spawn
             if (match.isSpectator(player.getUniqueId())) {
+                outsideSoftBoundary.remove(player.getUniqueId());
                 player.teleport(arena.getSpectatorSpawn());
             } else if (match.getState() == MatchState.COUNTDOWN) {
+                outsideSoftBoundary.remove(player.getUniqueId());
                 MatchTeam team = match.getTeam(player.getUniqueId());
 
                 // A delayed movement packet can arrive after the participant has
@@ -199,45 +224,86 @@ public final class MatchGeneralListener implements Listener {
                 }
                 return;
             } else if (match.getKitType().isTopFight() && shouldProcessVoidDeath(match, player)) {
+                outsideSoftBoundary.remove(player.getUniqueId());
                 eliminateWithoutDeathEvent(match, player);
                 player.teleport(arena.getSpectatorSpawn());
                 return;
             } else if (match.getBedFightData() != null) {
                 if (to.getBlockY() < bounds.getLowerY()
                         && to.getBlockY() > match.getBedFightData().getVoidY(player)) {
+                    outsideSoftBoundary.remove(player.getUniqueId());
                     return;
                 }
-                event.setCancelled(true);
-            } else if (to.getBlockY() >= bounds.getUpperY() || to.getBlockY() <= bounds.getLowerY()) { // if left
-                                                                                                       // vertically
+                if (isNaturalTeleport) {
+                    event.setCancelled(true);
+                    return;
+                }
+                applyBoundaryPolicy(event, player, bounds, arena.getSpectatorSpawn());
+            } else if (to.getBlockY() <= bounds.getLowerY()) { // fell into void
+                outsideSoftBoundary.remove(player.getUniqueId());
 
                 if ((match.getKitType().getId().equals("SUMO") || match.getKitType().getId().equals("SPLEEF"))
                         && shouldProcessVoidDeath(match, player)) {
-                    if (to.getBlockY() <= bounds.getLowerY() && bounds.getLowerY() - to.getBlockY() <= 20)
-                        return; // let the player fall 10 blocks
+                    if (bounds.getLowerY() - to.getBlockY() <= 20)
+                        return; // let the player fall before eliminating
                     eliminateWithoutDeathEvent(match, player);
                 }
 
                 player.teleport(arena.getSpectatorSpawn());
+            } else if ((match.getKitType().getId().equals("SUMO") || match.getKitType().getId().equals("SPLEEF"))
+                    && shouldProcessVoidDeath(match, player)) {
+                outsideSoftBoundary.remove(player.getUniqueId());
+                eliminateWithoutDeathEvent(match, player);
+                player.teleport(arena.getSpectatorSpawn());
+            } else if (isNaturalTeleport) {
+                event.setCancelled(true);
             } else {
-                if ((match.getKitType().getId().equals("SUMO") || match.getKitType().getId().equals("SPLEEF"))
-                        && shouldProcessVoidDeath(match, player)) { // if
-                                                                                                                // they
-                                                                                                                // left
-                                                                                                                // horizontally
+                applyBoundaryPolicy(event, player, bounds, arena.getSpectatorSpawn());
+            }
+        } else {
+            outsideSoftBoundary.remove(player.getUniqueId());
+            if (!sameBlock && to.getBlockY() + 5 < arena.getSpectatorSpawn().getBlockY()) { // if the player is still in the arena
+                                                                                            // bounds but fell down from the spawn
+                                                                                            // point
+                if (match.getKitType().getId().equals("SUMO") && shouldProcessVoidDeath(match, player)) {
                     eliminateWithoutDeathEvent(match, player);
                     player.teleport(arena.getSpectatorSpawn());
                 }
+            }
+        }
+    }
 
-                event.setCancelled(true);
-            }
-        } else if (to.getBlockY() + 5 < arena.getSpectatorSpawn().getBlockY()) { // if the player is still in the arena
-                                                                                 // bounds but fell down from the spawn
-                                                                                 // point
-            if (match.getKitType().getId().equals("SUMO") && shouldProcessVoidDeath(match, player)) {
-                eliminateWithoutDeathEvent(match, player);
-                player.teleport(arena.getSpectatorSpawn());
-            }
+    private void applyBoundaryPolicy(PlayerMoveEvent event, Player player, Cuboid bounds, Location fallbackSpawn) {
+        UUID uuid = player.getUniqueId();
+        long now = System.nanoTime();
+        Long lastPush = lastBoundaryPushNanos.get(uuid);
+        boolean canSoftPush = lastPush == null || (now - lastPush) >= ArenaBoundaryPolicy.PUSH_COOLDOWN_NANOS;
+
+        ArenaBoundaryPolicy.Decision decision = ArenaBoundaryPolicy.resolve(
+                bounds,
+                event.getFrom(),
+                event.getTo(),
+                player.getVelocity(),
+                fallbackSpawn,
+                canSoftPush
+        );
+
+        switch (decision.getType()) {
+            case SOFT_PUSH:
+                outsideSoftBoundary.put(uuid, Boolean.TRUE);
+                lastBoundaryPushNanos.put(uuid, now);
+                player.setVelocity(decision.getVelocity());
+                break;
+            case HARD_CLAMP:
+                outsideSoftBoundary.remove(uuid);
+                lastBoundaryPushNanos.put(uuid, now);
+                event.setTo(decision.getClampedLocation());
+                player.setVelocity(decision.getVelocity());
+                break;
+            case ALLOW:
+            default:
+                outsideSoftBoundary.put(uuid, Boolean.TRUE);
+                break;
         }
     }
 
