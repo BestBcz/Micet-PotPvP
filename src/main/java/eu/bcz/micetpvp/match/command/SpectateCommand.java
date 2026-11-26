@@ -102,7 +102,7 @@ public final class SpectateCommand {
                     return;
                 }
 
-                currentlySpectating.removeSpectator(sender);
+                currentlySpectating.removeSpectator(sender, false);
             }
 
             targetMatch.addSpectator(sender, teleportTo);

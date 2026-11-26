@@ -74,7 +74,7 @@ public class EventsMenu extends Menu {
                         }
                         game.add(player);
                     } else {
-                        game.addSpectator(player);
+                        game.addSpectator(player, true);
                     }
                 }
             });

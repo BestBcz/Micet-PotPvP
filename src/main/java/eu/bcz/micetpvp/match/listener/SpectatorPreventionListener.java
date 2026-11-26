@@ -10,9 +10,11 @@ import eu.bcz.micetpvp.util.VisibilityUtils;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.FoodLevelChangeEvent;
@@ -25,6 +27,7 @@ import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerPickupItemEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.InventoryHolder;
@@ -44,6 +47,25 @@ public final class SpectatorPreventionListener implements Listener {
         if (event.getEntity() instanceof Player
                 && MicetPvP.getInstance().getMatchHandler().isSpectatingMatch((Player) event.getEntity())) {
             event.setCancelled(true);
+        }
+    }
+
+    /**
+     * Prevent spectators (including active CREATIVE spectators) from opening
+     * arena containers, flipping switches, or triggering pressure plates while
+     * keeping spectator hotbar item clicks working normally.
+     */
+    @EventHandler(priority = EventPriority.LOW)
+    public void onSpectatorBlockInteract(PlayerInteractEvent event) {
+        if (!MicetPvP.getInstance().getMatchHandler().isSpectatingMatch(event.getPlayer())) {
+            return;
+        }
+
+        Action action = event.getAction();
+        if (action == Action.PHYSICAL) {
+            event.setCancelled(true);
+        } else if (action == Action.RIGHT_CLICK_BLOCK || action == Action.LEFT_CLICK_BLOCK) {
+            event.setUseInteractedBlock(Event.Result.DENY);
         }
     }
 

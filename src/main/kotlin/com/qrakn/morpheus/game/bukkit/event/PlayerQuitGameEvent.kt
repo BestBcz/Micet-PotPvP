@@ -18,6 +18,7 @@ class PlayerQuitGameEvent(val player: Player, val game: Game) : Event() {
         Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), {
             game.players.remove(player)
             game.spectators.remove(player)
+            game.creativeSpectators.remove(player.uniqueId)
         }, 1L)
     }
 

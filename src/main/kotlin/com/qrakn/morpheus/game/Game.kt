@@ -15,6 +15,7 @@ import org.bukkit.Location
 import org.bukkit.entity.Player
 import org.bukkit.potion.PotionEffect
 import org.bukkit.potion.PotionEffectType
+import java.util.UUID
 
 class Game(val event: GameEvent, val host: Player, val parameters: List<GameParameterOption>) {
 
@@ -23,15 +24,22 @@ class Game(val event: GameEvent, val host: Player, val parameters: List<GamePara
     var players = HashSet<Player>()
     val logic = event.getLogic(this)
     val spectators = HashSet<Player>()
+    val creativeSpectators = HashSet<UUID>()
     lateinit var arena: Arena
 
-    fun addSpectator(player: Player) {
+    @JvmOverloads
+    fun addSpectator(player: Player, creative: Boolean = false) {
         if (state == GameState.ENDED) {
             return
         }
 
         spectators.add(player)
         players.add(player)
+        if (creative) {
+            creativeSpectators.add(player.uniqueId)
+        } else {
+            creativeSpectators.remove(player.uniqueId)
+        }
 
         sendMessage(ChatColor.BLUE.toString() + "[Event] " + ChatColor.LIGHT_PURPLE + player.displayName + ChatColor.YELLOW + " is now spectating the event.")
 
@@ -57,6 +65,7 @@ class Game(val event: GameEvent, val host: Player, val parameters: List<GamePara
             return
         }
 
+        creativeSpectators.remove(player.uniqueId)
         players.add(player)
 
         sendMessage(ChatColor.BLUE.toString() + "[Event] " + ChatColor.LIGHT_PURPLE + player.displayName + ChatColor.YELLOW + " has joined the event!")
@@ -70,7 +79,7 @@ class Game(val event: GameEvent, val host: Player, val parameters: List<GamePara
         player.inventory.clear()
         player.inventory.heldItemSlot = 0
         player.inventory.armorContents = null
-        player.gameMode = GameMode.SURVIVAL
+        player.gameMode = if (creativeSpectators.contains(player.uniqueId)) GameMode.CREATIVE else GameMode.SURVIVAL
         player.allowFlight = true
         player.isFlying = true
         player.inventory.addItem(*event.getLobbyItems().toTypedArray())
@@ -93,6 +102,7 @@ class Game(val event: GameEvent, val host: Player, val parameters: List<GamePara
         }
         if (!player.isOnline || player.isDead) {
             players.remove(player)
+            creativeSpectators.remove(player.uniqueId)
         }
     }
 
@@ -138,6 +148,7 @@ class Game(val event: GameEvent, val host: Player, val parameters: List<GamePara
     }
 
     fun end() {
+        creativeSpectators.clear()
         arena.restore()
         Bukkit.getPluginManager().callEvent(GameStateChangeEvent(this, GameState.ENDED))
     }

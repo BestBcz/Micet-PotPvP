@@ -662,9 +662,11 @@ public final class Match {
 
         VisibilityUtils.updateVisibility(player);
         
-        // Keep spectators in survival. The client prints "gameMode.changed" for
-        // every game-mode packet, including the creative/survival round trip.
-        PatchedPlayerUtils.resetInventory(player, GameMode.SURVIVAL, true);
+        // In-match deaths and BedFight respawn waits stay in SURVIVAL so the client
+        // never spams "gameMode.changed". Active external spectators (/spec,
+        // spectate menu, /follow, etc.) use CREATIVE for full mobility.
+        GameMode spectatorGameMode = fromMatch ? GameMode.SURVIVAL : GameMode.CREATIVE;
+        PatchedPlayerUtils.resetInventory(player, spectatorGameMode, true);
         
         // Only skip the delayed inventory reset (which clears inventory) if ending
         // This preserves the rematch/requeue items given in endMatch

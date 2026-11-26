@@ -8,6 +8,8 @@ import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
+import org.bukkit.event.block.BlockBreakEvent
+import org.bukkit.event.block.BlockPlaceEvent
 import org.bukkit.event.entity.EntityDamageByEntityEvent
 import org.bukkit.event.entity.EntityDamageEvent
 import org.bukkit.event.entity.FoodLevelChangeEvent
@@ -42,23 +44,6 @@ class GameListeners : Listener {
         }
     }
 
-    /*@EventHandler
-    fun onPlayerQuitEvent(event: PlayerQuitEvent) {
-        val game = GameQueue.getCurrentGame(event.player)
-
-        if (game != null && game.players.contains(event.player)) {
-            Bukkit.getPluginManager().callEvent(PlayerQuitGameEvent(event.player, game))
-        }
-
-        val iterator = GameQueue.games.iterator()
-        while (iterator.hasNext()) {
-            val other = iterator.next()
-            if (other.host == event.player && other.state == GameState.QUEUED) {
-                iterator.remove()
-            }
-        }
-    }*/
-
     @EventHandler
     fun onPlayerQuitEvent(event: PlayerQuitEvent) {
         val game = GameQueue.getCurrentGame(event.player)
@@ -74,7 +59,7 @@ class GameListeners : Listener {
         while (iterator.hasNext()) {
             val other = iterator.next()
             if (other.host == event.player && other.state == GameState.QUEUED) {
-                iterator.forEach {player -> player.removePlayer(event.player)}
+                iterator.forEach { player -> player.removePlayer(event.player) }
             }
         }
     }
@@ -117,7 +102,6 @@ class GameListeners : Listener {
         }
     }
 
-
     @EventHandler
     fun onPlayerInteractEvent(event: PlayerInteractEvent) {
         val game = GameQueue.getCurrentGame(event.player)
@@ -128,6 +112,22 @@ class GameListeners : Listener {
             return
         }
 
+        if (game != null && game.spectators.contains(event.player)) {
+            event.isCancelled = true
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOW)
+    fun onSpectatorBlockBreak(event: BlockBreakEvent) {
+        val game = GameQueue.getCurrentGame(event.player)
+        if (game != null && game.spectators.contains(event.player)) {
+            event.isCancelled = true
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOW)
+    fun onSpectatorBlockPlace(event: BlockPlaceEvent) {
+        val game = GameQueue.getCurrentGame(event.player)
         if (game != null && game.spectators.contains(event.player)) {
             event.isCancelled = true
         }
