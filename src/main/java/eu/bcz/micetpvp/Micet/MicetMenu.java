@@ -5,6 +5,10 @@ import eu.bcz.micetpvp.locale.MenuText;
 import eu.revils.revilspvp.kt.command.Command;
 import eu.revils.revilspvp.kt.menu.Button;
 import eu.revils.revilspvp.kt.util.PlayerUtils;
+import net.md_5.bungee.api.chat.BaseComponent;
+import net.md_5.bungee.api.chat.ClickEvent;
+import net.md_5.bungee.api.chat.HoverEvent;
+import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -16,6 +20,9 @@ import org.bukkit.inventory.meta.SkullMeta;
 import java.util.*;
 
 public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
+
+    static final int STORE_SLOT = 45;
+    static final String STORE_URL = "https://micet.cc.cd/#shop";
 
     public MicetMenu() {
         super();
@@ -67,6 +74,15 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
                         "",
                         "&3&m⇒⇒&8&m-------------&3&m⇐⇐"),
                 Collections.singletonList("botduel")));
+
+        buttons.put(STORE_SLOT, new MicetButton(Material.GOLD_INGOT, (byte) 0,
+                MenuText.text(player, "ui.store"),
+                Arrays.asList(
+                        "&3&m⇒⇒&8&m------------------&3&m⇐⇐",
+                        MenuText.text(player, "ui.store-website"),
+                        MenuText.text(player, "ui.store-click-to-open"),
+                        "&3&m⇒⇒&8&m------------------&3&m⇐⇐"),
+                Collections.singletonList("[url] " + STORE_URL)));
 
         buttons.put(48, new MicetButton(Material.NETHER_STAR, (byte) 0,
                 MenuText.text(player, "ui.micet-community-contact"),
@@ -190,6 +206,10 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
                     }
                     if (cmd.equals("[close]")) {
                         player.closeInventory();
+                    } else if (cmd.startsWith("[url] ")) {
+                        String url = cmd.substring(6).trim();
+                        player.closeInventory();
+                        player.spigot().sendMessage(createUrlComponent(player, url));
                     } else if (cmd.startsWith("[connect] ")) {
                         String server = cmd.substring(10);
                         player.chat("/server " + server); // Fallback if no Bungee util
@@ -202,6 +222,20 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
             }
         }
     }
+    static TextComponent createUrlComponent(Player player, String url) {
+        BaseComponent[] parts = TextComponent.fromLegacyText(MenuText.text(player, "ui.store-chat-message", url));
+        ClickEvent click = new ClickEvent(ClickEvent.Action.OPEN_URL, url);
+        HoverEvent hover = new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                TextComponent.fromLegacyText(MenuText.text(player, "ui.store-chat-hover")));
+        TextComponent root = new TextComponent("");
+        for (BaseComponent part : parts) {
+            part.setClickEvent(click);
+            part.setHoverEvent(hover);
+            root.addExtra(part);
+        }
+        return root;
+    }
+
     @Override
     public String getTitle(Player player) {
         return ChatColor.translateAlternateColorCodes('&', MenuText.text(player, "ui.micet-server-menu"));
