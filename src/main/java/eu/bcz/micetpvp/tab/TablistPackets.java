@@ -64,6 +64,15 @@ final class TablistPackets extends PacketAdapter {
                 session.header = frame.header;
                 session.footer = frame.footer;
             }
+            session.modernDisplays.keySet().retainAll(frame.modernDisplays.keySet());
+            for (Map.Entry<UUID, TabFrame.ModernDisplay> item : frame.modernDisplays.entrySet()) {
+                TabFrame.ModernDisplay next = item.getValue();
+                TabFrame.ModernDisplay previous = session.modernDisplays.get(item.getKey());
+                if (previous == null || !previous.displayName.equals(next.displayName)) {
+                    session.modernDisplays.put(item.getKey(), next);
+                    sender.accept(viewer, info(next.profile, next.displayName, 0, 3));
+                }
+            }
             return;
         }
         for (int index = 0; index < session.entries.length; index++) {
@@ -109,12 +118,28 @@ final class TablistPackets extends PacketAdapter {
             if (!(viewer instanceof CraftPlayer)) return;
         }
         Session session = sessions.get(viewer.getUniqueId());
-        if (session == null || session.modern) return;
+        if (session == null) return;
         try {
             if (!(handle instanceof PacketPlayOutPlayerInfo)) return;
             GameProfile profile = (GameProfile) PROFILE.get(handle);
-            if (profile == null || session.owns(profile.getId())) return;
+            if (profile == null) return;
             int action = ACTION.getInt(handle); // Read the named field, not qLib's incorrect integer index.
+            if (session.modern) {
+                UUID id = profile.getId();
+                if (id != null) {
+                    if (action == 0 || action == 4) {
+                        session.modernDisplays.remove(id);
+                    } else if (action == 3) {
+                        TabFrame.ModernDisplay cached = session.modernDisplays.get(id);
+                        String incoming = (String) NAME.get(handle);
+                        if (cached != null && !Objects.equals(cached.displayName, incoming)) {
+                            session.modernDisplays.remove(id);
+                        }
+                    }
+                }
+                return;
+            }
+            if (session.owns(profile.getId())) return;
             if (action != 4) event.setCancelled(true);
         } catch (IllegalAccessException e) {
             throw new IllegalStateException("Cannot read native tab packet", e);
@@ -133,7 +158,13 @@ final class TablistPackets extends PacketAdapter {
             sender.accept(viewer, info(entry.profile, entry.profile.getName(), 0, 4));
             if (!session.modern) sender.accept(viewer, new PacketPlayOutScoreboardTeam(entry.team, 1));
         }
-        if (session.modern) sender.accept(viewer, header("", ""));
+        if (session.modern) {
+            for (TabFrame.ModernDisplay display : session.modernDisplays.values()) {
+                sender.accept(viewer, info(display.profile, null, 0, 3));
+            }
+            session.modernDisplays.clear();
+            sender.accept(viewer, header("", ""));
+        }
     }
 
     void close() {
@@ -207,6 +238,7 @@ final class TablistPackets extends PacketAdapter {
     private static final class Session {
         final boolean modern;
         final Entry[] entries;
+        final Map<UUID, TabFrame.ModernDisplay> modernDisplays = new ConcurrentHashMap<>();
         String header, footer;
 
         Session(Player viewer, boolean modern) {

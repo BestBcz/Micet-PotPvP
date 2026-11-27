@@ -1,7 +1,13 @@
 package eu.bcz.micetpvp.tab;
 
+import net.minecraft.util.com.mojang.authlib.GameProfile;
+
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /** Immutable, preformatted frame for both supported client protocols. */
 final class TabFrame {
@@ -15,6 +21,7 @@ final class TabFrame {
     final int width;
     final String header;
     final String footer;
+    final Map<UUID, ModernDisplay> modernDisplays;
     private final String[][] cells;
     private final int[][] pings;
 
@@ -23,6 +30,9 @@ final class TabFrame {
         width = builder.width;
         header = modern ? TabText.BRAND : "";
         footer = modern ? "&b" + builder.settings.address + "     &fQQ群: &b" + builder.settings.qqGroup : "";
+        modernDisplays = builder.modernDisplays.isEmpty()
+                ? Collections.emptyMap()
+                : Collections.unmodifiableMap(new LinkedHashMap<>(builder.modernDisplays));
         cells = new String[width][];
         pings = new int[width][];
         for (int x = 0; x < width; x++) {
@@ -47,7 +57,7 @@ final class TabFrame {
         final String color;
         final String queueSuffix;
 
-        Entry(String name, int ping) { this(name, ping, "&a", ""); }
+        Entry(String name, int ping) { this(name, ping, "&f", ""); }
 
         Entry(String name, int ping, String color, String queueSuffix) {
             this.name = name;
@@ -57,12 +67,23 @@ final class TabFrame {
         }
     }
 
+    static final class ModernDisplay {
+        final GameProfile profile;
+        final String displayName;
+
+        ModernDisplay(GameProfile profile, String displayName) {
+            this.profile = profile;
+            this.displayName = displayName;
+        }
+    }
+
     static final class Builder {
         private final boolean modern;
         private final int width;
         private final TablistSettings settings;
         private final String[][] cells;
         private final int[][] pings;
+        private final Map<UUID, ModernDisplay> modernDisplays = new LinkedHashMap<>();
 
         Builder(boolean modern, TablistSettings settings) {
             this.modern = modern;
@@ -119,6 +140,13 @@ final class TabFrame {
                 cells[x][y] = modern ? TabText.color(text) : TabText.cell(text);
                 pings[x][y] = entry.ping;
             }
+        }
+
+        Builder modernDisplay(GameProfile profile, String displayName) {
+            if (modern && profile != null && profile.getId() != null) {
+                modernDisplays.put(profile.getId(), new ModernDisplay(profile, TabText.color(displayName)));
+            }
+            return this;
         }
 
         TabFrame build() { return new TabFrame(this); }

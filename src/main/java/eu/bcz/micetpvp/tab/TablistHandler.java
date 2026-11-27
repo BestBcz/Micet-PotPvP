@@ -19,12 +19,17 @@ import eu.bcz.micetpvp.postmatchinv.PostMatchPlayer;
 import eu.bcz.micetpvp.queue.MatchQueueEntry;
 import eu.revils.revilspvp.kt.menu.Menu;
 import me.activated.core.api.player.PlayerData;
+import me.activated.core.api.rank.RankData;
 import me.activated.core.plugin.AquaCoreAPI;
 import net.frozenorb.qlib.tab.FrozenTabHandler;
 import net.frozenorb.qlib.tab.TabUtils;
 import net.frozenorb.qlib.util.PlayerUtils;
+import net.minecraft.server.v1_7_R4.EntityPlayer;
+import net.minecraft.util.com.mojang.authlib.GameProfile;
 import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
 import org.bukkit.Material;
+import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -40,15 +45,31 @@ import org.bukkit.scheduler.BukkitTask;
 import org.spigotmc.SpigotConfig;
 
 import java.util.*;
+import java.util.function.Function;
 import java.util.function.ToIntFunction;
 
 /**
  * Captures Bukkit state and sends complete tab frames on the main thread.
  */
 public final class TablistHandler implements Listener {
+    static final class TabRank {
+        static final TabRank DEFAULT = new TabRank(true, Integer.MIN_VALUE, ChatColor.WHITE.toString());
+
+        final boolean defaultRank;
+        final int weight;
+        final String color;
+
+        TabRank(boolean defaultRank, int weight, String color) {
+            this.defaultRank = defaultRank;
+            this.weight = weight;
+            this.color = color == null || color.isEmpty() ? ChatColor.WHITE.toString() : color;
+        }
+    }
+
     private final MicetPvP plugin;
     private final TablistSettings settings;
     private final ToIntFunction<Player> ping;
+    private final Function<Player, TabRank> rankResolver;
     private final ClickTracker clicks = new ClickTracker();
     private final Map<Match, Map<UUID, Integer>> finishedClicks = new IdentityHashMap<>();
     private volatile Map<UUID, TabFrame> frames = Collections.emptyMap();
@@ -58,13 +79,19 @@ public final class TablistHandler implements Listener {
     private long startedAt;
 
     public TablistHandler(MicetPvP plugin) {
-        this(plugin, new TablistSettings(plugin.getConfig()), PlayerUtils::getPing);
+        this(plugin, new TablistSettings(plugin.getConfig()), PlayerUtils::getPing, TablistHandler::aquaRank);
     }
 
     TablistHandler(MicetPvP plugin, TablistSettings settings, ToIntFunction<Player> ping) {
+        this(plugin, settings, ping, TablistHandler::aquaRank);
+    }
+
+    TablistHandler(MicetPvP plugin, TablistSettings settings, ToIntFunction<Player> ping,
+                   Function<Player, TabRank> rankResolver) {
         this.plugin = plugin;
         this.settings = settings;
         this.ping = ping;
+        this.rankResolver = rankResolver;
     }
 
     public void enable() {
@@ -104,15 +131,34 @@ public final class TablistHandler implements Listener {
                     && match.getTeam(player.getUniqueId()) != null) fighting++;
             clicks.count(player.getUniqueId(), now);
         }
-        publicPlayers.sort(Comparator.comparing(Player::getName, String.CASE_INSENSITIVE_ORDER)
+        Map<UUID, TabRank> ranks = new HashMap<>(humans.size());
+        Map<UUID, String> queueSuffixes = new HashMap<>(humans.size());
+        for (Player player : humans) {
+            TabRank resolved = rankResolver.apply(player);
+            ranks.put(player.getUniqueId(), resolved == null ? TabRank.DEFAULT : resolved);
+            queueSuffixes.put(player.getUniqueId(), plugin.getQueueHandler().getQueueSuffix(player));
+        }
+        publicPlayers.sort(Comparator
+                .<Player>comparingInt(player -> ranks.get(player.getUniqueId()).defaultRank ? 1 : 0)
+                .thenComparing(Comparator.comparingInt((Player player) -> ranks.get(player.getUniqueId()).weight).reversed())
+                .thenComparing(Player::getName, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(Player::getUniqueId));
         Map<UUID, TabFrame> updated = new HashMap<>();
         Set<Match> attached = Collections.newSetFromMap(new IdentityHashMap<>());
         for (Player viewer : humans) {
             if (TabUtils.is18(viewer)) {
-                // Keep the existing brand/contact header and footer only.
-                // Native player rows do not need a virtual information panel.
-                updated.put(viewer.getUniqueId(), new TabFrame.Builder(true, settings).build());
+                // Keep the existing brand/contact header and footer, plus rank colors on native rows.
+                TabFrame.Builder modern = new TabFrame.Builder(true, settings);
+                for (Player target : humans) {
+                    if (!canSeeInPlayerList(viewer, target)) continue;
+                    GameProfile targetProfile = playerProfile(target);
+                    String queueSuffix = queueSuffixes.getOrDefault(target.getUniqueId(), "");
+                    String displayName = ranks.get(target.getUniqueId()).color
+                            + TabText.plain(targetProfile.getName())
+                            + (queueSuffix.isEmpty() ? "" : " " + queueSuffix);
+                    modern.modernDisplay(targetProfile, displayName);
+                }
+                updated.put(viewer.getUniqueId(), modern.build());
                 continue;
             }
             Match match = plugin.getMatchHandler().getMatchPlayingOrSpectating(viewer);
@@ -121,9 +167,9 @@ public final class TablistHandler implements Listener {
                     publicPlayers.size(), queued, fighting, now);
             List<TabFrame.Entry> lobby = new ArrayList<>(), matches = new ArrayList<>();
             for (Player player : publicPlayers) {
-                String color = viewer.getUniqueId().equals(player.getUniqueId()) ? "&a" : "&f";
+                String color = ranks.get(player.getUniqueId()).color;
                 (inMatchGroup(player) ? matches : lobby).add(new TabFrame.Entry(player.getName(), ping.applyAsInt(player), color,
-                        plugin.getQueueHandler().getQueueSuffix(player)));
+                        queueSuffixes.getOrDefault(player.getUniqueId(), "")));
             }
             updated.put(viewer.getUniqueId(), frame.rosters(lobby, matches, now - startedAt).build());
         }
@@ -401,6 +447,59 @@ public final class TablistHandler implements Listener {
         if (player.hasMetadata("ModMode")) return true;
         PlayerData profile = profile(player);
         return profile != null && profile.isInStaffMode();
+    }
+
+    static TabRank resolveRank(RankData rank) {
+        if (rank == null || rank.isDefaultRank()) {
+            return TabRank.DEFAULT;
+        }
+        String style;
+        if (rank.getColor() != null) {
+            style = rank.getDisplayColor();
+        } else {
+            StringBuilder fallback = new StringBuilder(ChatColor.WHITE.toString());
+            if (rank.isBold()) fallback.append(ChatColor.BOLD);
+            if (rank.isItalic()) fallback.append(ChatColor.ITALIC);
+            style = fallback.toString();
+        }
+        return new TabRank(false, rank.getWeight(), style);
+    }
+
+    private static TabRank aquaRank(Player player) {
+        PlayerData data = profile(player);
+        if (data == null) return TabRank.DEFAULT;
+        try {
+            return resolveRank(data.getHighestRank());
+        } catch (RuntimeException | LinkageError unavailable) {
+            return TabRank.DEFAULT;
+        }
+    }
+
+    private static boolean canSeeInPlayerList(Player viewer, Player target) {
+        if (viewer == target || viewer.getUniqueId().equals(target.getUniqueId())) return true;
+        if (!(viewer instanceof CraftPlayer)) return true;
+        try {
+            return ((CraftPlayer) viewer).canSeeInPlayerList(target);
+        } catch (NullPointerException uninitializedTestStub) {
+            return true;
+        }
+    }
+
+    private static GameProfile playerProfile(Player player) {
+        if (player instanceof CraftPlayer) {
+            EntityPlayer handle = ((CraftPlayer) player).getHandle();
+            if (handle != null) {
+                try {
+                    GameProfile profile = handle.getDisguiseProfile();
+                    if (profile != null) return profile;
+                } catch (NullPointerException ignored) {
+                    // Fall back when unit test stubs do not populate CraftPlayer disguise fields.
+                }
+                GameProfile profile = handle.getProfile();
+                if (profile != null) return profile;
+            }
+        }
+        return new GameProfile(player.getUniqueId(), player.getName());
     }
 
     private static PlayerData profile(Player player) {

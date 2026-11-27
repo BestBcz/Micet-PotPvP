@@ -206,6 +206,96 @@ public class TablistProtocolTest {
         }
     }
 
+    @Test public void modernRankDisplaySyncUpdatesOnlyDisplayNamesWithoutTouchingSkinsTeamsOrSendingDuplicates() throws Exception {
+        try (Wire wire = new Wire(alice)) {
+            wire.add(alice.profile());
+            wire.add(bob.profile());
+            ScoreboardTeam team = new ScoreboardTeam(new Scoreboard(), "staff");
+            team.setPrefix("Staff ");
+            team.getPlayerNameSet().add("Bob");
+            wire.send(new PacketPlayOutScoreboardTeam(team, 0));
+            wire.send(spawn(bob.profile(), 42));
+
+            Info self = wire.client.infos.get(alice.id);
+            Info target = wire.client.infos.get(bob.id);
+            TabFrame initial = new TabFrame.Builder(true, new TablistSettings(new YamlConfiguration()))
+                    .modernDisplay(alice.profile(), "\u00a7fAlice")
+                    .modernDisplay(bob.profile(), "\u00a7c\u00a7lBob")
+                    .build();
+            wire.update(initial);
+
+            assertSame(self, wire.client.infos.get(alice.id));
+            assertSame(target, wire.client.infos.get(bob.id));
+            assertEquals("skin-Alice", wire.client.skin(alice.id));
+            assertEquals("skin-Bob", wire.client.skin(bob.id));
+            assertEquals("staff", wire.client.membership.get("Bob"));
+            assertEquals("Alice", wire.client.infos.get(alice.id).display);
+            assertEquals("Bob", wire.client.infos.get(bob.id).display);
+            assertTrue(wire.client.infos.get(alice.id).displayJson.contains("\"color\":\"white\""));
+            assertTrue(wire.client.infos.get(bob.id).displayJson.contains("\"color\":\"red\""));
+            assertTrue(wire.client.infos.get(bob.id).displayJson.contains("\"bold\":true"));
+            assertEquals(3, wire.emitted.size()); // 1 header/footer + 2 UPDATE_DISPLAY_NAME
+
+            wire.emitted.clear();
+            wire.update(initial);
+            assertTrue("Unchanged modern frame must not spam packets", wire.emitted.isEmpty());
+
+            TabFrame rankChanged = new TabFrame.Builder(true, new TablistSettings(new YamlConfiguration()))
+                    .modernDisplay(alice.profile(), "\u00a7fAlice")
+                    .modernDisplay(bob.profile(), "\u00a75\u00a7oBob")
+                    .build();
+            wire.update(rankChanged);
+            assertEquals("Only the changed target should receive UPDATE_DISPLAY_NAME", 1, wire.emitted.size());
+            assertTrue(wire.client.infos.get(bob.id).displayJson.contains("\"color\":\"dark_purple\""));
+            assertTrue(wire.client.infos.get(bob.id).displayJson.contains("\"italic\":true"));
+
+            // Vanish and re-appear: native packets pass untouched, cache invalidates, next update restores color.
+            wire.emitted.clear();
+            wire.send(TablistPackets.info(bob.profile(), "Bob", 0, 4));
+            assertNull(wire.client.infos.get(bob.id));
+            wire.add(bob.profile());
+            assertNull(wire.client.infos.get(bob.id).display);
+            wire.update(rankChanged);
+            assertEquals(1, wire.emitted.size());
+            assertEquals("Bob", wire.client.infos.get(bob.id).display);
+            assertTrue(wire.client.infos.get(bob.id).displayJson.contains("\"color\":\"dark_purple\""));
+        }
+    }
+
+    @Test public void shuttingDownModernTabWithRankDisplaysResetsDisplayNamesAndKeepsNativeProfiles() throws Exception {
+        try (Wire wire = new Wire(alice)) {
+            wire.add(alice.profile());
+            wire.add(bob.profile());
+            Info self = wire.client.infos.get(alice.id);
+            Info target = wire.client.infos.get(bob.id);
+            TabFrame frame = new TabFrame.Builder(true, new TablistSettings(new YamlConfiguration()))
+                    .modernDisplay(alice.profile(), "\u00a7fAlice")
+                    .modernDisplay(bob.profile(), "\u00a7cBob")
+                    .build();
+            wire.update(frame);
+            assertEquals("Bob", target.display);
+            wire.emitted.clear();
+
+            Field manager = field(ProtocolLibrary.class, "manager");
+            Object previous = manager.get(null);
+            ProtocolManager protocol = mock(ProtocolManager.class);
+            manager.set(null, protocol);
+            try { wire.packets.close(); wire.tick(); }
+            finally { manager.set(null, previous); }
+
+            verify(protocol).removePacketListener(wire.packets);
+            assertEquals(3, wire.emitted.size()); // 2 UPDATE_DISPLAY_NAME(null) + 1 header/footer clear
+            assertEquals(2, wire.client.infos.size());
+            assertSame(self, wire.client.infos.get(alice.id));
+            assertSame(target, wire.client.infos.get(bob.id));
+            assertNull(self.display);
+            assertNull(target.display);
+            assertEquals("skin-Bob", wire.client.skin(bob.id));
+            assertEquals("", wire.client.header);
+            assertEquals("", wire.client.footer);
+        }
+    }
+
     private TabFrame frame() { return new TabFrame.Builder(true, new TablistSettings(new YamlConfiguration())).build(); }
 
     private Viewer player(String name) throws Exception {
@@ -314,6 +404,7 @@ public class TablistProtocolTest {
         final GameProfile profile;
         int gamemode, ping;
         String display;
+        String displayJson;
         Info(GameProfile profile) { this.profile = profile; }
     }
 
@@ -340,14 +431,24 @@ public class TablistProtocolTest {
                     }
                     info = new Info(profile);
                     info.gamemode = data.a(); info.ping = data.a();
-                    info.display = data.readBoolean() ? ChatSerializer.a(data.c(32767)).c() : null;
+                    if (data.readBoolean()) {
+                        info.displayJson = data.c(32767);
+                        info.display = ChatSerializer.a(info.displayJson).c();
+                    } else {
+                        info.displayJson = null;
+                        info.display = null;
+                    }
                     infos.put(id, info);
                 } else if (action == 1 || action == 2) {
                     int value = data.a();
                     if (info != null) { if (action == 1) info.gamemode = value; else info.ping = value; }
                 } else if (action == 3) {
-                    String display = data.readBoolean() ? ChatSerializer.a(data.c(32767)).c() : null;
-                    if (info != null) info.display = display;
+                    String json = data.readBoolean() ? data.c(32767) : null;
+                    String display = json != null ? ChatSerializer.a(json).c() : null;
+                    if (info != null) {
+                        info.displayJson = json;
+                        info.display = display;
+                    }
                 }
             } else if (type == PacketPlayOutNamedEntitySpawn.class) {
                 int entity = data.a();

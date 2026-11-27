@@ -16,6 +16,7 @@ import eu.bcz.micetpvp.match.*;
 import eu.bcz.micetpvp.party.*;
 import eu.bcz.micetpvp.queue.*;
 import eu.revils.revilspvp.kt.uuid.UUIDCache;
+import me.activated.core.api.rank.RankData;
 import org.bukkit.*;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.craftbukkit.v1_7_R4.CraftServer;
@@ -399,7 +400,7 @@ public class TablistHandlerTest {
             TabFrame frame = frames().get(carol.getUniqueId());
             assertEquals("Online: 1", text(frame, 0, 8));
             assertEquals("In Matches: 2", text(frame, 0, 13));
-            assertEquals("\u00a7aCarol", frame.text(0, 9));
+            assertEquals("\u00a7fCarol", frame.text(0, 9));
             assertEquals("\u00a7fAlice", frame.text(0, 14));
             assertEquals("\u00a7fBob", frame.text(1, 14));
             assertEquals("Online: 3", text(frame, 1, 3));
@@ -411,7 +412,7 @@ public class TablistHandlerTest {
             assertEquals("In Matches: 3", text(frame, 0, 13));
             assertEquals("\u00a7dAlice", frame.text(0, 2));
             assertEquals("\u00a7bBob", frame.text(2, 2));
-            assertEquals("\u00a7aCarol", frame.text(2, 14));
+            assertEquals("\u00a7fCarol", frame.text(2, 14));
             set(match, "state", MatchState.ENDING);
             handler.refresh();
             assertEquals("In Matches: 3", text(frames().get(carol.getUniqueId()), 0, 13));
@@ -421,9 +422,129 @@ public class TablistHandlerTest {
             assertEquals("Online: 3", text(frame, 0, 8));
             assertEquals("In Matches: 0", text(frame, 0, 13));
             assertEquals("\u00a7fAlice", frame.text(0, 9));
-            assertEquals("\u00a7aCarol", frame.text(2, 9));
+            assertEquals("\u00a7fCarol", frame.text(2, 9));
             assertEquals("", text(frame, 0, 14));
         }
+    }
+
+    @Test public void resolveRankEnforcesWhiteForDefaultAndUsesFullDisplayStyleForSpecialRanks() throws Exception {
+        assertTrue(TablistHandler.resolveRank(null).defaultRank);
+        assertEquals("\u00a7f", TablistHandler.resolveRank(null).color);
+
+        RankData defaultRank = rank(true, 50, ChatColor.GREEN, true, true);
+        TablistHandler.TabRank resolvedDefault = TablistHandler.resolveRank(defaultRank);
+        assertTrue(resolvedDefault.defaultRank);
+        assertEquals("\u00a7f", resolvedDefault.color);
+
+        TablistHandler.TabRank famous = TablistHandler.resolveRank(rank(false, 200, ChatColor.RED, false, false));
+        assertFalse(famous.defaultRank);
+        assertEquals(200, famous.weight);
+        assertEquals("\u00a7c", famous.color);
+
+        TablistHandler.TabRank media = TablistHandler.resolveRank(rank(false, 150, ChatColor.DARK_PURPLE, false, true));
+        assertFalse(media.defaultRank);
+        assertEquals(150, media.weight);
+        assertEquals("\u00a75\u00a7o", media.color);
+
+        TablistHandler.TabRank owner = TablistHandler.resolveRank(rank(false, 550, ChatColor.DARK_RED, true, true));
+        assertFalse(owner.defaultRank);
+        assertEquals(550, owner.weight);
+        assertEquals("\u00a74\u00a7l\u00a7o", owner.color);
+
+        TablistHandler.TabRank nullColor = TablistHandler.resolveRank(rank(false, 10, null, true, false));
+        assertFalse(nullColor.defaultRank);
+        assertEquals(10, nullColor.weight);
+        assertEquals("\u00a7f\u00a7l", nullColor.color);
+    }
+
+    @Test public void legacyRostersSortSpecialRanksBeforeDefaultByWeightAndUseRankColorsForSelfAndOthers() throws Exception {
+        Player dave = player("Dave");
+        Player erin = player("Erin");
+        Map<UUID, TablistHandler.TabRank> rankById = new HashMap<>();
+        rankById.put(alice.getUniqueId(), TablistHandler.resolveRank(rank(true, 50, ChatColor.GREEN, false, false)));
+        rankById.put(bob.getUniqueId(), TablistHandler.resolveRank(rank(false, 200, ChatColor.RED, false, false)));
+        rankById.put(carol.getUniqueId(), TablistHandler.resolveRank(rank(false, 200, ChatColor.DARK_PURPLE, false, true)));
+        rankById.put(dave.getUniqueId(), TablistHandler.resolveRank(rank(false, 550, ChatColor.DARK_RED, true, false)));
+        rankById.put(erin.getUniqueId(), TablistHandler.resolveRank(rank(false, 10, ChatColor.YELLOW, false, false)));
+
+        handler = new TablistHandler(plugin, new TablistSettings(new YamlConfiguration()), p -> 35,
+                p -> rankById.getOrDefault(p.getUniqueId(), TablistHandler.TabRank.DEFAULT));
+        set(handler, "running", true);
+        for (Player viewer : players.values()) connect(viewer, 5);
+
+        handler.refresh();
+        for (Player viewer : Arrays.asList(alice, bob, dave)) {
+            TabFrame frame = frames().get(viewer.getUniqueId());
+            assertEquals("\u00a74\u00a7lDave", frame.text(0, 9));
+            assertEquals("\u00a7cBob", frame.text(1, 9));
+            assertEquals("\u00a75\u00a7oCarol", frame.text(2, 9));
+            assertEquals("\u00a7eErin", frame.text(0, 10));
+            assertEquals("\u00a7fAlice", frame.text(1, 10));
+        }
+
+        Match match = match(MatchKind.PARTY_FFA, team(alice), team(bob), team(dave));
+        playing.put(alice.getUniqueId(), match);
+        playing.put(bob.getUniqueId(), match);
+        playing.put(dave.getUniqueId(), match);
+        handler.refresh();
+        TabFrame frame = frames().get(alice.getUniqueId());
+        assertEquals("Online: 2", text(frame, 0, 8));
+        assertEquals("\u00a75\u00a7oCarol", frame.text(0, 9));
+        assertEquals("\u00a7eErin", frame.text(1, 9));
+        assertEquals("In Matches: 3", text(frame, 0, 13));
+        assertEquals("\u00a74\u00a7lDave", frame.text(0, 14));
+        assertEquals("\u00a7cBob", frame.text(1, 14));
+        assertEquals("\u00a7fAlice", frame.text(2, 14));
+    }
+
+    @Test public void modernRefreshPopulatesRankDisplayNamesOnlyForVisibleHumansAndSkipsBotsAndHiddenPlayers() throws Exception {
+        Player bot = player("BotUser");
+        Player hidden = player("VanishedStaff");
+        BotStoragePolicy.quarantine(bot.getUniqueId());
+        field(CraftPlayer.class, "hiddenPlayers").set(alice, Collections.singleton(hidden.getUniqueId()));
+        field(CraftPlayer.class, "entityOnlyHiddenPlayers").set(alice, Collections.singleton(bob.getUniqueId()));
+
+        Map<UUID, TablistHandler.TabRank> rankById = new HashMap<>();
+        rankById.put(alice.getUniqueId(), TablistHandler.TabRank.DEFAULT);
+        rankById.put(bob.getUniqueId(), TablistHandler.resolveRank(rank(false, 200, ChatColor.RED, false, false)));
+        rankById.put(carol.getUniqueId(), TablistHandler.resolveRank(rank(false, 150, ChatColor.DARK_PURPLE, false, true)));
+        rankById.put(hidden.getUniqueId(), TablistHandler.resolveRank(rank(false, 400, ChatColor.DARK_RED, true, false)));
+
+        MatchQueue queue = allocate(MatchQueue.class);
+        set(queue, "kitType", kit);
+        set(queue, "ranked", false);
+        SoloMatchQueueEntry queued = allocate(SoloMatchQueueEntry.class);
+        field(MatchQueueEntry.class, "queue").set(queued, queue);
+        field(MatchQueueEntry.class, "timeJoined").set(queued, java.time.Instant.now());
+        set(queued, "player", bob.getUniqueId());
+        @SuppressWarnings("unchecked") Map<UUID, SoloMatchQueueEntry> solo =
+                (Map<UUID, SoloMatchQueueEntry>) field(QueueHandler.class, "soloQueueCache").get(plugin.getQueueHandler());
+        solo.put(bob.getUniqueId(), queued);
+
+        handler = new TablistHandler(plugin, new TablistSettings(new YamlConfiguration()), p -> 35,
+                p -> rankById.getOrDefault(p.getUniqueId(), TablistHandler.TabRank.DEFAULT));
+        set(handler, "running", true);
+        for (Player viewer : players.values()) connect(viewer, 47);
+
+        handler.refresh();
+        TabFrame frame = frames().get(alice.getUniqueId());
+        for (int x = 0; x < frame.width; x++) for (int y = 0; y < 20; y++) assertEquals("", frame.text(x, y));
+        assertEquals(3, frame.modernDisplays.size());
+        assertEquals("\u00a7fAlice", frame.modernDisplays.get(alice.getUniqueId()).displayName);
+        assertEquals("\u00a7cBob \u00a7b[Test kit]", frame.modernDisplays.get(bob.getUniqueId()).displayName);
+        assertEquals("\u00a75\u00a7oCarol", frame.modernDisplays.get(carol.getUniqueId()).displayName);
+        assertFalse(frame.modernDisplays.containsKey(bot.getUniqueId()));
+        assertFalse(frame.modernDisplays.containsKey(hidden.getUniqueId()));
+    }
+
+    private static RankData rank(boolean isDefault, int weight, ChatColor color, boolean bold, boolean italic) throws Exception {
+        RankData rank = allocate(RankData.class);
+        set(rank, "defaultRank", isDefault);
+        set(rank, "weight", weight);
+        set(rank, "color", color);
+        set(rank, "bold", bold);
+        set(rank, "italic", italic);
+        return rank;
     }
 
     @SuppressWarnings("unchecked") private Map<UUID, TabFrame> frames() throws Exception {
@@ -455,7 +576,7 @@ public class TablistHandlerTest {
                 assertEquals("Your Profile", client.text(6));
                 assertEquals("Alice", client.text(27));
                 assertEquals("Bob [Test kit]", client.text(28));
-                assertTrue(frame.text(0, 9).startsWith("\u00a7a"));
+                assertTrue(frame.text(0, 9).startsWith("\u00a7f"));
                 assertFalse(frame.text(0, 9).contains("\u00a7l"));
                 assertEquals("Micet REv2", client.text(1));
                 assertEquals("Micet.cc", client.text(57));
