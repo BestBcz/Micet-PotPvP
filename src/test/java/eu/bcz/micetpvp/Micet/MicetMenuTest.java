@@ -144,4 +144,28 @@ public class MicetMenuTest {
             }
         }
     }
+
+    @Test
+    public void profileButtonReusesOnlinePlayerTexturesProfileWhenAvailable() throws Exception {
+        CraftPlayer player = viewer("Xu_Chun");
+        net.minecraft.util.com.mojang.authlib.GameProfile texturedProfile =
+                new net.minecraft.util.com.mojang.authlib.GameProfile(player.getUniqueId(), "Xu_Chun");
+        texturedProfile.getProperties().put("textures",
+                new net.minecraft.util.com.mojang.authlib.properties.Property("textures", "dummyValue", "dummySig"));
+        when(player.getProfile()).thenReturn(texturedProfile);
+
+        MicetMenu menu = new MicetMenu();
+        Button profileButton = menu.getButtons(player).get(0);
+        org.bukkit.inventory.ItemStack item = profileButton.getButtonItem(player);
+
+        assertEquals(Material.SKULL_ITEM, item.getType());
+        org.bukkit.inventory.meta.SkullMeta meta = (org.bukkit.inventory.meta.SkullMeta) item.getItemMeta();
+        java.lang.reflect.Field profileField = meta.getClass().getDeclaredField("profile");
+        profileField.setAccessible(true);
+        net.minecraft.util.com.mojang.authlib.GameProfile applied =
+                (net.minecraft.util.com.mojang.authlib.GameProfile) profileField.get(meta);
+        assertNotNull(applied);
+        assertEquals("Xu_Chun", applied.getName());
+        assertTrue(applied.getProperties().containsKey("textures"));
+    }
 }

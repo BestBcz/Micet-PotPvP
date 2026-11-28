@@ -189,10 +189,31 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
             ItemStack item = super.getButtonItem(player);
             if (material == Material.SKULL_ITEM && data == 3) {
                 SkullMeta meta = (SkullMeta) item.getItemMeta();
-                meta.setOwner(player.getName());
+                if (!applyOnlinePlayerProfile(meta, player)) {
+                    meta.setOwner(player.getName());
+                }
                 item.setItemMeta(meta);
             }
             return item;
+        }
+
+        private boolean applyOnlinePlayerProfile(SkullMeta meta, Player player) {
+            if (meta == null || !(player instanceof org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer)) {
+                return false;
+            }
+            try {
+                net.minecraft.util.com.mojang.authlib.GameProfile profile =
+                        ((org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer) player).getProfile();
+                if (profile == null || !profile.getProperties().containsKey("textures")) {
+                    return false;
+                }
+                java.lang.reflect.Field profileField = meta.getClass().getDeclaredField("profile");
+                profileField.setAccessible(true);
+                profileField.set(meta, profile);
+                return true;
+            } catch (ReflectiveOperationException ignored) {
+                return false;
+            }
         }
 
         @Override
