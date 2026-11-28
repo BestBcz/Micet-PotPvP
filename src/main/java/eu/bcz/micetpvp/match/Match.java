@@ -628,8 +628,8 @@ public final class Match {
     // fromMatch indicates if they were a player immediately before spectating.
     // we use this for things like teleporting and messages
     public void addSpectator(Player player, Player target, boolean fromMatch) {
-        if (!fromMatch && state == MatchState.ENDING) {
-            player.sendMessage(ChatColor.RED + "This match is no longer available for spectating.");
+        if (!fromMatch && (state == MatchState.ENDING || state == MatchState.TERMINATED)) {
+            player.sendMessage(MicetPvP.getInstance().getMessageConfig().get("match.no-longer-available"));
             return;
         }
 

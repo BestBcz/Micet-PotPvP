@@ -6,6 +6,7 @@ import eu.bcz.micetpvp.setting.SettingHandler;
 import eu.bcz.micetpvp.validation.MicetPvPValidation;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchHandler;
+import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.match.MatchTeam;
 import eu.revils.revilspvp.kt.command.Command;
 import eu.revils.revilspvp.kt.command.data.parameter.Param;
@@ -49,6 +50,11 @@ public final class SpectateCommand {
             return;
         }
 
+        if (targetMatch.getState() == MatchState.ENDING || targetMatch.getState() == MatchState.TERMINATED) {
+            sender.sendMessage(MicetPvP.getInstance().getMessageConfig().get("match.no-longer-available"));
+            return;
+        }
+
         // boolean bypassesSpectating =
         // MicetPvP.getInstance().getTournamentHandler().isInTournament(targetMatch);
         boolean bypassesSpectating = false;
@@ -75,8 +81,11 @@ public final class SpectateCommand {
                 UUID teamAPlayer = teamA.getFirstMember();
                 UUID teamBPlayer = teamB.getFirstMember();
 
-                if (!settingHandler.getSetting(Bukkit.getPlayer(teamAPlayer), Setting.ALLOW_SPECTATORS) ||
-                        !settingHandler.getSetting(Bukkit.getPlayer(teamBPlayer), Setting.ALLOW_SPECTATORS)) {
+                Player playerA = Bukkit.getPlayer(teamAPlayer);
+                Player playerB = Bukkit.getPlayer(teamBPlayer);
+
+                if ((playerA != null && !settingHandler.getSetting(playerA, Setting.ALLOW_SPECTATORS)) ||
+                        (playerB != null && !settingHandler.getSetting(playerB, Setting.ALLOW_SPECTATORS))) {
                     sender.sendMessage(
                             MicetPvP.getInstance().getMessageConfig().get("match.spectate.not-all-allowed"));
                     return;

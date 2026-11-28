@@ -49,11 +49,12 @@ public final class OtherPartiesMenu extends PaginatedMenu {
                 continue;
             }
 
-            if (!lobbyHandler.isInLobby(Bukkit.getPlayer(party.getLeader()))) {
+            Player leader = Bukkit.getPlayer(party.getLeader());
+            if (leader == null || !lobbyHandler.isInLobby(leader)) {
                 continue;
             }
 
-            if (!settingHandler.getSetting(Bukkit.getPlayer(party.getLeader()), Setting.RECEIVE_DUELS)) {
+            if (!settingHandler.getSetting(leader, Setting.RECEIVE_DUELS)) {
                 continue;
             }
 

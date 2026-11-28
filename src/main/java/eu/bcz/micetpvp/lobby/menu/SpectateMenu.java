@@ -42,7 +42,7 @@ public final class SpectateMenu extends PaginatedMenu {
                 continue;
             }
             
-            if (match.getState() == MatchState.ENDING) {
+            if (match.getState() == MatchState.ENDING || match.getState() == MatchState.TERMINATED) {
                 continue;
             }
             
@@ -52,9 +52,13 @@ public final class SpectateMenu extends PaginatedMenu {
                 
                 for (MatchTeam team : match.getTeams()) {
                     for (UUID member : team.getAliveMembers()) {
+                        Player memberPlayer = Bukkit.getPlayer(member);
+                        if (memberPlayer == null) {
+                            continue;
+                        }
                         numTotalPlayers++;
                         
-                        if (!settingHandler.getSetting(Bukkit.getPlayer(member), Setting.ALLOW_SPECTATORS)) {
+                        if (!settingHandler.getSetting(memberPlayer, Setting.ALLOW_SPECTATORS)) {
                             numSpecDisabled++;
                         }
                     }
@@ -62,7 +66,7 @@ public final class SpectateMenu extends PaginatedMenu {
                 
                 // if >= 50% of participants have spectators disabled
                 // we won't render this match in the menu
-                if ((float) numSpecDisabled / (float) numTotalPlayers >= 0.5) {
+                if (numTotalPlayers == 0 || (float) numSpecDisabled / (float) numTotalPlayers >= 0.5) {
                     continue;
                 }
             }

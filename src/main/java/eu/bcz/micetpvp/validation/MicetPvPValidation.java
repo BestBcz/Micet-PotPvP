@@ -151,12 +151,13 @@ public final class MicetPvPValidation {
             return false;
         }
 
-        if (!isInLobby(Bukkit.getPlayer(target.getLeader()))) {
+        Player targetLeader = Bukkit.getPlayer(target.getLeader());
+        if (targetLeader == null || !isInLobby(targetLeader)) {
             initiator.sendMessage(TARGET_PARTY_NOT_IN_LOBBY);
             return false;
         }
 
-        if (!getSetting(Bukkit.getPlayer(target.getLeader()), Setting.RECEIVE_DUELS)) {
+        if (!getSetting(targetLeader, Setting.RECEIVE_DUELS)) {
             initiator.sendMessage(TARGET_PARTY_HAS_DUELS_DISABLED);
             return false;
         }

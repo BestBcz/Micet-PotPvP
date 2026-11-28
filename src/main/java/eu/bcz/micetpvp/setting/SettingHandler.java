@@ -53,6 +53,9 @@ public final class SettingHandler {
      * @return If the setting is, after considered defaults and player customizations, enabled.
      */
     public boolean getSetting(Player player, Setting setting) {
+        if (player == null) {
+            return setting.getDefaultValue();
+        }
         Map<Setting, Boolean> playerSettings = settingsData.getOrDefault(player.getUniqueId(), ImmutableMap.of());
         return playerSettings.getOrDefault(setting, setting.getDefaultValue());
     }
