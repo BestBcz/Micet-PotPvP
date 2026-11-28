@@ -537,6 +537,102 @@ public class TablistHandlerTest {
         assertFalse(frame.modernDisplays.containsKey(hidden.getUniqueId()));
     }
 
+    @Test public void resolveRankAppliesCustomNameColorWhilePreservingRankOrderAndFallback() throws Exception {
+        RankData defaultRank = rank(true, 50, ChatColor.GREEN, false, false);
+        TablistHandler.TabRank defaultCustom = TablistHandler.resolveRank(defaultRank, "\u00a7c\u00a7l");
+        assertTrue(defaultCustom.defaultRank);
+        assertEquals(Integer.MIN_VALUE, defaultCustom.weight);
+        assertEquals("\u00a7c\u00a7l", defaultCustom.color);
+
+        RankData vipRank = rank(false, 200, ChatColor.RED, false, false);
+        TablistHandler.TabRank vipCustom = TablistHandler.resolveRank(vipRank, "\u00a7b\u00a7o");
+        assertFalse(vipCustom.defaultRank);
+        assertEquals(200, vipCustom.weight);
+        assertEquals("\u00a7b\u00a7o", vipCustom.color);
+
+        TablistHandler.TabRank vipFallbackNull = TablistHandler.resolveRank(vipRank, null);
+        assertFalse(vipFallbackNull.defaultRank);
+        assertEquals(200, vipFallbackNull.weight);
+        assertEquals("\u00a7c", vipFallbackNull.color);
+
+        TablistHandler.TabRank vipFallbackEmpty = TablistHandler.resolveRank(vipRank, "");
+        assertEquals("\u00a7c", vipFallbackEmpty.color);
+
+        TablistHandler.TabRank nullRankCustom = TablistHandler.resolveRank(null, "\u00a76");
+        assertTrue(nullRankCustom.defaultRank);
+        assertEquals("\u00a76", nullRankCustom.color);
+    }
+
+    @Test public void legacyMatchUsesCustomColorsOnlyInBottomRostersAndKeepsOpponentPanelControlledByMicetPvP() throws Exception {
+        Map<UUID, TablistHandler.TabRank> rankById = new HashMap<>();
+        rankById.put(alice.getUniqueId(), TablistHandler.resolveRank(rank(true, 50, ChatColor.GREEN, false, false), "\u00a76\u00a7l"));
+        rankById.put(bob.getUniqueId(), TablistHandler.resolveRank(rank(false, 200, ChatColor.RED, false, false), "\u00a7d\u00a7o"));
+        rankById.put(carol.getUniqueId(), TablistHandler.resolveRank(rank(false, 400, ChatColor.DARK_RED, false, false), null));
+
+        handler = new TablistHandler(plugin, new TablistSettings(new YamlConfiguration()), p -> 35,
+                p -> rankById.getOrDefault(p.getUniqueId(), TablistHandler.TabRank.DEFAULT));
+        set(handler, "running", true);
+        for (Player viewer : players.values()) connect(viewer, 5);
+
+        Match match = duel();
+        playing.put(alice.getUniqueId(), match);
+        playing.put(bob.getUniqueId(), match);
+        handler.refreshNow();
+
+        TabFrame aliceFrame = frames().get(alice.getUniqueId());
+        // Top versus panel remains strictly controlled by MicetPvP / qLib colors.
+        assertEquals("\u00a7aAlice", aliceFrame.text(0, 2));
+        assertEquals("\u00a7cBob", aliceFrame.text(2, 2));
+        // Bottom Online & In Matches rosters use /color while preserving Rank weight sorting.
+        assertEquals("Online: 1", text(aliceFrame, 0, 8));
+        assertEquals("\u00a74Carol", aliceFrame.text(0, 9));
+        assertEquals("In Matches: 2", text(aliceFrame, 0, 13));
+        assertEquals("\u00a7d\u00a7oBob", aliceFrame.text(0, 14));
+        assertEquals("\u00a76\u00a7lAlice", aliceFrame.text(1, 14));
+
+        // External spectator sees pink/aqua on top versus panel, and custom/rank colors sorted by rank below.
+        spectating.put(carol.getUniqueId(), match);
+        match.getSpectators().add(carol.getUniqueId());
+        handler.refreshNow();
+
+        TabFrame carolFrame = frames().get(carol.getUniqueId());
+        assertEquals("\u00a7dAlice", carolFrame.text(0, 2));
+        assertEquals("\u00a7bBob", carolFrame.text(2, 2));
+        assertEquals("In Matches: 3", text(carolFrame, 0, 13));
+        assertEquals("\u00a74Carol", carolFrame.text(0, 14));
+        assertEquals("\u00a7d\u00a7oBob", carolFrame.text(1, 14));
+        assertEquals("\u00a76\u00a7lAlice", carolFrame.text(2, 14));
+    }
+
+    @Test public void modernDisplaysUseCustomNameColorsInBothLobbyAndMatch() throws Exception {
+        Map<UUID, TablistHandler.TabRank> rankById = new HashMap<>();
+        rankById.put(alice.getUniqueId(), TablistHandler.resolveRank(rank(true, 50, ChatColor.GREEN, false, false), "\u00a76\u00a7l"));
+        rankById.put(bob.getUniqueId(), TablistHandler.resolveRank(rank(false, 200, ChatColor.RED, false, false), "\u00a7b\u00a7o"));
+        rankById.put(carol.getUniqueId(), TablistHandler.resolveRank(rank(false, 400, ChatColor.DARK_RED, false, false), null));
+
+        handler = new TablistHandler(plugin, new TablistSettings(new YamlConfiguration()), p -> 35,
+                p -> rankById.getOrDefault(p.getUniqueId(), TablistHandler.TabRank.DEFAULT));
+        set(handler, "running", true);
+        for (Player viewer : players.values()) connect(viewer, 47);
+
+        // Lobby state
+        handler.refreshNow();
+        TabFrame lobbyFrame = frames().get(alice.getUniqueId());
+        assertEquals("\u00a76\u00a7lAlice", lobbyFrame.modernDisplays.get(alice.getUniqueId()).displayName);
+        assertEquals("\u00a7b\u00a7oBob", lobbyFrame.modernDisplays.get(bob.getUniqueId()).displayName);
+        assertEquals("\u00a74Carol", lobbyFrame.modernDisplays.get(carol.getUniqueId()).displayName);
+
+        // Match state (1.8 UPDATE_DISPLAY_NAME remains custom /color independently of ScoreboardTeam above-head colors)
+        Match match = duel();
+        playing.put(alice.getUniqueId(), match);
+        playing.put(bob.getUniqueId(), match);
+        handler.refreshNow();
+        TabFrame matchFrame = frames().get(alice.getUniqueId());
+        assertEquals("\u00a76\u00a7lAlice", matchFrame.modernDisplays.get(alice.getUniqueId()).displayName);
+        assertEquals("\u00a7b\u00a7oBob", matchFrame.modernDisplays.get(bob.getUniqueId()).displayName);
+        assertEquals("\u00a74Carol", matchFrame.modernDisplays.get(carol.getUniqueId()).displayName);
+    }
+
     private static RankData rank(boolean isDefault, int weight, ChatColor color, boolean bold, boolean italic) throws Exception {
         RankData rank = allocate(RankData.class);
         set(rank, "defaultRank", isDefault);

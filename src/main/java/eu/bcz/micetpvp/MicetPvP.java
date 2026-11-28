@@ -167,6 +167,7 @@ public final class MicetPvP extends JavaPlugin {
     private MicetPvPCache cache = new MicetPvPCache();
     @Getter
     private eu.bcz.micetpvp.util.MessageConfig messageConfig;
+    @Getter
     private eu.bcz.micetpvp.tab.TablistHandler tablistHandler;
     private AutomaticRestartHandler automaticRestartHandler;
 
@@ -254,6 +255,12 @@ public final class MicetPvP extends JavaPlugin {
                         new eu.bcz.micetpvp.nametag.AquaManagedTagNametagListener(), this);
             } catch (LinkageError error) {
                 getLogger().warning("AquaCore tag event API is incompatible; immediate nametag refresh is disabled.");
+            }
+            try {
+                getServer().getPluginManager().registerEvents(
+                        new eu.bcz.micetpvp.nametag.AquaNameColorListener(), this);
+            } catch (LinkageError error) {
+                getLogger().warning("AquaCore name color event API is incompatible; immediate /color refresh is disabled.");
             }
         }
 

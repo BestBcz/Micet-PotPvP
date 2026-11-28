@@ -1,8 +1,12 @@
 package eu.bcz.micetpvp.nametag;
 
+import com.qrakn.morpheus.game.Game;
+import com.qrakn.morpheus.game.GameQueue;
+import com.qrakn.morpheus.game.GameState;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.follow.FollowHandler;
 import eu.bcz.micetpvp.Micet.botduel.BotDuelHandler;
+import eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchHandler;
 import eu.bcz.micetpvp.match.MatchTeam;
@@ -27,7 +31,7 @@ public final class MicetPvPNametagProvider extends NametagProvider {
 
     @Override
     public NametagInfo fetchNametag(Player toRefresh, Player refreshFor) {
-        ChatColor prefixColor = getNameColor(toRefresh, refreshFor);
+        String prefixStyle = getNameColorStyle(toRefresh, refreshFor);
 
         // Get AquaCore prefix (tag + rank prefix) and suffix (rank suffix)
         String aquaPrefix = getAquaCorePrefix(toRefresh);
@@ -39,34 +43,48 @@ public final class MicetPvPNametagProvider extends NametagProvider {
 
         // No space between prefix and player name - compact format
         // e.g. "[Admin]BestBcz" instead of "[Admin] BestBcz"
+        String[] formatted = formatPrefixAndSuffix(aquaPrefix, prefixStyle, queueSuffix + aquaSuffix);
+        return createNametag(formatted[0], formatted[1]);
+    }
 
-        // Combine: AquaCore prefix + PotPVP color code
-        String finalPrefix = aquaPrefix + prefixColor.toString();
-        String finalSuffix = queueSuffix + aquaSuffix;
+    static String[] formatPrefixAndSuffix(String aquaPrefix, String prefixStyle, String baseSuffix) {
+        String safePrefix = aquaPrefix == null ? "" : aquaPrefix;
+        String safeStyle = prefixStyle == null ? "" : prefixStyle;
+        String finalSuffix = baseSuffix == null ? "" : baseSuffix;
+        String finalPrefix;
 
-        // Handle legacy limit for team prefix/suffix (now 32 chars after server mod)
-        if (finalPrefix.length() > LEGACY_TEAM_LIMIT) {
-            // Find safe split point that doesn't break a color code (§x)
-            int splitAt = LEGACY_TEAM_LIMIT;
-            if (splitAt > 0 && finalPrefix.charAt(splitAt - 1) == '§') {
-                splitAt = splitAt - 1;
+        // Handle legacy limit for team prefix/suffix (now 32 chars after server mod),
+        // keeping the name color/format style intact at the end of finalPrefix.
+        if (safePrefix.length() + safeStyle.length() > LEGACY_TEAM_LIMIT) {
+            int maxAquaPrefix = Math.max(0, LEGACY_TEAM_LIMIT - safeStyle.length());
+            int splitAt = Math.min(safePrefix.length(), maxAquaPrefix);
+            if (splitAt > 0 && safePrefix.charAt(splitAt - 1) == '§') {
+                splitAt--;
             }
-            // Move overflow to the front of suffix
-            String overflow = finalPrefix.substring(splitAt);
-            finalPrefix = finalPrefix.substring(0, splitAt);
+            String overflow = safePrefix.substring(splitAt);
+            finalPrefix = safePrefix.substring(0, splitAt) + safeStyle;
+            if (finalPrefix.length() > LEGACY_TEAM_LIMIT) {
+                int styleSplit = LEGACY_TEAM_LIMIT;
+                if (styleSplit > 0 && finalPrefix.charAt(styleSplit - 1) == '§') {
+                    styleSplit--;
+                }
+                finalPrefix = finalPrefix.substring(0, styleSplit);
+            }
             finalSuffix = overflow + finalSuffix;
+        } else {
+            finalPrefix = safePrefix + safeStyle;
         }
 
         // Trim suffix to limit as well
         if (finalSuffix.length() > LEGACY_TEAM_LIMIT) {
             int splitAt = LEGACY_TEAM_LIMIT;
             if (splitAt > 0 && finalSuffix.charAt(splitAt - 1) == '§') {
-                splitAt = splitAt - 1;
+                splitAt--;
             }
             finalSuffix = finalSuffix.substring(0, splitAt);
         }
 
-        return createNametag(finalPrefix, finalSuffix);
+        return new String[]{finalPrefix, finalSuffix};
     }
 
     /**
@@ -170,6 +188,56 @@ public final class MicetPvPNametagProvider extends NametagProvider {
         }
     }
 
+    static String getNameColorStyle(Player toRefresh, Player refreshFor) {
+        MatchHandler matchHandler = MicetPvP.getInstance().getMatchHandler();
+
+        if (matchHandler.isPlayingOrSpectatingMatch(toRefresh)) {
+            return getNameColorMatch(toRefresh, refreshFor).toString();
+        }
+        if (isInActiveGameEvent(toRefresh)) {
+            return getNameColorLobby(toRefresh, refreshFor).toString();
+        }
+        return resolveLobbyNameStyle(
+                isFollowingTarget(toRefresh, refreshFor),
+                getAquaCoreCustomNameColor(toRefresh));
+    }
+
+    static String resolveLobbyNameStyle(boolean refreshForFollowingTarget, String customNameColor) {
+        if (refreshForFollowingTarget) {
+            return ChatColor.AQUA.toString();
+        }
+        if (customNameColor != null && !customNameColor.isEmpty()) {
+            return customNameColor;
+        }
+        return ChatColor.GREEN.toString();
+    }
+
+    private static boolean isInActiveGameEvent(Player player) {
+        Game game = GameQueue.INSTANCE.getCurrentGame(player);
+        return game != null && game.getState() != GameState.ENDED
+                && (game.getPlayers().contains(player) || game.getSpectators().contains(player));
+    }
+
+    private static String getAquaCoreCustomNameColor(Player player) {
+        UUID uuid = player.getUniqueId();
+        if (BotDuelHandler.getInstance().isBotInMatch(uuid) || BotStoragePolicy.isBot(uuid)) {
+            return null;
+        }
+        try {
+            me.activated.core.plugin.AquaCore aquaCore = me.activated.core.plugin.AquaCore.INSTANCE;
+            if (aquaCore == null || aquaCore.getPlayerManagement() == null) {
+                return null;
+            }
+            me.activated.core.api.player.PlayerData playerData = aquaCore.getPlayerManagement().getPlayerData(uuid);
+            if (playerData == null) {
+                return null;
+            }
+            return playerData.getCustomNameColor(player);
+        } catch (RuntimeException | LinkageError unavailable) {
+            return null;
+        }
+    }
+
     private static ChatColor getNameColorMatch(Player toRefresh, Player refreshFor) {
         MatchHandler matchHandler = MicetPvP.getInstance().getMatchHandler();
 
@@ -221,16 +289,17 @@ public final class MicetPvPNametagProvider extends NametagProvider {
     }
 
     private static ChatColor getNameColorLobby(Player toRefresh, Player refreshFor) {
+        return isFollowingTarget(toRefresh, refreshFor) ? ChatColor.AQUA : ChatColor.GREEN;
+    }
+
+    private static boolean isFollowingTarget(Player toRefresh, Player refreshFor) {
         FollowHandler followHandler = MicetPvP.getInstance().getFollowHandler();
+        if (followHandler == null || refreshFor == null) {
+            return false;
+        }
 
         Optional<UUID> following = followHandler.getFollowing(refreshFor);
-        boolean refreshForFollowingTarget = following.isPresent() && following.get().equals(toRefresh.getUniqueId());
-
-        if (refreshForFollowingTarget) {
-            return ChatColor.AQUA;
-        } else {
-            return ChatColor.GREEN;
-        }
+        return following.isPresent() && following.get().equals(toRefresh.getUniqueId());
     }
 
 }

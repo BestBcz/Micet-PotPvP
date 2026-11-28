@@ -112,6 +112,15 @@ public final class TablistHandler implements Listener {
         refreshTask = Bukkit.getScheduler().runTaskTimer(plugin, this::refresh, settings.refreshTicks, settings.refreshTicks);
     }
 
+    public void refreshNow() {
+        if (!running) return;
+        if (Bukkit.isPrimaryThread()) {
+            refresh();
+        } else {
+            Bukkit.getScheduler().runTask(plugin, this::refresh);
+        }
+    }
+
     void refresh() {
         if (!running) return;
         long now = System.currentTimeMillis();
@@ -450,26 +459,43 @@ public final class TablistHandler implements Listener {
     }
 
     static TabRank resolveRank(RankData rank) {
+        return resolveRank(rank, null);
+    }
+
+    static TabRank resolveRank(RankData rank, String customNameColor) {
+        TabRank base;
         if (rank == null || rank.isDefaultRank()) {
-            return TabRank.DEFAULT;
-        }
-        String style;
-        if (rank.getColor() != null) {
-            style = rank.getDisplayColor();
+            base = TabRank.DEFAULT;
         } else {
-            StringBuilder fallback = new StringBuilder(ChatColor.WHITE.toString());
-            if (rank.isBold()) fallback.append(ChatColor.BOLD);
-            if (rank.isItalic()) fallback.append(ChatColor.ITALIC);
-            style = fallback.toString();
+            String style;
+            if (rank.getColor() != null) {
+                style = rank.getDisplayColor();
+            } else {
+                StringBuilder fallback = new StringBuilder(ChatColor.WHITE.toString());
+                if (rank.isBold()) fallback.append(ChatColor.BOLD);
+                if (rank.isItalic()) fallback.append(ChatColor.ITALIC);
+                style = fallback.toString();
+            }
+            base = new TabRank(false, rank.getWeight(), style);
         }
-        return new TabRank(false, rank.getWeight(), style);
+        if (customNameColor != null && !customNameColor.isEmpty()) {
+            return new TabRank(base.defaultRank, base.weight, customNameColor);
+        }
+        return base;
     }
 
     private static TabRank aquaRank(Player player) {
         PlayerData data = profile(player);
         if (data == null) return TabRank.DEFAULT;
         try {
-            return resolveRank(data.getHighestRank());
+            RankData highestRank = data.getHighestRank();
+            String customColor = null;
+            try {
+                customColor = data.getCustomNameColor(player);
+            } catch (RuntimeException | LinkageError unavailable) {
+                // Older AquaCore build without getCustomNameColor; fall back to rank color only.
+            }
+            return resolveRank(highestRank, customColor);
         } catch (RuntimeException | LinkageError unavailable) {
             return TabRank.DEFAULT;
         }
