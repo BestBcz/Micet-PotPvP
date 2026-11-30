@@ -230,7 +230,13 @@ public class LeaderboardHologramInteractionTest {
             assertTrue(entityId > 0);
             assertEquals("1.8 hitbox must be native ArmorStand (type 30)", RotatingBoardHitbox.TYPE_ARMOR_STAND_1_8, type);
             assertEquals((byte) 0x20, ((Byte) findMeta(meta, 0)).byteValue());
-            assertEquals((byte) 0x08, ((Byte) findMeta(meta, 10)).byteValue());
+            assertNull("Index 10 must stay unset to avoid 1.7 HolographicDisplays getString(10) ClassCastException",
+                    findMeta(meta, 10));
+            DataWatcher rawWatcher = (DataWatcher) field(PacketPlayOutSpawnEntityLiving.class, "l").get(packet);
+            @SuppressWarnings("unchecked")
+            List<WatchableObject> rawEntries = rawWatcher.c();
+            assertNull("Raw DataWatcher index 10 must be absent for 1.7 ProtocolLib listeners",
+                    findMeta(rawEntries, 10));
             buf.release();
         }
     }

@@ -32,7 +32,6 @@ final class RotatingBoardHitbox {
     static final int TYPE_ARMOR_STAND_1_8 = 30;
     static final int TYPE_SLIME = 55;
     static final byte FLAG_INVISIBLE = 0x20;
-    static final byte ARMOR_STAND_NO_BASE_PLATE = 0x08;
     static final byte LEGACY_SLIME_SIZE = 2;
 
     static final double BILLBOARD_HALF_WIDTH = 1.8D;
@@ -241,7 +240,10 @@ final class RotatingBoardHitbox {
         DataWatcher watcher = new DataWatcher((Entity) null);
         watcher.a(0, FLAG_INVISIBLE);
         watcher.a(6, 20.0F);
-        watcher.a(10, ARMOR_STAND_NO_BASE_PLATE);
+        // Do not populate index 10 (1.8 ArmorStand flags Byte): on 1.7.10 cores,
+        // HolographicDisplays' ProtocolLib hook reads index 10 as a 1.7 CustomName String
+        // on every SPAWN_ENTITY_LIVING packet and throws ClassCastException on a Byte.
+        // FLAG_INVISIBLE (0x20) already hides the entire ArmorStand including its base plate.
         return buildSpawnLivingPacket(slot.entityId, TYPE_ARMOR_STAND_1_8, slot.x, slot.y, slot.z, watcher);
     }
 
