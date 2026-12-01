@@ -222,13 +222,21 @@ public class MicetPvPNametagProviderTest {
 
         assertEquals("\u00a7d\u273f", MicetPvPNametagProvider.getAquaCoreSuffix(alice));
 
-        // Prefix + Suffix + Queue suffix keep tag suffix adjacent to player name
-        String[] formatted = MicetPvPNametagProvider.formatPrefixAndSuffix(
-                "\u00a79\u263e", "\u00a7b", MicetPvPNametagProvider.getAquaCoreSuffix(alice) + "\u00a7b[NoDebuff]");
-        assertEquals("\u00a79\u263e\u00a7b", formatted[0]);
-        assertEquals("\u00a7d\u273f\u00a7b[NoDebuff]", formatted[1]);
+        // Out of queue: display AquaCore nametag suffix alongside prefix
+        String outOfQueueSuffix = MicetPvPNametagProvider.selectSuffix(
+                MicetPvPNametagProvider.getAquaCoreSuffix(alice), "");
+        String[] outOfQueue = MicetPvPNametagProvider.formatPrefixAndSuffix("\u00a79\u263e", "\u00a7b", outOfQueueSuffix);
+        assertEquals("\u00a79\u263e\u00a7b", outOfQueue[0]);
+        assertEquals("\u00a7d\u273f", outOfQueue[1]);
 
-        // Rank suffix appends cleanly after nametag suffix
+        // In queue: temporarily hide AquaCore nametag suffix and show only queue suffix
+        String inQueueSuffix = MicetPvPNametagProvider.selectSuffix(
+                MicetPvPNametagProvider.getAquaCoreSuffix(alice), "\u00a7b[NoDebuff]");
+        String[] inQueue = MicetPvPNametagProvider.formatPrefixAndSuffix("\u00a79\u263e", "\u00a7b", inQueueSuffix);
+        assertEquals("\u00a79\u263e\u00a7b", inQueue[0]);
+        assertEquals("\u00a7b[NoDebuff]", inQueue[1]);
+
+        // Rank suffix appends cleanly after nametag suffix when not in queue
         when(micetPlus.getSuffix()).thenReturn("&7+");
         assertEquals("\u00a7d\u273f\u00a77+", MicetPvPNametagProvider.getAquaCoreSuffix(alice));
     }

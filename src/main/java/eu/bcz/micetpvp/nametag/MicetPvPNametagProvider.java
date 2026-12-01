@@ -43,10 +43,18 @@ public final class MicetPvPNametagProvider extends NametagProvider {
 
         // No space between prefix and player name - compact format
         // e.g. "[Admin]BestBcz" instead of "[Admin] BestBcz"
-        // Keep aquaSuffix directly adjacent to the player name, ahead of queueSuffix
-        // e.g. "⚡BestBcz⚡[NoDebuff]" instead of "⚡BestBcz[NoDebuff]⚡"
-        String[] formatted = formatPrefixAndSuffix(aquaPrefix, prefixStyle, aquaSuffix + queueSuffix);
+        // While queued, temporarily hide AquaCore's nametag suffix so combined suffixes
+        // never overflow legacy client team suffix limits and disconnect players.
+        String effectiveSuffix = selectSuffix(aquaSuffix, queueSuffix);
+        String[] formatted = formatPrefixAndSuffix(aquaPrefix, prefixStyle, effectiveSuffix);
         return createNametag(formatted[0], formatted[1]);
+    }
+
+    static String selectSuffix(String aquaSuffix, String queueSuffix) {
+        if (queueSuffix != null && !queueSuffix.isEmpty()) {
+            return queueSuffix;
+        }
+        return aquaSuffix == null ? "" : aquaSuffix;
     }
 
     static String[] formatPrefixAndSuffix(String aquaPrefix, String prefixStyle, String baseSuffix) {
