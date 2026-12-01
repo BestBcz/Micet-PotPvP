@@ -33,7 +33,7 @@ public final class MicetPvPNametagProvider extends NametagProvider {
     public NametagInfo fetchNametag(Player toRefresh, Player refreshFor) {
         String prefixStyle = getNameColorStyle(toRefresh, refreshFor);
 
-        // Get AquaCore prefix (tag + rank prefix) and suffix (rank suffix)
+        // Get AquaCore prefix (equipped nametag prefix) and suffix (equipped nametag suffix + rank suffix)
         String aquaPrefix = getAquaCorePrefix(toRefresh);
         String aquaSuffix = getAquaCoreSuffix(toRefresh);
         String queueSuffix = getQueueSuffix(toRefresh);
@@ -43,7 +43,9 @@ public final class MicetPvPNametagProvider extends NametagProvider {
 
         // No space between prefix and player name - compact format
         // e.g. "[Admin]BestBcz" instead of "[Admin] BestBcz"
-        String[] formatted = formatPrefixAndSuffix(aquaPrefix, prefixStyle, queueSuffix + aquaSuffix);
+        // Keep aquaSuffix directly adjacent to the player name, ahead of queueSuffix
+        // e.g. "⚡BestBcz⚡[NoDebuff]" instead of "⚡BestBcz[NoDebuff]⚡"
+        String[] formatted = formatPrefixAndSuffix(aquaPrefix, prefixStyle, aquaSuffix + queueSuffix);
         return createNametag(formatted[0], formatted[1]);
     }
 
@@ -142,30 +144,52 @@ public final class MicetPvPNametagProvider extends NametagProvider {
     }
 
     /**
-     * Get AquaCore's rank suffix for a player.
+     * Get AquaCore's nametag suffix for a player (equipped nametag suffix + rank suffix).
      * Returns empty string if AquaCore is not available.
      */
-    private static String getAquaCoreSuffix(Player player) {
+    static String getAquaCoreSuffix(Player player) {
+        if (BotDuelHandler.getInstance().isBotInMatch(player.getUniqueId())) {
+            return "";
+        }
+
+        StringBuilder result = new StringBuilder();
         try {
             me.activated.core.plugin.AquaCore aquaCore = me.activated.core.plugin.AquaCore.INSTANCE;
-            if (aquaCore == null)
+            if (aquaCore == null || aquaCore.getPlayerManagement() == null)
                 return "";
 
             me.activated.core.api.player.PlayerData playerData = aquaCore.getPlayerManagement()
                     .getPlayerData(player.getUniqueId());
-            if (playerData != null) {
-                me.activated.core.api.rank.RankData rankData = playerData.getHighestRank();
-                if (rankData != null && !rankData.isDefaultRank()) {
-                    String suffix = ChatColor.translateAlternateColorCodes('&', rankData.getSuffix());
-                    if (suffix != null && !suffix.isEmpty()) {
-                        return stripTrailingFormatting(suffix);
+            if (playerData == null)
+                return "";
+
+            if (aquaCore.getTagManagement() != null) {
+                try {
+                    String nameTagSuffix = aquaCore.getTagManagement().getNameTagSuffix(player);
+                    String cleanTagSuffix = stripTrailingFormatting(nameTagSuffix);
+                    if (!cleanTagSuffix.isEmpty()) {
+                        result.append(cleanTagSuffix);
+                    }
+                } catch (RuntimeException | LinkageError unavailable) {
+                    // Older AquaCore build without getNameTagSuffix; fall back to rank suffix only.
+                }
+            }
+
+            me.activated.core.api.rank.RankData rankData = playerData.getHighestRank();
+            if (rankData != null && !rankData.isDefaultRank()) {
+                String suffix = rankData.getSuffix();
+                if (suffix != null && !suffix.isEmpty()) {
+                    String cleanRankSuffix = stripTrailingFormatting(
+                            ChatColor.translateAlternateColorCodes('&', suffix));
+                    if (!cleanRankSuffix.isEmpty()) {
+                        result.append(cleanRankSuffix);
                     }
                 }
             }
-        } catch (Exception e) {
+        } catch (RuntimeException | LinkageError unavailable) {
             // AquaCore not loaded or API changed
         }
-        return "";
+        return result.toString();
     }
 
     private static String getQueueSuffix(Player player) {

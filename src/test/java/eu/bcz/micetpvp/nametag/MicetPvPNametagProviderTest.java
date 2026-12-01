@@ -13,8 +13,10 @@ import eu.bcz.micetpvp.match.MatchHandler;
 import eu.bcz.micetpvp.match.MatchKind;
 import eu.bcz.micetpvp.pvpclasses.pvpclasses.ArcherClass;
 import me.activated.core.api.player.PlayerData;
+import me.activated.core.api.rank.RankData;
 import me.activated.core.commons.disguise.player.DisguiseData;
 import me.activated.core.commons.player.PlayerManagement;
+import me.activated.core.commons.tag.TagManagement;
 import me.activated.core.plugin.AquaCore;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
@@ -203,6 +205,32 @@ public class MicetPvPNametagProviderTest {
         assertEquals(31, boundary[0].length());
         assertEquals("\u00a7a" + "xxxxxxxxxxxxxxxxxxxxxxx" + "\u00a74\u00a7l\u00a7o", boundary[0]);
         assertEquals("\u00a7b", boundary[1]);
+    }
+
+    @Test
+    public void aquaCoreSuffixCombinesEquippedNameTagSuffixAndRankSuffixCleanly() throws Exception {
+        TagManagement tagManagement = mock(TagManagement.class);
+        when(tagManagement.getNameTagSuffix(alice)).thenReturn("\u00a7d\u273f\u00a7r ");
+        AquaCore.INSTANCE.setTagManagement(tagManagement);
+
+        PlayerData aliceData = mock(PlayerData.class);
+        RankData micetPlus = mock(RankData.class);
+        when(micetPlus.isDefaultRank()).thenReturn(false);
+        when(micetPlus.getSuffix()).thenReturn("");
+        when(aliceData.getHighestRank()).thenReturn(micetPlus);
+        aquaPlayers.put(alice.getUniqueId(), aliceData);
+
+        assertEquals("\u00a7d\u273f", MicetPvPNametagProvider.getAquaCoreSuffix(alice));
+
+        // Prefix + Suffix + Queue suffix keep tag suffix adjacent to player name
+        String[] formatted = MicetPvPNametagProvider.formatPrefixAndSuffix(
+                "\u00a79\u263e", "\u00a7b", MicetPvPNametagProvider.getAquaCoreSuffix(alice) + "\u00a7b[NoDebuff]");
+        assertEquals("\u00a79\u263e\u00a7b", formatted[0]);
+        assertEquals("\u00a7d\u273f\u00a7b[NoDebuff]", formatted[1]);
+
+        // Rank suffix appends cleanly after nametag suffix
+        when(micetPlus.getSuffix()).thenReturn("&7+");
+        assertEquals("\u00a7d\u273f\u00a77+", MicetPvPNametagProvider.getAquaCoreSuffix(alice));
     }
 
     private static Player mockPlayer(String name, boolean hasColorPermission) {
