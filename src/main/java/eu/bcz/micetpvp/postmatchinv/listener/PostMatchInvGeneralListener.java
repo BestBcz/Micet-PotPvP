@@ -11,9 +11,9 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import java.util.UUID;
 
 public final class PostMatchInvGeneralListener implements Listener {
-    @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR)
+    @EventHandler(priority = org.bukkit.event.EventPriority.HIGHEST)
     public void onMatchEnd(MatchEndEvent event) {
-        // Elo is settled by NORMAL listeners; bot disconnects and rematch items are still deferred.
+        // Elo is settled at NORMAL and announced at MONITOR; bot disconnects and rematch items are still deferred.
         MicetPvP.getInstance().getPostMatchInvHandler().recordMatch(event.getMatch());
     }
 

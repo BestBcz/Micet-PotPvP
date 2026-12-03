@@ -4,7 +4,6 @@ import com.google.common.base.Joiner;
 
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.match.event.MatchEndEvent;
-import eu.bcz.micetpvp.match.event.MatchTerminateEvent;
 import eu.bcz.micetpvp.util.PatchedPlayerUtils;
 import eu.bcz.micetpvp.elo.EloCalculator;
 import eu.bcz.micetpvp.elo.EloHandler;
@@ -12,11 +11,17 @@ import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchTeam;
 
+import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 public final class EloUpdateListener implements Listener {
 
@@ -30,9 +35,8 @@ public final class EloUpdateListener implements Listener {
         this.eloCalculator = eloCalculator;
     }
 
-    // we actually save elo when the match first ends but only
-    // send messages when it terminates (when players go back to
-    // the lobby)
+    // Settle and persist Elo at NORMAL so history snapshots (HIGHEST)
+    // and immediate notifications (MONITOR) both observe the updated result.
     @EventHandler
     public void onMatchEnd(MatchEndEvent event) {
         Match match = event.getMatch();
@@ -59,9 +63,8 @@ public final class EloUpdateListener implements Listener {
         match.setEloChange(result);
     }
 
-    // see comment on onMatchEnd method
-    @EventHandler
-    public void onMatchTerminate(MatchTerminateEvent event) {
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onMatchEndNotify(MatchEndEvent event) {
         Match match = event.getMatch();
         EloCalculator.Result result = match.getEloChange();
 
@@ -71,6 +74,9 @@ public final class EloUpdateListener implements Listener {
 
         List<MatchTeam> teams = match.getTeams();
         MatchTeam winnerTeam = match.getWinner();
+        if (teams.size() != 2 || winnerTeam == null) {
+            return;
+        }
         MatchTeam loserTeam = teams.get(0) == winnerTeam ? teams.get(1) : teams.get(0);
 
         String winnerStr;
@@ -85,7 +91,34 @@ public final class EloUpdateListener implements Listener {
         }
 
         // we negate loser gain to convert negative gain to positive (which we prefix with - in the string)
-        match.messageAll(String.format(ELO_CHANGE_MESSAGE, winnerStr, result.getWinnerGain(), result.getWinnerNew(), loserStr, -result.getLoserGain(), result.getLoserNew()));
+        String message = String.format(
+            ELO_CHANGE_MESSAGE,
+            winnerStr,
+            result.getWinnerGain(),
+            result.getWinnerNew(),
+            loserStr,
+            -result.getLoserGain(),
+            result.getLoserNew()
+        );
+        sendEloChangeMessage(match, message);
+    }
+
+    private void sendEloChangeMessage(Match match, String message) {
+        Set<UUID> recipients = new LinkedHashSet<>();
+        for (MatchTeam team : match.getTeams()) {
+            recipients.addAll(team.getAllMembers());
+        }
+        Set<UUID> spectators = match.getSpectators();
+        if (spectators != null) {
+            recipients.addAll(spectators);
+        }
+
+        for (UUID recipientUuid : recipients) {
+            Player player = Bukkit.getPlayer(recipientUuid);
+            if (player != null && player.isOnline()) {
+                player.sendMessage(message);
+            }
+        }
     }
 
 }
