@@ -6,6 +6,7 @@ import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.kittype.HealingMethod;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchHandler;
+import eu.bcz.micetpvp.match.MatchState;
 
 import org.bukkit.Material;
 import org.bukkit.entity.EntityType;
@@ -49,7 +50,11 @@ public final class MatchSoupListener implements Listener {
         MatchHandler matchHandler = MicetPvP.getInstance().getMatchHandler();
         Match match = matchHandler.getMatchPlaying((Player) event.getEntity());
 
-        if (match != null && (match.getKitType().getHealingMethod() == HealingMethod.SOUP || match.getKitType().isNoHunger())) {
+        if (match != null && match.getKitType() != null
+                && (match.getKitType().getHealingMethod() == HealingMethod.SOUP
+                        || match.getKitType().isNoHunger()
+                        || (match.getState() == MatchState.IN_PROGRESS
+                                && "SUMO".equalsIgnoreCase(match.getKitType().getId())))) {
             event.setFoodLevel(20);
         }
     }

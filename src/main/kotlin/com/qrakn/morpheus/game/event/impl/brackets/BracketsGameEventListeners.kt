@@ -4,6 +4,7 @@ import com.qrakn.morpheus.game.GameQueue
 import com.qrakn.morpheus.game.GameState
 import com.qrakn.morpheus.game.bukkit.event.PlayerGameInteractionEvent
 import com.qrakn.morpheus.game.bukkit.event.PlayerQuitGameEvent
+import com.qrakn.morpheus.game.event.impl.sumo.SumoGameEvent
 import com.qrakn.morpheus.game.event.impl.sumo.SumoGameEventLogic
 import com.qrakn.morpheus.game.util.team.GameTeam
 import com.qrakn.morpheus.game.util.team.GameTeamEventLogic
@@ -51,6 +52,7 @@ class BracketsGameEventListeners : Listener {
         if (event.entity is Player) {
             val player = event.entity as Player
             val game = GameQueue.getCurrentGame(player) ?: return
+            if (game.event == SumoGameEvent) return
             if (game.logic !is GameTeamEventLogic) return
             val participant = game.logic.get(player)
 
@@ -99,6 +101,7 @@ class BracketsGameEventListeners : Listener {
         if (event.entity is Player) {
             val player = event.entity as Player
             val game = GameQueue.getCurrentGame(player) ?: return
+            if (game.event == SumoGameEvent) return
             val logic = game.logic as? BracketsGameEventLogic ?: return
 
             if (game.players.contains(player) && game.state != GameState.STARTING) {
@@ -243,6 +246,7 @@ class BracketsGameEventListeners : Listener {
         if (event.entity is Player) {
             val player = event.entity as Player
             val game = GameQueue.getCurrentGame(player) ?: return
+            if (game.event == SumoGameEvent) return
             val logic = game.logic as? BracketsGameEventLogic ?: return
             var participant = logic.get(player) ?: return
 

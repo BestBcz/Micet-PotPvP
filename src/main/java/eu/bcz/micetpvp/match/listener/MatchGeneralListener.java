@@ -189,7 +189,7 @@ public final class MatchGeneralListener implements Listener {
             return;
         }
 
-        if (match.getKitType().getId().equals("SUMO")
+        if (isSumoMatch(match)
                 && shouldProcessVoidDeath(match, player)
                 && isInEliminationLiquid(to)) {
             outsideSoftBoundary.remove(player.getUniqueId());
@@ -242,7 +242,7 @@ public final class MatchGeneralListener implements Listener {
             } else if (to.getBlockY() <= bounds.getLowerY()) { // fell into void
                 outsideSoftBoundary.remove(player.getUniqueId());
 
-                if ((match.getKitType().getId().equals("SUMO") || match.getKitType().getId().equals("SPLEEF"))
+                if ((isSumoMatch(match) || match.getKitType().getId().equals("SPLEEF"))
                         && shouldProcessVoidDeath(match, player)) {
                     if (bounds.getLowerY() - to.getBlockY() <= 20)
                         return; // let the player fall before eliminating
@@ -250,7 +250,7 @@ public final class MatchGeneralListener implements Listener {
                 }
 
                 player.teleport(arena.getSpectatorSpawn());
-            } else if ((match.getKitType().getId().equals("SUMO") || match.getKitType().getId().equals("SPLEEF"))
+            } else if ((isSumoMatch(match) || match.getKitType().getId().equals("SPLEEF"))
                     && shouldProcessVoidDeath(match, player)) {
                 outsideSoftBoundary.remove(player.getUniqueId());
                 eliminateWithoutDeathEvent(match, player);
@@ -265,7 +265,7 @@ public final class MatchGeneralListener implements Listener {
             if (!sameBlock && to.getBlockY() + 5 < arena.getSpectatorSpawn().getBlockY()) { // if the player is still in the arena
                                                                                             // bounds but fell down from the spawn
                                                                                             // point
-                if (match.getKitType().getId().equals("SUMO") && shouldProcessVoidDeath(match, player)) {
+                if (isSumoMatch(match) && shouldProcessVoidDeath(match, player)) {
                     eliminateWithoutDeathEvent(match, player);
                     player.teleport(arena.getSpectatorSpawn());
                 }
@@ -432,6 +432,70 @@ public final class MatchGeneralListener implements Listener {
     }
 
     /**
+     * In Sumo, players may only receive zero-damage knockback hits from opposing
+     * players in the same match. All environmental and non-player damage is cancelled.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onSumoDamage(EntityDamageEvent event) {
+        if (!(event.getEntity() instanceof Player)) {
+            return;
+        }
+
+        Player victim = (Player) event.getEntity();
+        Match match = MicetPvP.getInstance().getMatchHandler().getMatchPlaying(victim);
+        if (!isSumoMatch(match)) {
+            return;
+        }
+
+        if (isAllowedSumoPlayerDamage(event, match, victim)) {
+            event.setDamage(0.0D);
+            return;
+        }
+
+        event.setCancelled(true);
+        if (event.getCause() == EntityDamageEvent.DamageCause.FALL) {
+            victim.setFallDistance(0.0F);
+        } else if (event.getCause() == EntityDamageEvent.DamageCause.FIRE
+                || event.getCause() == EntityDamageEvent.DamageCause.FIRE_TICK
+                || event.getCause() == EntityDamageEvent.DamageCause.LAVA) {
+            victim.setFireTicks(0);
+        }
+    }
+
+    private boolean isAllowedSumoPlayerDamage(EntityDamageEvent event, Match match, Player victim) {
+        if (match.getState() != MatchState.IN_PROGRESS || !(event instanceof EntityDamageByEntityEvent)) {
+            return false;
+        }
+
+        EntityDamageEvent.DamageCause cause = event.getCause();
+        if (cause != EntityDamageEvent.DamageCause.ENTITY_ATTACK
+                && cause != EntityDamageEvent.DamageCause.PROJECTILE) {
+            return false;
+        }
+
+        Player damager = PlayerUtils.getDamageSource(((EntityDamageByEntityEvent) event).getDamager());
+        if (damager == null || damager.equals(victim)) {
+            return false;
+        }
+
+        Match damagerMatch = MicetPvP.getInstance().getMatchHandler().getMatchPlaying(damager);
+        if (damagerMatch != match) {
+            return false;
+        }
+
+        MatchTeam victimTeam = match.getTeam(victim.getUniqueId());
+        MatchTeam damagerTeam = match.getTeam(damager.getUniqueId());
+        return victimTeam != null && damagerTeam != null && victimTeam != damagerTeam
+                && victimTeam.isAlive(victim.getUniqueId())
+                && damagerTeam.isAlive(damager.getUniqueId());
+    }
+
+    private static boolean isSumoMatch(Match match) {
+        return match != null && match.getKitType() != null
+                && "SUMO".equalsIgnoreCase(match.getKitType().getId());
+    }
+
+    /**
      * Prevents (non-fall) damage between ANY two players not on opposing
      * {@link MatchTeam}s.
      * This includes cancelling damage from a player not in a match attacking a
@@ -461,7 +525,7 @@ public final class MatchGeneralListener implements Listener {
 
         Match match = matchHandler.getMatchPlaying(damager);
         boolean isSpleef = match != null && match.getKitType().getId().equals("SPLEEF");
-        boolean isSumo = match != null && match.getKitType().getId().equals("SUMO");
+        boolean isSumo = isSumoMatch(match);
         boolean isBoxing = match != null && match.getKitType().getId().toUpperCase().contains("BOXING");
 
         // we only specifically allow damage where both players are in a match together
@@ -485,7 +549,7 @@ public final class MatchGeneralListener implements Listener {
                 return;
 
             if (isSumo && victimTeam != null && victimTeam != damagerTeam) {
-                // Ugly hack because people actually lose health & hunger in sumo somehow
+                // Sumo is knockback-based like boxing, so attacks should not reduce health.
                 event.setDamage(0);
                 return;
             }
