@@ -51,6 +51,7 @@ public class ManageKitTypeMenu extends Menu {
             buttons.put(getSlot(i, 1), Button.placeholder(Material.OBSIDIAN));
         }
 
+        buttons.put(getSlot(0, 0), new BooleanTraitButton<>(type, MenuText.text(player, "ui.beta"), KitType::setBeta, KitType::isBeta, KitType::saveAsync));
         buttons.put(getSlot(0, 1), new BooleanTraitButton<>(type, MenuText.text(player, "ui.hidden"), KitType::setHidden, KitType::isHidden, KitType::saveAsync));
         buttons.put(getSlot(0, 2), new BooleanTraitButton<>(type, MenuText.text(player, "ui.editor-item-spawn"), KitType::setEditorSpawnAllowed, KitType::isEditorSpawnAllowed, KitType::saveAsync));
         buttons.put(getSlot(0, 3), new BooleanTraitButton<>(type, MenuText.text(player, "ui.health-shown"), KitType::setHealthShown, KitType::isHealthShown, KitType::saveAsync));
@@ -70,7 +71,7 @@ public class ManageKitTypeMenu extends Menu {
             public List<String> getDescription(Player player) {
                 return ImmutableList.of(
                     "",
-                    ChatColor.RED + MenuText.text(player, "ui.removes-all-saved") + type.getDisplayName() + MenuText.text(player, "ui.kits"),
+                    ChatColor.RED + MenuText.text(player, "ui.removes-all-saved") + type.getMenuDisplayName() + ChatColor.RED + MenuText.text(player, "ui.kits"),
                     ChatColor.RED + MenuText.text(player, "ui.includes-online-and-offline-players"),
                     "",
                     ChatColor.RED + MenuText.text(player, "ui.for-safety-reasons-this-button-is-disabled"),
@@ -146,7 +147,7 @@ public class ManageKitTypeMenu extends Menu {
     }
     @Override
     public String getTitle(Player player) {
-        return MenuText.text(player, "ui.editing") + type.getDisplayName();
+        return type.formatMenuTitle(MenuText.text(player, "ui.editing"), "");
     }
 
 }

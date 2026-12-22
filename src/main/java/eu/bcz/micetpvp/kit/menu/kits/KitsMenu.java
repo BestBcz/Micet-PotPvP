@@ -71,7 +71,7 @@ public final class KitsMenu extends Menu {
 
     @Override
     public String getTitle(Player player) {
-        return MenuText.text(player, "ui.viewing") + kitType.getDisplayName() + MenuText.text(player, "ui.kits");
+        return kitType.formatMenuTitle(MenuText.text(player, "ui.viewing"), MenuText.text(player, "ui.kits"));
     }
 
 }

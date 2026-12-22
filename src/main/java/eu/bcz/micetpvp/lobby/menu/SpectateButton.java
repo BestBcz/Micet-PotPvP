@@ -47,7 +47,7 @@ final class SpectateButton extends Button {
         }
 
         description.add("");
-        description.add(ChatColor.GRAY + " ▪ " + ChatColor.WHITE + MenuText.text(player, "ui.kit") + ChatColor.GRAY + ": " + ChatColor.GREEN + match.getKitType().getDisplayName());
+        description.add(ChatColor.GRAY + " ▪ " + ChatColor.WHITE + MenuText.text(player, "ui.kit") + ChatColor.GRAY + ": " + ChatColor.GREEN + match.getKitType().getMenuDisplayName());
         description.add(ChatColor.GRAY + " ▪ " + ChatColor.WHITE + MenuText.text(player, "ui.arena") + ChatColor.GRAY + ": " + ChatColor.GREEN + match.getArena().getSchematic());
 
         List<UUID> spectators = new ArrayList<>(match.getSpectators());

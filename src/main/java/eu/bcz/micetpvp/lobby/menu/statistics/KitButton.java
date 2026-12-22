@@ -29,7 +29,7 @@ public class KitButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.AQUA.toString() + ChatColor.BOLD + kitType.getDisplayName() + ChatColor.GRAY + " \u2758 " + ChatColor.WHITE + MenuText.text(player, "ui.top-10");
+        return ChatColor.AQUA.toString() + ChatColor.BOLD + kitType.getMenuDisplayName() + ChatColor.GRAY + " \u2758 " + ChatColor.WHITE + MenuText.text(player, "ui.top-10");
     }
 
     @Override

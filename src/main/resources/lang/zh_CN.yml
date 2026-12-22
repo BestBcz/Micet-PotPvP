@@ -275,6 +275,7 @@ ui:
   hardcore-healing: '硬核治疗'
   pearl-damage: '珍珠伤害'
   no-hunger: '无饥饿值'
+  beta: 'Beta 标记'
 menu:
   show-scoreboard-name: "&f★ &b&l比赛记分板 &f★"
   show-scoreboard-description: "&7控制比赛中侧边记分板的显示。"

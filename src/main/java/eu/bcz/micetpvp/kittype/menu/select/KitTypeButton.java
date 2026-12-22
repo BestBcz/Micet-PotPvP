@@ -38,7 +38,7 @@ final class KitTypeButton extends Button {
 
     @Override
     public String getName(Player player) {
-        return ChatColor.AQUA.toString() + kitType.getDisplayName();
+        return ChatColor.AQUA.toString() + kitType.getMenuDisplayName();
     }
 
     @Override

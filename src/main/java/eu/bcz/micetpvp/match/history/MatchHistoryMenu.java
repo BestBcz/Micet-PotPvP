@@ -3,6 +3,7 @@ package eu.bcz.micetpvp.match.history;
 import eu.bcz.micetpvp.locale.MenuText;
 
 import eu.bcz.micetpvp.MicetPvP;
+import eu.bcz.micetpvp.kittype.KitType;
 import eu.revils.revilspvp.kt.menu.Button;
 import eu.revils.revilspvp.kt.menu.Menu;
 import org.bukkit.ChatColor;
@@ -43,7 +44,7 @@ public final class MatchHistoryMenu extends Menu {
                     long seconds = Math.max(0, (record.getEndedAt() - record.getStartedAt()) / 1000);
                     return Arrays.asList(
                             ChatColor.GRAY + MenuText.text(viewer, "ui.time") + ChatColor.WHITE + TIME.format(Instant.ofEpochMilli(record.getEndedAt())),
-                            ChatColor.GRAY + MenuText.text(viewer, "ui.mode-2") + ChatColor.WHITE + record.getKitName()
+                            ChatColor.GRAY + MenuText.text(viewer, "ui.mode-2") + ChatColor.WHITE + formatKitName(record)
                                     + (record.isRanked() ? MenuText.text(viewer, "ui.ranked-2") : MenuText.text(viewer, "ui.unranked-2")),
                             ChatColor.GRAY + MenuText.text(viewer, "ui.result") + ChatColor.WHITE + MenuText.text(viewer, record.getWinnerTeam() < 0 ? "menu.result-draw"
                                     : record.getTeams().get(record.getWinnerTeam()).contains(viewer.getUniqueId()) ? "menu.result-win" : "menu.result-loss"),
@@ -61,6 +62,18 @@ public final class MatchHistoryMenu extends Menu {
         }
         return buttons;
     }
+    private static String formatKitName(MatchHistoryRecord record) {
+        String name = record.getKitName() == null ? "" : record.getKitName();
+        if (record.getKitId() == null) {
+            return name;
+        }
+        KitType kit = KitType.byId(record.getKitId());
+        if (kit != null && kit.isBeta()) {
+            return name + KitType.BETA_MENU_SUFFIX + ChatColor.WHITE;
+        }
+        return name;
+    }
+
     @Override
     public String getTitle(Player player) {
         return ChatColor.AQUA + MenuText.text(player, "ui.match-history");

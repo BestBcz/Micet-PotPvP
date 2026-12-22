@@ -36,7 +36,7 @@ final class SelectBotDifficultyButton extends Button {
     @Override
     public List<String> getDescription(Player player) {
         List<String> description = new ArrayList<>();
-        description.add(ChatColor.GRAY + MenuText.text(player, "ui.kit-2") + ChatColor.WHITE + ChatColor.stripColor(kitType.getDisplayName()));
+        description.add(ChatColor.GRAY + MenuText.text(player, "ui.kit-2") + ChatColor.WHITE + kitType.getPlainMenuDisplayName());
         description.add("");
         description.addAll(MenuText.lines(player, "menu.bot-" + difficulty.getId() + "-line1", "menu.bot-" + difficulty.getId() + "-line2"));
         description.add("");

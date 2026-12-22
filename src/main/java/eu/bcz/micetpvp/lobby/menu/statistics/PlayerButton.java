@@ -31,7 +31,7 @@ public class PlayerButton extends Button {
 
         for (KitType kitType : KitType.getAllTypes()) {
             if (kitType.isSupportsRanked()) {
-                description.add(ChatColor.YELLOW + " ▪ " + ChatColor.WHITE + kitType.getDisplayName() + ChatColor.GRAY + " - " + ChatColor.GREEN + eloHandler.getElo(player, kitType) + " ELO");
+                description.add(ChatColor.YELLOW + " ▪ " + ChatColor.WHITE + kitType.getMenuDisplayName() + ChatColor.GRAY + " - " + ChatColor.GREEN + eloHandler.getElo(player, kitType) + " ELO");
             }
         }
 

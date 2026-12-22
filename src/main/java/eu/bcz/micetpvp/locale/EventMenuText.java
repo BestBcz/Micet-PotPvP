@@ -1,8 +1,11 @@
 package eu.bcz.micetpvp.locale;
 
 import com.qrakn.morpheus.game.event.GameEvent;
+import com.qrakn.morpheus.game.event.impl.brackets.BracketsGameKitParameter;
+import com.qrakn.morpheus.game.event.impl.lms.LastManStandingGameKitParameter;
 import com.qrakn.morpheus.game.parameter.GameParameter;
 import com.qrakn.morpheus.game.parameter.GameParameterOption;
+import eu.bcz.micetpvp.kittype.KitType;
 import org.bukkit.entity.Player;
 
 import java.util.Locale;
@@ -43,6 +46,14 @@ public final class EventMenuText {
     }
 
     public static String optionName(Player viewer, GameParameter parameter, GameParameterOption option) {
+        if (option instanceof BracketsGameKitParameter.BracketsGameKitOption) {
+            KitType kit = ((BracketsGameKitParameter.BracketsGameKitOption) option).getKit();
+            return kit == null ? option.getDisplayName() : kit.getMenuDisplayName();
+        }
+        if (option instanceof LastManStandingGameKitParameter.LastManStandingGameKitOption) {
+            KitType kit = ((LastManStandingGameKitParameter.LastManStandingGameKitOption) option).getKit();
+            return kit == null ? option.getDisplayName() : kit.getMenuDisplayName();
+        }
         return "Type".equals(parameter.getDisplayName()) && "Classic".equals(option.getDisplayName())
                 ? MenuText.text(viewer, "menu.classic") : option.getDisplayName();
     }

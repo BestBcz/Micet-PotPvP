@@ -69,7 +69,7 @@ final class SelectBotLatencyButton extends Button {
         List<String> description = new ArrayList<>();
         description.add(ChatColor.GRAY + MenuText.text(player, "ui.last-selected-3") + eu.bcz.micetpvp.MicetPvP.getInstance().getPreferenceHandler().get(player).getLatency() + "ms");
         if (kitType != null) description.add(ChatColor.GRAY + MenuText.text(player, "ui.kit-2") + ChatColor.WHITE
-                + ChatColor.stripColor(kitType.getDisplayName()));
+                + kitType.getPlainMenuDisplayName());
         if (difficulty != null) description.add(ChatColor.GRAY + MenuText.text(player, "ui.difficulty") + ChatColor.WHITE
                 + MenuText.text(player, "menu.bot-" + difficulty.getId() + "-name"));
         description.add("");

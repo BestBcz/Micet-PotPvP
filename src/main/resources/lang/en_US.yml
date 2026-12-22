@@ -275,6 +275,7 @@ ui:
   hardcore-healing: 'Hardcore Healing'
   pearl-damage: 'Pearl Damage'
   no-hunger: 'No Hunger'
+  beta: 'Beta'
 menu:
   show-scoreboard-name: "&f★ &b&lMatch Scoreboard &f★"
   show-scoreboard-description: "&7Toggles the side scoreboard during matches."

@@ -33,6 +33,7 @@ import lombok.Setter;
 public final class KitType {
 
     private static final String MONGO_COLLECTION_NAME = "kitTypes";
+    public static final String BETA_MENU_SUFFIX = " " + ChatColor.AQUA + ChatColor.BOLD + "BETA!!";
     @Getter private static final List<KitType> allTypes = new ArrayList<>();
     public static KitType teamFight = new KitType("team_fight");
 
@@ -117,6 +118,12 @@ public final class KitType {
     @Getter @Setter private boolean hidden = false;
 
     /**
+     * Determines if this kit type should display a cyan bold BETA badge in menus
+     * without changing its raw displayName used in short tags such as queue nametags.
+     */
+    @Getter @Setter private boolean beta = false;
+
+    /**
      * Determines how players regain health in matches using this KitType.
      * This is used primarily for applying logic for souping + rendering
      * heals remaining in the post match inventory
@@ -195,6 +202,38 @@ public final class KitType {
 
     public String getColoredDisplayName() {
         return displayColor + displayName;
+    }
+
+    public String getMenuDisplayName() {
+        String base = displayName == null ? "" : ChatColor.translateAlternateColorCodes('&', displayName);
+        return beta ? base + BETA_MENU_SUFFIX : base;
+    }
+
+    public String getPlainMenuDisplayName() {
+        String base = displayName == null ? "" : ChatColor.stripColor(ChatColor.translateAlternateColorCodes('&', displayName));
+        return beta ? base + BETA_MENU_SUFFIX : base;
+    }
+
+    public String formatMenuTitle(String prefix, String suffix) {
+        String safePrefix = prefix == null ? "" : prefix;
+        String safeSuffix = suffix == null ? "" : suffix;
+        String base = displayName == null ? "" : ChatColor.translateAlternateColorCodes('&', displayName);
+        if (beta) {
+            String reset = safeSuffix.isEmpty() ? "" : ChatColor.RESET.toString();
+            String withBeta = safePrefix + base + BETA_MENU_SUFFIX + reset + safeSuffix;
+            if (withBeta.length() <= 32) {
+                return withBeta;
+            }
+        }
+        String fallback = safePrefix + base + safeSuffix;
+        if (fallback.length() <= 32) {
+            return fallback;
+        }
+        int cut = 32;
+        if (fallback.charAt(cut - 1) == ChatColor.COLOR_CHAR) {
+            cut--;
+        }
+        return fallback.substring(0, cut);
     }
 
     public void saveAsync() {
