@@ -55,7 +55,7 @@ public final class PartyFfaCommand {
                 if (matchHandler.startMatch(teams, kitType, false, false, new eu.bcz.micetpvp.match.MatchContext(eu.bcz.micetpvp.match.MatchKind.PARTY_FFA, party).withKbSelection(kb).withBuildUhcMode(mode)) == null)
                     sender.sendMessage(org.bukkit.ChatColor.RED + "Party FFA could not start. Check arena availability and safe center spawns.");
                 });
-            }, "menu.start-party-ffa", kit -> !kit.isBedFight()).openMenu(sender);
+            }, "menu.start-party-ffa", kit -> !kit.isBedFight() && !kit.isFireballFight() && !kit.isEmeraldRush()).openMenu(sender);
         }
     }
 
@@ -110,7 +110,7 @@ public final class PartyFfaCommand {
                     }
                 }
                 });
-            }, "menu.start-dev-party-ffa", kit -> !kit.isBedFight()).openMenu(sender);
+            }, "menu.start-dev-party-ffa", kit -> !kit.isBedFight() && !kit.isFireballFight() && !kit.isEmeraldRush()).openMenu(sender);
         }
     }
 

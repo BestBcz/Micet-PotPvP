@@ -59,7 +59,7 @@ public final class Kit {
         ItemStack[] armorContents = ItemUtils.cloneItems(type.getDefaultArmor());
         ItemStack[] contents = ItemUtils.cloneItems(inventoryContents);
 
-        if (type.getId().toUpperCase(Locale.ROOT).contains("BOXING")) {
+        if (type.getId().toUpperCase(Locale.ROOT).contains("BOXING") || type.isBlockFight()) {
             makeDamageableItemsUnbreakable(armorContents);
             makeDamageableItemsUnbreakable(contents);
         }

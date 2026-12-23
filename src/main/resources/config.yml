@@ -41,3 +41,65 @@ Tablist:
   PageSeconds: 5
   ServerAddress: "Micet.cc"
   QQGroup: "1076097032"
+
+Modes:
+  FireballFight:
+    RespawnDelayTicks: 60
+    SpawnProtectionTicks: 30
+    VoidDistanceBelowSpawn: 15
+    MaxBuildHeightAboveSpawn: 10
+    FireballCooldownTicks: 10
+    FireballSpeed: 1.5
+    FireballYield: 2.2
+    FireballHorizontalKnockback: 1.35
+    FireballVerticalKnockback: 1.05
+    FireballSelfDamage: 1.5
+    FireballEnemyDamage: 4.0
+    TntFuseTicks: 70
+    TntYield: 3.0
+    TntHorizontalKnockback: 1.55
+    TntVerticalKnockback: 1.15
+    TntSelfDamage: 2.0
+    TntEnemyDamage: 5.0
+  BlockFight:
+    HitLimit: 50
+    VoidPenaltyHits: 10
+    HitCooldownMillis: 500
+    SpawnProtectionTicks: 30
+    VoidDistanceBelowSpawn: 15
+    MaxBuildHeightAboveSpawn: 10
+    BlockDecaySeconds: 8
+    BlockDecayCrackSeconds: 3
+  EmeraldRush:
+    StartingLives: 8
+    RespawnDelayTicks: 60
+    SpawnProtectionTicks: 30
+    LifeBlockRespawnSeconds: 3
+    VoidDistanceBelowSpawn: 15
+    MaxBuildHeightAboveSpawn: 10
+    MidGeneratorIntervalSeconds: 12
+    SideGeneratorIntervalSeconds: 18
+    GeneratorMaxNearbyDrops: 4
+    DepositRadius: 2.5
+    BridgeEggMaxBlocks: 25
+    ShopCosts:
+      Wool64: 1
+      Planks16: 1
+      EndStone12: 1
+      GoldenApple: 1
+      Snowballs8: 1
+      SpeedPotion: 1
+      JumpPotion: 1
+      IronSword: 1
+      Fireball: 1
+      Tnt: 1
+      BridgeEgg: 2
+      BowAndArrows: 2
+      DiamondPickaxe: 2
+      DiamondSword: 2
+      IronArmor: 3
+      EnderPearl: 3
+      DiamondArmor: 6
+  SkyWars:
+    VoidDistanceBelowSpawn: 15
+    TntFuseTicks: 40

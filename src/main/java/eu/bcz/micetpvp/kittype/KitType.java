@@ -188,16 +188,36 @@ public final class KitType {
      * common separators keeps existing databases flexible while still making
      * the mode opt-in by name.
      */
-    public boolean isBedFight() {
-        return id != null && id.replace("_", "").replace("-", "").equalsIgnoreCase("BedFight");
+    private String normalizedId() {
+        return id == null ? "" : id.replace("_", "").replace("-", "");
     }
 
-    /**
-     * TopFight is a normal single-life match with mode-specific building,
-     * team wool colors and arena-boundary elimination rules.
-     */
+    public boolean isBedFight() {
+        return normalizedId().equalsIgnoreCase("BedFight");
+    }
+
     public boolean isTopFight() {
-        return id != null && id.replace("_", "").replace("-", "").equalsIgnoreCase("TopFight");
+        return normalizedId().equalsIgnoreCase("TopFight");
+    }
+
+    public boolean isFireballFight() {
+        String normalized = normalizedId();
+        return normalized.equalsIgnoreCase("FireballFight") || normalized.equalsIgnoreCase("FBF");
+    }
+
+    public boolean isBlockFight() {
+        String normalized = normalizedId();
+        return normalized.equalsIgnoreCase("Placement")
+                || normalized.equalsIgnoreCase("BlockPlacement")
+                || normalized.equalsIgnoreCase("BlockFight");
+    }
+
+    public boolean isEmeraldRush() {
+        return normalizedId().equalsIgnoreCase("EmeraldRush");
+    }
+
+    public boolean isSkyWars() {
+        return normalizedId().equalsIgnoreCase("SkyWars");
     }
 
     public String getColoredDisplayName() {

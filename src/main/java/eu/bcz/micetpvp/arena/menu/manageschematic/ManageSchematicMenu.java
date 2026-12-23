@@ -77,6 +77,10 @@ public final class ManageSchematicMenu extends Menu {
         buttons.put(28, new BooleanTraitButton<>(schematic, MenuText.text(player, "ui.bedfight-only"), ArenaSchematic::setBedFightOnly, ArenaSchematic::isBedFightOnly, save));
         buttons.put(29, new BooleanTraitButton<>(schematic, MenuText.text(player, "ui.topfight-only"), ArenaSchematic::setTopFightOnly, ArenaSchematic::isTopFightOnly, save));
         buttons.put(30, new BooleanTraitButton<>(schematic, MenuText.text(player, "ui.boxing-only"), ArenaSchematic::setBoxingOnly, ArenaSchematic::isBoxingOnly, save));
+        buttons.put(31, new BooleanTraitButton<>(schematic, MenuText.text(player, "ui.fireballfight-only"), ArenaSchematic::setFireballFightOnly, ArenaSchematic::isFireballFightOnly, save));
+        buttons.put(32, new BooleanTraitButton<>(schematic, MenuText.text(player, "ui.blockfight-only"), ArenaSchematic::setBlockFightOnly, ArenaSchematic::isBlockFightOnly, save));
+        buttons.put(33, new BooleanTraitButton<>(schematic, MenuText.text(player, "ui.emeraldrush-only"), ArenaSchematic::setEmeraldRushOnly, ArenaSchematic::isEmeraldRushOnly, save));
+        buttons.put(34, new BooleanTraitButton<>(schematic, MenuText.text(player, "ui.skywars-only"), ArenaSchematic::setSkyWarsOnly, ArenaSchematic::isSkyWarsOnly, save));
         buttons.put(27, new Button() {
             @Override
             public String getName(Player player) {

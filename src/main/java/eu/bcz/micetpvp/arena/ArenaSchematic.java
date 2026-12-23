@@ -91,6 +91,26 @@ public final class ArenaSchematic {
      */
     @Getter @Setter private boolean topFightOnly = false;
 
+    /**
+     * If this schematic can only be used for FireballFight matches.
+     */
+    @Getter @Setter private boolean fireballFightOnly = false;
+
+    /**
+     * If this schematic can only be used for BlockFight (Placement) matches.
+     */
+    @Getter @Setter private boolean blockFightOnly = false;
+
+    /**
+     * If this schematic can only be used for EmeraldRush matches.
+     */
+    @Getter @Setter private boolean emeraldRushOnly = false;
+
+    /**
+     * If this schematic can only be used for SkyWars matches.
+     */
+    @Getter @Setter private boolean skyWarsOnly = false;
+
     @Getter @Setter private boolean HCFOnly = false;
 
     @Getter @Setter private String eventName = null;
