@@ -39,6 +39,18 @@ final class MatchScoreGetter implements BiConsumer<Player, LinkedList<String>> {
             renderBedFight(scores, match, player);
             return;
         }
+        if (match.getFireballFightData() != null) {
+            renderFireballFight(scores, match, player);
+            return;
+        }
+        if (match.getBlockFightData() != null) {
+            renderBlockFight(scores, match, player);
+            return;
+        }
+        if (match.getEmeraldRushData() != null) {
+            renderEmeraldRush(scores, match, player);
+            return;
+        }
 
         boolean isParticipant = match.getTeam(player.getUniqueId()) != null;
 
@@ -124,6 +136,131 @@ final class MatchScoreGetter implements BiConsumer<Player, LinkedList<String>> {
         }
 
         scores.add("&b" + memberName + "&7: &f" + ping + " " + bedStatus + you);
+    }
+
+    private void renderFireballFight(LinkedList<String> scores, Match match, Player player) {
+        MatchTeam blueTeam = match.getTeams().get(0);
+        MatchTeam redTeam = match.getTeams().get(1);
+        MatchTeam viewingTeam = match.getPreviousTeam(player.getUniqueId());
+        MatchTeam firstTeam = viewingTeam == null || viewingTeam == blueTeam ? redTeam : blueTeam;
+        MatchTeam secondTeam = firstTeam == blueTeam ? redTeam : blueTeam;
+
+        ScoreboardHelper.addSeparator(scores);
+        scores.add("&fDuration&7: &b" + getDuration(match));
+        scores.add("");
+        addFireballFightTeam(scores, match, player, firstTeam);
+        addFireballFightTeam(scores, match, player, secondTeam);
+
+        scores.add("");
+        scores.add("&fKills&7: &b" + match.getFireballFightData().getKills(player.getUniqueId()));
+        scores.add("");
+        scores.add(ScoreboardHelper.FOOTER);
+        ScoreboardHelper.addSeparatorLong(scores);
+    }
+
+    private void addFireballFightTeam(LinkedList<String> scores, Match match, Player viewer, MatchTeam team) {
+        UUID memberUuid = team.getFirstMember();
+        Player member = Bukkit.getPlayer(memberUuid);
+        String memberName = member != null ? member.getName() : MicetPvP.getInstance().getUuidCache().name(memberUuid);
+        String ping = member != null ? PlayerUtils.getPing(member) + "ms" : "--ms";
+        String bedStatus = match.getFireballFightData().isBedAlive(team) ? "&b\u2714" : "&c\u2718";
+        String you = "";
+        if (team.getAllMembers().contains(viewer.getUniqueId())) {
+            you = team == match.getTeams().get(0) ? " &9(You)" : " &c(You)";
+        }
+        scores.add("&b" + memberName + "&7: &f" + ping + " " + bedStatus + you);
+    }
+
+    private void renderBlockFight(LinkedList<String> scores, Match match, Player player) {
+        eu.bcz.micetpvp.blockfight.BlockFightMatchData data = match.getBlockFightData();
+        int limit = data.getHitLimit();
+        List<MatchTeam> teams = match.getTeams();
+        MatchTeam ourTeam = match.getPreviousTeam(player.getUniqueId());
+
+        ScoreboardHelper.addSeparator(scores);
+        scores.add("&fDuration&7: &b" + getDuration(match));
+        scores.add("");
+
+        if (teams.size() == 2 && !match.getContext().isPartyFfa() && ourTeam != null) {
+            MatchTeam otherTeam = teams.get(0) == ourTeam ? teams.get(1) : teams.get(0);
+            int ourHits = data.getTeamHits(ourTeam);
+            int theirHits = data.getTeamHits(otherTeam);
+            int diff = ourHits - theirHits;
+            String diffText = diff > 0 ? "&a(+" + diff + ")" : (diff < 0 ? "&c(" + diff + ")" : "&7(0)");
+            int combo = match.getCombos().getOrDefault(player.getUniqueId(), 0);
+
+            scores.add("&fHits&7: " + diffText);
+            scores.add("&bYou&7: &f" + ourHits + "/" + limit);
+            scores.add("&bThem&7: &f" + theirHits + "/" + limit);
+            scores.add("&fCombo&7: &b" + combo);
+            scores.add("");
+
+            Player opponent = Bukkit.getPlayer(otherTeam.getFirstMember());
+            if (opponent != null) {
+                scores.add("&fTheir Ping&7: &b" + PlayerUtils.getPing(opponent) + "ms");
+            }
+            scores.add("&fYour Ping&7: &b" + PlayerUtils.getPing(player) + "ms");
+        } else {
+            int ourHits = ourTeam == null ? 0 : data.getTeamHits(ourTeam);
+            MatchTeam leader = data.getLeadingTeam();
+            int leaderHits = data.getTeamHits(leader);
+            String leaderName = leader != null && leader.getFirstMember() != null
+                    ? MicetPvP.getInstance().getUuidCache().name(leader.getFirstMember())
+                    : "--";
+            int combo = match.getCombos().getOrDefault(player.getUniqueId(), 0);
+
+            if (ourTeam != null) {
+                scores.add("&bYour Hits&7: &f" + ourHits + "/" + limit);
+            }
+            scores.add("&fLeader&7: &b" + leaderName + " &7(&f" + leaderHits + "/" + limit + "&7)");
+            scores.add("&fCombo&7: &b" + combo);
+            scores.add("");
+            scores.add("&fPing&7: &b" + PlayerUtils.getPing(player) + "ms");
+        }
+
+        scores.add("");
+        scores.add(ScoreboardHelper.FOOTER);
+        ScoreboardHelper.addSeparatorLong(scores);
+    }
+
+    private void renderEmeraldRush(LinkedList<String> scores, Match match, Player player) {
+        eu.bcz.micetpvp.emeraldrush.EmeraldRushMatchData data = match.getEmeraldRushData();
+        MatchTeam blueTeam = match.getTeams().get(0);
+        MatchTeam redTeam = match.getTeams().get(1);
+        MatchTeam ourTeam = match.getPreviousTeam(player.getUniqueId());
+        MatchTeam otherTeam = ourTeam == blueTeam ? redTeam : blueTeam;
+
+        ScoreboardHelper.addSeparator(scores);
+        scores.add("&fDuration&7: &b" + getDuration(match));
+        scores.add("");
+        scores.add("&a&lLives");
+
+        if (ourTeam != null) {
+            scores.add("&bYou&7: " + formatEmeraldLives(data.getLives(ourTeam)));
+            scores.add("&bThem&7: " + formatEmeraldLives(data.getLives(otherTeam)));
+        } else {
+            scores.add("&9Blue&7: " + formatEmeraldLives(data.getLives(blueTeam)));
+            scores.add("&cRed&7: " + formatEmeraldLives(data.getLives(redTeam)));
+        }
+
+        scores.add("");
+        if (ourTeam != null) {
+            Player opponent = Bukkit.getPlayer(otherTeam.getFirstMember());
+            if (opponent != null) {
+                scores.add("&fTheir Ping&7: &b" + PlayerUtils.getPing(opponent) + "ms");
+            }
+            scores.add("&fYour Ping&7: &b" + PlayerUtils.getPing(player) + "ms");
+        } else {
+            scores.add("&fKit&7: &b" + match.getKitType().getDisplayName());
+        }
+
+        scores.add("");
+        scores.add(ScoreboardHelper.FOOTER);
+        ScoreboardHelper.addSeparatorLong(scores);
+    }
+
+    private static String formatEmeraldLives(int lives) {
+        return lives > 0 ? "&f" + lives : "&c\u2718";
     }
 
     private void renderDuel(LinkedList<String> scores, Match match, Player player) {

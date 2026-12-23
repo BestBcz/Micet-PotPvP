@@ -353,6 +353,26 @@ public final class TablistHandler implements Listener {
             int kills = 0;
             for (UUID uuid : members) kills += match.getBedFightData().getKills(uuid);
             lines.add(TabText.stat("Kills", kills));
+        } else if (match.getFireballFightData() != null) {
+            UUID first = members.iterator().next();
+            MatchTeam team = match.getPreviousTeam(first);
+            lines.add(TabText.stat("Bed", match.getFireballFightData().isBedAlive(team) ? "Alive" : "Destroyed"));
+            int kills = 0;
+            for (UUID uuid : members) kills += match.getFireballFightData().getKills(uuid);
+            lines.add(TabText.stat("Kills", kills));
+        } else if (match.getEmeraldRushData() != null) {
+            UUID first = members.iterator().next();
+            MatchTeam team = match.getPreviousTeam(first);
+            int lives = match.getEmeraldRushData().getLives(team);
+            lines.add(TabText.stat("Lives", lives > 0 ? Integer.toString(lives) : "Final"));
+            int kills = 0;
+            for (UUID uuid : members) kills += match.getEmeraldRushData().getKills(uuid);
+            lines.add(TabText.stat("Kills", kills));
+        } else if (match.getBlockFightData() != null) {
+            UUID first = members.iterator().next();
+            MatchTeam team = match.getPreviousTeam(first);
+            lines.add(TabText.stat("Hits", match.getBlockFightData().getTeamHits(team)
+                    + "/" + match.getBlockFightData().getHitLimit()));
         } else if (BoxingRules.isBoxing(match)) {
             String value = Integer.toString((int) TablistStats.sum(match.getTotalHits(), members));
             if (members.size() == 1) value += "/" + BoxingRules.HIT_LIMIT;
@@ -371,7 +391,12 @@ public final class TablistHandler implements Listener {
     }
 
     private boolean usesHealthPotions(Match match) {
-        if (match.getTopFightData() != null || match.getKitType().getHealingMethod() != HealingMethod.POTIONS) return false;
+        if (match.getTopFightData() != null
+                || match.getFireballFightData() != null
+                || match.getBlockFightData() != null
+                || match.getEmeraldRushData() != null
+                || match.getSkyWarsData() != null
+                || match.getKitType().getHealingMethod() != HealingMethod.POTIONS) return false;
         if (!match.getThrownHp().isEmpty()) return true;
         return hasHealthPotion(match.getKitType().getDefaultInventory()) || hasHealthPotion(match.getKitType().getEditorItems());
     }
