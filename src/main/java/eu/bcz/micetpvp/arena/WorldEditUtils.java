@@ -6,17 +6,22 @@ import com.sk89q.worldedit.EditSessionFactory;
 import com.sk89q.worldedit.MaxChangedBlocksException;
 import com.sk89q.worldedit.Vector;
 import com.sk89q.worldedit.WorldEdit;
-import com.sk89q.worldedit.blocks.BaseBlock;
+import com.sk89q.worldedit.blocks.BlockType;
 import com.sk89q.worldedit.bukkit.BukkitWorld;
-import com.sk89q.worldedit.regions.CuboidRegion;
-import com.sk89q.worldedit.regions.Region;
 import com.sk89q.worldedit.schematic.SchematicFormat;
 
 import eu.bcz.micetpvp.MicetPvP;
 import eu.revils.revilspvp.kt.util.Cuboid;
 
+import org.bukkit.Chunk;
+import org.bukkit.ChunkSnapshot;
 import org.bukkit.Location;
-import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockState;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.InventoryHolder;
 
 import java.io.File;
 
@@ -92,23 +97,101 @@ public final class WorldEditUtils {
     }
 
     public static void clear(Vector lower, Vector upper) {
-        EditSession session = newEditSession(true);
-        clearRegion(worldEditWorld, session, lower, upper);
+        ArenaHandler arenaHandler = MicetPvP.getInstance().getArenaHandler();
+        clearWorldRegion(arenaHandler.getArenaWorld(), lower, upper);
     }
 
-    static void clearRegion(com.sk89q.worldedit.world.World world, EditSession session, Vector lower, Vector upper) {
-        BaseBlock air = new BaseBlock(Material.AIR.getId());
-        Region region = new CuboidRegion(world, lower, upper);
+    static void clearWorldRegion(World world, Vector lower, Vector upper) {
+        int minX = Math.min(lower.getBlockX(), upper.getBlockX());
+        int maxX = Math.max(lower.getBlockX(), upper.getBlockX());
+        int minY = Math.max(0, Math.min(lower.getBlockY(), upper.getBlockY()));
+        int maxY = Math.min(world.getMaxHeight() - 1, Math.max(lower.getBlockY(), upper.getBlockY()));
+        int minZ = Math.min(lower.getBlockZ(), upper.getBlockZ());
+        int maxZ = Math.max(lower.getBlockZ(), upper.getBlockZ());
 
-        session.setFastMode(true);
-        try {
-            session.setBlocks(region, air);
-        } catch (MaxChangedBlocksException ex) {
-            // our block change limit is Integer.MAX_VALUE, so will never
-            // have to worry about this happening
-            throw new RuntimeException(ex);
-        } finally {
-            session.flushQueue();
+        if (minY > maxY) {
+            return;
+        }
+
+        int minChunkX = minX >> 4;
+        int maxChunkX = maxX >> 4;
+        int minChunkZ = minZ >> 4;
+        int maxChunkZ = maxZ >> 4;
+        int minSection = minY >> 4;
+        int maxSection = maxY >> 4;
+
+        for (int cx = minChunkX; cx <= maxChunkX; cx++) {
+            int chunkMinX = cx << 4;
+            int startLocalX = Math.max(0, minX - chunkMinX);
+            int endLocalX = Math.min(15, maxX - chunkMinX);
+
+            for (int cz = minChunkZ; cz <= maxChunkZ; cz++) {
+                boolean wasLoaded = world.isChunkLoaded(cx, cz);
+                if (!wasLoaded && !world.loadChunk(cx, cz, false)) {
+                    continue;
+                }
+
+                Chunk chunk = world.getChunkAt(cx, cz);
+                ChunkSnapshot snapshot = chunk.getChunkSnapshot(false, false, false);
+
+                int chunkMinZ = cz << 4;
+                int startLocalZ = Math.max(0, minZ - chunkMinZ);
+                int endLocalZ = Math.min(15, maxZ - chunkMinZ);
+                boolean modified = false;
+
+                for (int sy = minSection; sy <= maxSection; sy++) {
+                    if (snapshot.isSectionEmpty(sy)) {
+                        continue;
+                    }
+
+                    int startY = Math.max(minY, sy << 4);
+                    int endY = Math.min(maxY, (sy << 4) + 15);
+
+                    for (int lx = startLocalX; lx <= endLocalX; lx++) {
+                        for (int lz = startLocalZ; lz <= endLocalZ; lz++) {
+                            for (int y = startY; y <= endY; y++) {
+                                int typeId = snapshot.getBlockTypeId(lx, y, lz);
+                                if (typeId == 0) {
+                                    continue;
+                                }
+
+                                Block block = chunk.getBlock(lx, y, lz);
+                                if (BlockType.isContainerBlock(typeId)) {
+                                    BlockState state = block.getState();
+                                    if (state instanceof InventoryHolder) {
+                                        ((InventoryHolder) state).getInventory().clear();
+                                    }
+                                }
+
+                                block.setTypeIdAndData(0, (byte) 0, false);
+                                modified = true;
+                            }
+                        }
+                    }
+                }
+
+                for (Entity entity : chunk.getEntities()) {
+                    if (entity instanceof Player) {
+                        continue;
+                    }
+
+                    Location loc = entity.getLocation();
+                    int ex = loc.getBlockX();
+                    int ey = loc.getBlockY();
+                    int ez = loc.getBlockZ();
+
+                    if (ex >= minX && ex <= maxX && ey >= minY && ey <= maxY && ez >= minZ && ez <= maxZ) {
+                        entity.remove();
+                        modified = true;
+                    }
+                }
+
+                if (modified) {
+                    world.refreshChunk(cx, cz);
+                } else if (!wasLoaded) {
+                    world.unloadChunkRequest(cx, cz);
+                }
+            }
         }
     }
 

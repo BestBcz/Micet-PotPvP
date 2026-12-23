@@ -39,6 +39,7 @@ public final class ArenaCreateSchematicCommand {
             schematic.pasteModelArena();
             arenaHandler.saveSchematics();
         } catch (Exception ex) {
+            arenaHandler.unregisterSchematic(schematic);
             throw new RuntimeException(ex);
         }
 

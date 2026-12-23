@@ -8,7 +8,16 @@ import com.sk89q.worldedit.Vector;
 import com.sk89q.worldedit.WorldEdit;
 import com.sk89q.worldedit.blocks.BaseBlock;
 import com.sk89q.worldedit.world.World;
+import org.bukkit.Chunk;
+import org.bukkit.ChunkSnapshot;
+import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.block.Block;
+import org.bukkit.block.Chest;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Item;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.Inventory;
 import org.junit.Test;
 
 import java.util.ArrayList;
@@ -25,8 +34,11 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.Matchers.any;
 import static org.mockito.Matchers.anyBoolean;
 import static org.mockito.Matchers.anyInt;
+import static org.mockito.Matchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class WorldEditUtilsTest {
@@ -41,6 +53,7 @@ public class WorldEditUtilsTest {
 
     private static final int BED_BLOCK_ID = Material.BED_BLOCK.getId();
     private static final int WOOD_ID = Material.WOOD.getId();
+    private static final int CHEST_ID = Material.CHEST.getId();
 
     @Test
     public void pasteWithoutFastModeReproducesXAxisBedDrop() throws Exception {
@@ -87,24 +100,78 @@ public class WorldEditUtilsTest {
     }
 
     @Test
-    public void clearRegionUsesFastModeAndFlushesChunksWithoutDroppingBeds() {
-        FakeWorldState state = new FakeWorldState();
-        state.blocks.put(new BlockVector(1300, 80, 1300), new BaseBlock(BED_BLOCK_ID, 3));
-        state.blocks.put(new BlockVector(1301, 80, 1300), new BaseBlock(BED_BLOCK_ID, 11));
-        state.blocks.put(new BlockVector(1300, 81, 1300), new BaseBlock(WOOD_ID, 0));
+    public void modelSlotBoundsStayIsolatedAcrossNeighborsAndHandleMissingOrLargeSchematics() {
+        ArenaSchematic slot5 = new ArenaSchematic("TestBedWars");
+        slot5.setGridIndex(5); // startX = 1000 - 1500 = -500
 
-        World world = state.createMockWorld();
-        EditSession session = WorldEdit.getInstance().getEditSessionFactory().getEditSession(world, Integer.MAX_VALUE);
+        assertEquals(new Vector(-500, 0, 1000), slot5.getModelSlotLower());
+        assertEquals(new Vector(-201, 255, 1299), slot5.getModelSlotUpper(null));
+        assertEquals(new Vector(-201, 255, 1299), slot5.getModelSlotUpper(new Vector(80, 40, 90)));
+        // Oversized X is clamped to avoid spilling into gridIndex=4 (x=-200), while oversized Z expands.
+        assertEquals(new Vector(-201, 255, 1449), slot5.getModelSlotUpper(new Vector(400, 60, 450)));
+    }
 
-        WorldEditUtils.clearRegion(world, session, new Vector(1300, 80, 1300), new Vector(1301, 81, 1300));
+    @Test
+    public void clearWorldRegionClearsNegativeXModelSlotWithoutTouchingNeighborSlots() {
+        ArenaSchematic slot5 = new ArenaSchematic("DeletedMap");
+        slot5.setGridIndex(5); // X: [-500, -201], Z: [1000, 1299]
 
-        assertEquals(0, state.blockAt(1300, 80, 1300).getId());
-        assertEquals(0, state.blockAt(1301, 80, 1300).getId());
-        assertEquals(0, state.blockAt(1300, 81, 1300).getId());
-        assertEquals(0, state.droppedBeds.get());
-        assertFalse(state.notifyFlags.isEmpty());
-        assertFalse(state.notifyFlags.contains(Boolean.TRUE));
-        assertTrue(state.refreshedChunks.contains(new BlockVector2D(1300 >> 4, 1300 >> 4)));
+        org.bukkit.World bukkitWorld = mock(org.bukkit.World.class);
+        when(bukkitWorld.getMaxHeight()).thenReturn(256);
+
+        // Border chunk cx=-32 (world X: -512..-497), cz=62 (world Z: 992..1007)
+        // Contains both slot 5 block at (-500, 80, 1000) and neighbor slot 6 block at (-501, 80, 1000).
+        Chunk westBorderChunk = mock(Chunk.class);
+        ChunkSnapshot westSnapshot = mock(ChunkSnapshot.class);
+        when(westSnapshot.isSectionEmpty(anyInt())).thenReturn(true);
+        when(westSnapshot.isSectionEmpty(80 >> 4)).thenReturn(false);
+        when(westSnapshot.getBlockTypeId(12, 80, 8)).thenReturn(CHEST_ID); // x=-500, z=1000 (inside slot 5)
+        when(westSnapshot.getBlockTypeId(11, 80, 8)).thenReturn(WOOD_ID);  // x=-501, z=1000 (slot 6 neighbor)
+
+        Block insideChestBlock = mock(Block.class);
+        Chest chestState = mock(Chest.class);
+        Inventory chestInv = mock(Inventory.class);
+        when(insideChestBlock.getState()).thenReturn(chestState);
+        when(chestState.getInventory()).thenReturn(chestInv);
+        Block neighborBlock = mock(Block.class);
+
+        when(westBorderChunk.getChunkSnapshot(false, false, false)).thenReturn(westSnapshot);
+        when(westBorderChunk.getBlock(12, 80, 8)).thenReturn(insideChestBlock);
+        when(westBorderChunk.getBlock(11, 80, 8)).thenReturn(neighborBlock);
+
+        Item droppedItemInside = mock(Item.class);
+        when(droppedItemInside.getLocation()).thenReturn(new Location(bukkitWorld, -499.5, 80.5, 1000.5)); // block x=-500
+        Item droppedItemNeighbor = mock(Item.class);
+        when(droppedItemNeighbor.getLocation()).thenReturn(new Location(bukkitWorld, -500.5, 80.5, 1000.5)); // block x=-501
+        Player adminInside = mock(Player.class);
+        when(adminInside.getLocation()).thenReturn(new Location(bukkitWorld, -499.5, 85.0, 1002.5)); // block x=-500
+        when(westBorderChunk.getEntities()).thenReturn(new Entity[] { droppedItemInside, droppedItemNeighbor, adminInside });
+
+        // Border chunk cx=-13 (world X: -208..-193), cz=62: loaded=false on disk, empty chunk to verify unloadChunkRequest
+        Chunk emptyExistingChunk = mock(Chunk.class);
+        ChunkSnapshot emptySnapshot = mock(ChunkSnapshot.class);
+        when(emptySnapshot.isSectionEmpty(anyInt())).thenReturn(true);
+        when(emptyExistingChunk.getChunkSnapshot(false, false, false)).thenReturn(emptySnapshot);
+        when(emptyExistingChunk.getEntities()).thenReturn(new Entity[0]);
+
+        when(bukkitWorld.isChunkLoaded(anyInt(), anyInt())).thenReturn(false);
+        when(bukkitWorld.loadChunk(anyInt(), anyInt(), eq(false))).thenReturn(false);
+        when(bukkitWorld.isChunkLoaded(-32, 62)).thenReturn(true);
+        when(bukkitWorld.getChunkAt(-32, 62)).thenReturn(westBorderChunk);
+        when(bukkitWorld.loadChunk(-13, 62, false)).thenReturn(true);
+        when(bukkitWorld.getChunkAt(-13, 62)).thenReturn(emptyExistingChunk);
+
+        WorldEditUtils.clearWorldRegion(bukkitWorld, slot5.getModelSlotLower(), slot5.getModelSlotUpper(null));
+
+        verify(chestInv).clear();
+        verify(insideChestBlock).setTypeIdAndData(0, (byte) 0, false);
+        verify(neighborBlock, never()).setTypeIdAndData(anyInt(), any(Byte.class), anyBoolean());
+        verify(droppedItemInside).remove();
+        verify(droppedItemNeighbor, never()).remove();
+        verify(adminInside, never()).remove();
+        verify(bukkitWorld).refreshChunk(-32, 62);
+        verify(bukkitWorld, never()).refreshChunk(-13, 62);
+        verify(bukkitWorld).unloadChunkRequest(-13, 62);
     }
 
     private static CuboidClipboard createEnclosedXAxisBedClipboard() {

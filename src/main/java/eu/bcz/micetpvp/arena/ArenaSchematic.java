@@ -143,17 +143,46 @@ public final class ArenaSchematic {
 
     public void pasteModelArena() throws Exception {
         Vector start = getModelArenaLocation();
+        Vector size = WorldEditUtils.readSchematicSize(this);
+        WorldEditUtils.clear(getModelSlotLower(), getModelSlotUpper(size));
         WorldEditUtils.paste(this, start);
     }
 
     public void removeModelArena() throws Exception {
-        Vector start = getModelArenaLocation();
-        Vector size = WorldEditUtils.readSchematicSize(this);
+        Vector size = readSchematicSizeOrNull();
+        WorldEditUtils.clear(getModelSlotLower(), getModelSlotUpper(size));
+    }
 
-        WorldEditUtils.clear(
-            start,
-            start.add(size)
+    Vector getModelSlotLower() {
+        Vector start = getModelArenaLocation();
+        return new Vector(start.getBlockX(), 0, start.getBlockZ());
+    }
+
+    Vector getModelSlotUpper(Vector schematicSize) {
+        Vector start = getModelArenaLocation();
+        int sizeZ = schematicSize != null ? schematicSize.getBlockZ() : 0;
+        int clearZ = Math.max(ArenaGrid.GRID_SPACING_Z, sizeZ);
+
+        // Clamp X strictly to this schematic's dedicated GRID_SPACING_X strip so
+        // clearing can never bleed into an adjacent model arena slot.
+        return new Vector(
+            start.getBlockX() + ArenaGrid.GRID_SPACING_X - 1,
+            255,
+            start.getBlockZ() + clearZ - 1
         );
+    }
+
+    private Vector readSchematicSizeOrNull() {
+        File file = getSchematicFile();
+        if (!file.exists()) {
+            return null;
+        }
+
+        try {
+            return WorldEditUtils.readSchematicSize(this);
+        } catch (Exception ex) {
+            return null;
+        }
     }
 
     public boolean isEventBound() {

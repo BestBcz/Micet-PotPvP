@@ -197,6 +197,14 @@ public final class ArenaGrid {
         CuboidClipboard clipboard;
 
         try {
+            WorldEditUtils.clear(
+                new Vector(xStart, 0, zStart),
+                new Vector(
+                    xStart + GRID_SPACING_X - 1,
+                    255,
+                    zStart + GRID_SPACING_Z - 1
+                )
+            );
             clipboard = WorldEditUtils.paste(schematic, pasteAt);
         } catch (Exception ex) {
             throw new RuntimeException(ex);
