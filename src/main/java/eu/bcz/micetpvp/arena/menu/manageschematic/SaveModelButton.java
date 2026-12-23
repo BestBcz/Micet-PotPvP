@@ -49,6 +49,7 @@ final class SaveModelButton extends Button {
 
         try {
             WorldEditUtils.save(schematic, schematic.getModelArenaLocation());
+            player.sendMessage(ChatColor.GREEN + "Saved " + schematic.getName() + ".");
         } catch (Exception ex) {
             player.sendMessage(ChatColor.RED + "Failed to save " + schematic.getName() + ": " + ex.getMessage());
             ex.printStackTrace();

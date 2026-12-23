@@ -25,43 +25,61 @@ import lombok.experimental.UtilityClass;
 @UtilityClass
 public final class WorldEditUtils {
 
-    private static EditSession editSession;
     private static com.sk89q.worldedit.world.World worldEditWorld;
 
     public static void primeWorldEditApi() {
-        if (editSession != null) {
+        if (worldEditWorld != null) {
             return;
         }
 
-        EditSessionFactory esFactory = WorldEdit.getInstance().getEditSessionFactory();
         ArenaHandler arenaHandler = MicetPvP.getInstance().getArenaHandler();
-
         worldEditWorld = new BukkitWorld(arenaHandler.getArenaWorld());
-        editSession = esFactory.getEditSession(worldEditWorld, Integer.MAX_VALUE);
+    }
+
+    private static EditSession newEditSession(boolean fastMode) {
+        primeWorldEditApi();
+
+        EditSessionFactory esFactory = WorldEdit.getInstance().getEditSessionFactory();
+        EditSession session = esFactory.getEditSession(worldEditWorld, Integer.MAX_VALUE);
+        if (fastMode) {
+            session.setFastMode(true);
+        }
+        return session;
     }
 
     public static CuboidClipboard paste(ArenaSchematic schematic, Vector pasteAt) throws Exception {
-        primeWorldEditApi();
-
         CuboidClipboard clipboard = SchematicFormat.MCEDIT.load(schematic.getSchematicFile());
+        EditSession session = newEditSession(true);
+        pasteClipboard(clipboard, session, pasteAt);
+        return clipboard;
+    }
 
+    static void pasteClipboard(CuboidClipboard clipboard, EditSession session, Vector pasteAt)
+            throws MaxChangedBlocksException {
         // systems like the ArenaGrid assume that pastes will 'begin' directly at the Vector
         // provided. to ensure we can do this, we manually clear any offset (distance from
         // corner of schematic to player) to ensure our pastes aren't dependant on the
         // location of the player when copied
         clipboard.setOffset(new Vector(0, 0, 0));
-        clipboard.paste(editSession, pasteAt, true);
 
-        return clipboard;
+        // Suppress block physics during block-by-block pastes so multi-block and attached
+        // structures (such as beds enclosed by defence blocks) cannot break and drop
+        // before adjacent blocks finish pasting.
+        session.setFastMode(true);
+        try {
+            clipboard.paste(session, pasteAt, true);
+        } finally {
+            session.flushQueue();
+        }
     }
 
     public static void save(ArenaSchematic schematic, Vector saveFrom) throws Exception {
-        primeWorldEditApi();
+        EditSession session = newEditSession(false);
 
         Vector schematicSize = readSchematicSize(schematic);
 
         CuboidClipboard newSchematic = new CuboidClipboard(schematicSize, saveFrom);
-        newSchematic.copy(editSession);
+        newSchematic.copy(session);
 
         SchematicFormat.MCEDIT.save(newSchematic, schematic.getSchematicFile());
     }
@@ -74,17 +92,23 @@ public final class WorldEditUtils {
     }
 
     public static void clear(Vector lower, Vector upper) {
-        primeWorldEditApi();
+        EditSession session = newEditSession(true);
+        clearRegion(worldEditWorld, session, lower, upper);
+    }
 
+    static void clearRegion(com.sk89q.worldedit.world.World world, EditSession session, Vector lower, Vector upper) {
         BaseBlock air = new BaseBlock(Material.AIR.getId());
-        Region region = new CuboidRegion(worldEditWorld, lower, upper);
+        Region region = new CuboidRegion(world, lower, upper);
 
+        session.setFastMode(true);
         try {
-            editSession.setBlocks(region, air);
+            session.setBlocks(region, air);
         } catch (MaxChangedBlocksException ex) {
             // our block change limit is Integer.MAX_VALUE, so will never
             // have to worry about this happening
             throw new RuntimeException(ex);
+        } finally {
+            session.flushQueue();
         }
     }
 
