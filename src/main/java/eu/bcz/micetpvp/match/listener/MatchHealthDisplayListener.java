@@ -40,7 +40,18 @@ import java.util.UUID;
 public final class MatchHealthDisplayListener implements Listener {
 
     private static final String OBJECTIVE_NAME = "HealthDisplay";
+    private static MatchHealthDisplayListener instance;
     private final Map<UUID, Match> objectiveOwners = new HashMap<>();
+
+    public MatchHealthDisplayListener() {
+        instance = this;
+    }
+
+    public static void refreshMatch(Match match) {
+        if (instance != null && match != null) {
+            instance.refreshMatchDisplay(match);
+        }
+    }
 
     @EventHandler
     public void onMatchCountdownStart(MatchStartEvent event) {
@@ -152,6 +163,15 @@ public final class MatchHealthDisplayListener implements Listener {
     void refreshBoxingDisplay(Player player, Match match) {
         if (BoxingRules.isBoxing(match)) {
             sendToAll(player, match);
+        }
+    }
+
+    void refreshMatchDisplay(Match match) {
+        if (!usesHealthDisplay(match)) {
+            return;
+        }
+        for (Player target : getPlayers(match)) {
+            sendToAll(target, match);
         }
     }
 
@@ -307,12 +327,15 @@ public final class MatchHealthDisplayListener implements Listener {
         if (BoxingRules.isBoxing(match)) {
             return BoxingRules.getHitsRemaining(match, player.getUniqueId());
         }
+        if (match.getBlockFightData() != null) {
+            return match.getBlockFightData().getHitsRemaining(player.getUniqueId());
+        }
 
         return getHealth(player);
     }
 
     private boolean usesHealthDisplay(Match match) {
-        return BoxingRules.isBoxing(match) || match.getKitType().isHealthShown();
+        return BoxingRules.isBoxing(match) || match.getBlockFightData() != null || match.getKitType().isHealthShown();
     }
 
     private static Field aField = null;

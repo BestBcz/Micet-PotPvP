@@ -45,6 +45,10 @@ public final class MatchBuildListener implements Listener {
                 event.setCancelled(true);
             } else {
                 match.navigationChanged();
+                if (match.getBlockFightData() != null) {
+                    match.getBlockFightData().getDecayTracker().cancelBlock(event.getBlock());
+                    match.unrecordPlacedBlock(event.getBlock());
+                }
                 if (match.getKitType().getId().equals("SPLEEF") &&
                         event.getBlock().getType() == Material.SNOW_BLOCK &&
                         player.getItemInHand().getType().name().contains("SPADE")) {
@@ -83,7 +87,9 @@ public final class MatchBuildListener implements Listener {
         }
 
         if (!eu.bcz.micetpvp.match.MatchBuildRules.canPlace(match, player, event.getBlock())) {
-            player.sendMessage(ChatColor.RED + "You can't build here.");
+            player.sendMessage(ChatColor.RED + (isAboveBuildLimit(match, player, event.getBlock())
+                    ? "You can't place at build limit!"
+                    : "You can't build here."));
             event.setCancelled(true);
             correctGhostBlock(player, event.getBlockReplacedState());
             return;
@@ -97,6 +103,9 @@ public final class MatchBuildListener implements Listener {
         }
 
         match.recordPlacedBlock(event.getBlock());
+        if (match.getBlockFightData() != null) {
+            match.getBlockFightData().getDecayTracker().trackBlock(event.getBlock());
+        }
     }
 
     @EventHandler
@@ -141,7 +150,25 @@ public final class MatchBuildListener implements Listener {
     }
 
     private boolean isWaitingForBedFightRespawn(Match match, Player player) {
-        return match.getBedFightData() != null && match.getBedFightData().isRespawning(player);
+        return (match.getBedFightData() != null && match.getBedFightData().isRespawning(player))
+                || (match.getFireballFightData() != null && match.getFireballFightData().isRespawning(player))
+                || (match.getEmeraldRushData() != null && match.getEmeraldRushData().isRespawning(player));
+    }
+
+    private boolean isAboveBuildLimit(Match match, Player player, Block block) {
+        if (match.getFireballFightData() != null) {
+            return block.getY() > match.getFireballFightData().getMaxBuildY(player);
+        }
+        if (match.getBedFightData() != null) {
+            return block.getY() > match.getBedFightData().getMaxBuildY(player);
+        }
+        if (match.getBlockFightData() != null) {
+            return block.getY() > match.getBlockFightData().getMaxBuildY(player);
+        }
+        if (match.getEmeraldRushData() != null) {
+            return block.getY() > match.getEmeraldRushData().getMaxBuildY(player);
+        }
+        return false;
     }
 
     /**

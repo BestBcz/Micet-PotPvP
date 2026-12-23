@@ -30,10 +30,16 @@ public final class MatchDeathMessageListener implements Listener {
 
         Player killed = event.getEntity();
         Player killer = killed.getKiller();
-        boolean finalKill = match.getBedFightData() != null && match.getBedFightData().isFinalDeath(killed);
+        boolean finalKill = (match.getBedFightData() != null && match.getBedFightData().isFinalDeath(killed))
+                || (match.getFireballFightData() != null && match.getFireballFightData().isFinalDeath(killed))
+                || (match.getEmeraldRushData() != null && match.getEmeraldRushData().isFinalDeath(killed));
 
         if (match.getBedFightData() != null) {
             killer = match.getBedFightData().resolveKiller(killed, killer);
+        } else if (match.getFireballFightData() != null) {
+            killer = match.getFireballFightData().resolveKiller(killed, killer);
+        } else if (match.getEmeraldRushData() != null) {
+            killer = match.getEmeraldRushData().resolveKiller(killed, killer);
         }
 
         broadcast(match, killed, killer, finalKill);

@@ -86,8 +86,12 @@ public class MatchStatsListener implements Listener {
 
         boolean isBoxing = damagerMatch.getState() == MatchState.IN_PROGRESS
                 && BoxingRules.isBoxing(damagerMatch);
+        boolean isBlockFight = damagerMatch.getState() == MatchState.IN_PROGRESS
+                && damagerMatch.getBlockFightData() != null;
 
-        if (isBoxing && isBoxingHitOnCooldown(damagerMatch, damager, damaged)) {
+        if ((isBoxing && isBoxingHitOnCooldown(damagerMatch, damager, damaged))
+                || (isBlockFight && damagerMatch.getBlockFightData().isHitOnCooldown(
+                        damager.getUniqueId(), damaged.getUniqueId(), System.currentTimeMillis()))) {
             return;
         }
 
@@ -142,6 +146,15 @@ public class MatchStatsListener implements Listener {
                 // Keep boxing end behavior consistent with normal death flow
                 // (death animation, event chain, and spectator conversion).
                 damaged.setHealth(0.0D);
+            }
+        }
+
+        if (isBlockFight) {
+            MatchTeam victimTeam = damagerMatch.getTeam(damaged.getUniqueId());
+            MatchTeam damagerTeam = damagerMatch.getTeam(damager.getUniqueId());
+            if (victimTeam != null && victimTeam != damagerTeam) {
+                damagerMatch.getBlockFightData().recordValidHit(damager, damaged);
+                healthDisplayListener.refreshMatchDisplay(damagerMatch);
             }
         }
 

@@ -175,6 +175,22 @@ public final class KitSelectionListener implements Listener {
                     match.getTopFightData().setSelectedKit(player, kit);
                     match.getTopFightData().applyTeamWoolColor(player);
                 }
+                if (match.getFireballFightData() != null) {
+                    match.getFireballFightData().setRespawnKit(player, kit);
+                    match.getFireballFightData().applyTeamColors(player);
+                }
+                if (match.getBlockFightData() != null) {
+                    match.getBlockFightData().setSelectedKit(player, kit);
+                    match.getBlockFightData().applyTeamColors(player);
+                }
+                if (match.getEmeraldRushData() != null) {
+                    match.getEmeraldRushData().setRespawnKit(player, kit);
+                    match.getEmeraldRushData().applyTeamColors(player);
+                    match.getEmeraldRushData().applyArmorTier(player);
+                }
+                if (match.getSkyWarsData() != null) {
+                    match.getSkyWarsData().setSelectedKit(player, kit);
+                }
                 player.sendMessage(ChatColor.WHITE + "You equipped your \"" + ChatColor.AQUA + kit.getName() + "\" " +ChatColor.AQUA + kitType.getDisplayName() + ChatColor.WHITE + " kit.");
                 return;
             }
@@ -191,6 +207,22 @@ public final class KitSelectionListener implements Listener {
             if (match.getTopFightData() != null) {
                 match.getTopFightData().setSelectedKit(player, defaultKit);
                 match.getTopFightData().applyTeamWoolColor(player);
+            }
+            if (match.getFireballFightData() != null) {
+                match.getFireballFightData().setRespawnKit(player, defaultKit);
+                match.getFireballFightData().applyTeamColors(player);
+            }
+            if (match.getBlockFightData() != null) {
+                match.getBlockFightData().setSelectedKit(player, defaultKit);
+                match.getBlockFightData().applyTeamColors(player);
+            }
+            if (match.getEmeraldRushData() != null) {
+                match.getEmeraldRushData().setRespawnKit(player, defaultKit);
+                match.getEmeraldRushData().applyTeamColors(player);
+                match.getEmeraldRushData().applyArmorTier(player);
+            }
+            if (match.getSkyWarsData() != null) {
+                match.getSkyWarsData().setSelectedKit(player, defaultKit);
             }
             player.sendMessage(ChatColor.WHITE + "You equipped the default kit for " + ChatColor.AQUA + kitType.getDisplayName() + ChatColor.WHITE + ".");
         }

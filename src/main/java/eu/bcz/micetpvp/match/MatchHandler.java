@@ -15,6 +15,10 @@ import eu.bcz.micetpvp.arena.Arena;
 import eu.bcz.micetpvp.arena.ArenaHandler;
 import eu.bcz.micetpvp.arena.ArenaSchematic;
 import eu.bcz.micetpvp.bedfight.BedFightListener;
+import eu.bcz.micetpvp.blockfight.BlockFightListener;
+import eu.bcz.micetpvp.emeraldrush.EmeraldRushListener;
+import eu.bcz.micetpvp.fireballfight.FireballFightListener;
+import eu.bcz.micetpvp.skywars.SkyWarsListener;
 import eu.bcz.micetpvp.topfight.TopFightListener;
 import eu.bcz.micetpvp.match.listener.*;
 import org.bukkit.Bukkit;
@@ -59,6 +63,10 @@ public final class MatchHandler {
                 new MatchFreezeListener(MicetPvP.getInstance().getPlayerFreezeHandler()), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new BedFightListener(), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new TopFightListener(), MicetPvP.getInstance());
+        Bukkit.getPluginManager().registerEvents(new FireballFightListener(), MicetPvP.getInstance());
+        Bukkit.getPluginManager().registerEvents(new BlockFightListener(), MicetPvP.getInstance());
+        Bukkit.getPluginManager().registerEvents(new EmeraldRushListener(), MicetPvP.getInstance());
+        Bukkit.getPluginManager().registerEvents(new SkyWarsListener(), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new MatchGeneralListener(), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new eu.bcz.micetpvp.builduhc.BuildUhcBowListener(), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new MatchHardcoreHealingListener(), MicetPvP.getInstance());
@@ -98,9 +106,9 @@ public final class MatchHandler {
         context = context.withMapRange(mapRange);
         final java.util.Set<String> range = context.getMapRange();
         if (teams.size() < 2) return null;
-        if (context.isPartyFfa() && kitType.isBedFight()) return null;
-        if (kitType.isBedFight() && teams.size() != 2) {
-            throw new IllegalArgumentException("BedFight requires exactly two teams.");
+        if (context.isPartyFfa() && (kitType.isBedFight() || kitType.isFireballFight() || kitType.isEmeraldRush())) return null;
+        if ((kitType.isBedFight() || kitType.isFireballFight() || kitType.isEmeraldRush()) && teams.size() != 2) {
+            throw new IllegalArgumentException(kitType.getDisplayName() + " requires exactly two teams.");
         }
 
 
@@ -192,7 +200,7 @@ public final class MatchHandler {
         }
 
         List<org.bukkit.Location> spawns = context.isPartyFfa()
-                ? PartyFfaSpawns.resolve(openArenaOpt.get().getSpectatorSpawn(), teams.size()) : null;
+                ? resolveFfaSpawns(kitType, openArenaOpt.get(), teams.size()) : null;
         if (context.isPartyFfa() && spawns == null) {
             arenaHandler.releaseArena(openArenaOpt.get());
             for (Player player : onlinePlayers.values())
@@ -238,6 +246,10 @@ public final class MatchHandler {
 
         if (kitType.isBedFight()) return schematic.isBedFightOnly();
         if (kitType.isTopFight()) return schematic.isTopFightOnly();
+        if (kitType.isFireballFight()) return schematic.isFireballFightOnly();
+        if (kitType.isBlockFight()) return schematic.isBlockFightOnly();
+        if (kitType.isEmeraldRush()) return schematic.isEmeraldRushOnly();
+        if (kitType.isSkyWars()) return schematic.isSkyWarsOnly();
         if (kitId.equals("CAVEUHC")) return schematic.isCaveUHCOnly();
         if (kitId.equals("BUILDUHC")) return schematic.isBuildUHCOnly();
         if (kitId.equals("SPLEEF")) return schematic.isSpleefOnly();
@@ -254,8 +266,21 @@ public final class MatchHandler {
         if (schematic.isHCFOnly()) return kitId.equals("HCF");
         if (schematic.isBedFightOnly()) return kitType.isBedFight();
         if (schematic.isTopFightOnly()) return kitType.isTopFight();
+        if (schematic.isFireballFightOnly()) return kitType.isFireballFight();
+        if (schematic.isBlockFightOnly()) return kitType.isBlockFight();
+        if (schematic.isEmeraldRushOnly()) return kitType.isEmeraldRush();
+        if (schematic.isSkyWarsOnly()) return kitType.isSkyWars();
 
         return true;
+    }
+
+    private static List<org.bukkit.Location> resolveFfaSpawns(KitType kitType, Arena arena, int teamCount) {
+        if (kitType.isSkyWars() && arena.getEventSpawns() != null && arena.getEventSpawns().size() >= teamCount) {
+            List<org.bukkit.Location> islandSpawns = new java.util.ArrayList<>(arena.getEventSpawns());
+            Collections.shuffle(islandSpawns);
+            return islandSpawns.subList(0, teamCount);
+        }
+        return PartyFfaSpawns.resolve(arena.getSpectatorSpawn(), teamCount);
     }
 
     void removeMatch(Match match) {

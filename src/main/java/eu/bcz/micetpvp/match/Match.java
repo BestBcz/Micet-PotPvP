@@ -13,6 +13,10 @@ import java.util.stream.Collectors;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.arena.Arena;
 import eu.bcz.micetpvp.bedfight.BedFightMatchData;
+import eu.bcz.micetpvp.blockfight.BlockFightMatchData;
+import eu.bcz.micetpvp.emeraldrush.EmeraldRushMatchData;
+import eu.bcz.micetpvp.fireballfight.FireballFightMatchData;
+import eu.bcz.micetpvp.skywars.SkyWarsMatchData;
 import eu.bcz.micetpvp.topfight.TopFightMatchData;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.lobby.LobbyHandler;
@@ -130,6 +134,18 @@ public final class Match {
     @Getter
     private final transient TopFightMatchData topFightData;
 
+    @Getter
+    private final transient FireballFightMatchData fireballFightData;
+
+    @Getter
+    private final transient BlockFightMatchData blockFightData;
+
+    @Getter
+    private final transient EmeraldRushMatchData emeraldRushData;
+
+    @Getter
+    private final transient SkyWarsMatchData skyWarsData;
+
     // we only spectators generate one message (either a join or a leave)
     // per match, to prevent spam. This tracks who has used their one message
     private final transient Set<UUID> spectatorMessagesUsed = new HashSet<>();
@@ -201,6 +217,10 @@ public final class Match {
         saveState();
         this.bedFightData = kitType.isBedFight() ? new BedFightMatchData(this) : null;
         this.topFightData = kitType.isTopFight() ? new TopFightMatchData(this) : null;
+        this.fireballFightData = kitType.isFireballFight() ? new FireballFightMatchData(this) : null;
+        this.blockFightData = kitType.isBlockFight() ? new BlockFightMatchData(this) : null;
+        this.emeraldRushData = kitType.isEmeraldRush() ? new EmeraldRushMatchData(this) : null;
+        this.skyWarsData = kitType.isSkyWars() ? new SkyWarsMatchData(this) : null;
         applyConfig(selectedKbProfile);
     }
 
@@ -594,6 +614,14 @@ public final class Match {
         blockedHits.put(playerUuid, blockedHits.getOrDefault(playerUuid, 0) + 1);
     }
 
+    public void finishWithWinner(MatchTeam winningTeam, MatchEndReason reason) {
+        if (winningTeam == null || state == MatchState.ENDING || state == MatchState.TERMINATED) {
+            return;
+        }
+        this.winner = winningTeam;
+        endMatch(reason);
+    }
+
     private void checkEnded() {
         checkEnded(MatchEndReason.ENEMIES_ELIMINATED);
     }
@@ -876,7 +904,9 @@ public final class Match {
     }
 
     public boolean allowsBuilding() {
-        return kitType.isBuildingAllowed() || kitType.isBedFight() || kitType.isTopFight();
+        return kitType.isBuildingAllowed() || kitType.isBedFight() || kitType.isTopFight()
+                || kitType.isFireballFight() || kitType.isBlockFight()
+                || kitType.isEmeraldRush() || kitType.isSkyWars();
     }
 
     /**
@@ -1019,6 +1049,16 @@ public final class Match {
         navigationChanged();
     }
 
+    public boolean isPlacedBlock(Block block) {
+        return block != null && placedBlocks.contains(block.getLocation().toVector().toBlockVector());
+    }
+
+    public void unrecordPlacedBlock(Block block) {
+        if (block != null && placedBlocks.remove(block.getLocation().toVector().toBlockVector())) {
+            navigationChanged();
+        }
+    }
+
     /**
      * Checks if a block can be broken in this match. Only used if the KitType
      * allows building.
@@ -1027,6 +1067,20 @@ public final class Match {
         if (kitType.isBedFight()) {
             return bedFightData != null && (bedFightData.isBedOrOriginalDefence(block)
                     || placedBlocks.contains(block.getLocation().toVector().toBlockVector()));
+        }
+        if (kitType.isFireballFight()) {
+            return fireballFightData != null && (fireballFightData.isBedOrOriginalDefence(block)
+                    || placedBlocks.contains(block.getLocation().toVector().toBlockVector()));
+        }
+        if (kitType.isBlockFight()) {
+            return placedBlocks.contains(block.getLocation().toVector().toBlockVector());
+        }
+        if (kitType.isEmeraldRush()) {
+            return emeraldRushData != null && (emeraldRushData.isLifeBlock(block)
+                    || placedBlocks.contains(block.getLocation().toVector().toBlockVector()));
+        }
+        if (kitType.isSkyWars()) {
+            return block.getType() != Material.BEDROCK;
         }
 
         return (kitType.getId().equals("SPLEEF") && (block.getType() == Material.SNOW_BLOCK

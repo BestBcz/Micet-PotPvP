@@ -68,6 +68,34 @@ public final class MatchGeneralListener implements Listener {
             return;
         }
 
+        if (match.getFireballFightData() != null) {
+            if (match.getFireballFightData().isFinalDeath(player) && player.getKiller() == null) {
+                playOpponentKillEffect(match, player);
+            }
+
+            match.getFireballFightData().handleDeath(event);
+
+            if (match.getState() == MatchState.ENDING) {
+                event.getDrops().removeIf(i -> i.getType() == Material.POTION || i.getType() == Material.GLASS_BOTTLE
+                        || i.getType() == Material.MUSHROOM_SOUP || i.getType() == Material.BOWL);
+            }
+            return;
+        }
+
+        if (match.getEmeraldRushData() != null) {
+            if (match.getEmeraldRushData().isFinalDeath(player) && player.getKiller() == null) {
+                playOpponentKillEffect(match, player);
+            }
+
+            match.getEmeraldRushData().handleDeath(event);
+
+            if (match.getState() == MatchState.ENDING) {
+                event.getDrops().removeIf(i -> i.getType() == Material.POTION || i.getType() == Material.GLASS_BOTTLE
+                        || i.getType() == Material.MUSHROOM_SOUP || i.getType() == Material.BOWL);
+            }
+            return;
+        }
+
         // aKilleffect already handles normal player kills through PlayerDeathEvent.
         // Only fill in deaths where Bukkit could not attribute a direct killer.
         if (player.getKiller() == null) {
@@ -189,6 +217,50 @@ public final class MatchGeneralListener implements Listener {
             return;
         }
 
+        if (match.getFireballFightData() != null
+                && shouldProcessVoidDeath(match, player)
+                && to.getBlockY() <= match.getFireballFightData().getVoidY(player)) {
+            outsideSoftBoundary.remove(player.getUniqueId());
+            MatchTeam team = match.getTeam(player.getUniqueId());
+            if (team != null && match.getFireballFightData().isBedAlive(team)) {
+                match.getFireballFightData().handleNonFinalDeath(player, null);
+            } else {
+                player.setHealth(0.0D);
+            }
+            return;
+        }
+
+        if (match.getEmeraldRushData() != null && shouldProcessVoidDeath(match, player)) {
+            match.getEmeraldRushData().tryDepositNearLifeBlock(player);
+            if (to.getBlockY() <= match.getEmeraldRushData().getVoidY(player)) {
+                outsideSoftBoundary.remove(player.getUniqueId());
+                MatchTeam team = match.getTeam(player.getUniqueId());
+                if (team != null && !match.getEmeraldRushData().isFinalLife(team)) {
+                    match.getEmeraldRushData().handleNonFinalDeath(player, null);
+                } else {
+                    player.setHealth(0.0D);
+                }
+                return;
+            }
+        }
+
+        if (match.getBlockFightData() != null
+                && shouldProcessVoidDeath(match, player)
+                && to.getBlockY() <= match.getBlockFightData().getVoidY(player)) {
+            outsideSoftBoundary.remove(player.getUniqueId());
+            match.getBlockFightData().handleVoidFall(player);
+            return;
+        }
+
+        if (match.getSkyWarsData() != null
+                && shouldProcessVoidDeath(match, player)
+                && to.getBlockY() <= match.getSkyWarsData().getVoidY(player)) {
+            outsideSoftBoundary.remove(player.getUniqueId());
+            eliminateWithoutDeathEvent(match, player);
+            player.teleport(arena.getSpectatorSpawn());
+            return;
+        }
+
         if (isSumoMatch(match)
                 && shouldProcessVoidDeath(match, player)
                 && isInEliminationLiquid(to)) {
@@ -231,6 +303,50 @@ public final class MatchGeneralListener implements Listener {
             } else if (match.getBedFightData() != null) {
                 if (to.getBlockY() < bounds.getLowerY()
                         && to.getBlockY() > match.getBedFightData().getVoidY(player)) {
+                    outsideSoftBoundary.remove(player.getUniqueId());
+                    return;
+                }
+                if (isNaturalTeleport) {
+                    event.setCancelled(true);
+                    return;
+                }
+                applyBoundaryPolicy(event, player, bounds, arena.getSpectatorSpawn());
+            } else if (match.getFireballFightData() != null) {
+                if (to.getBlockY() < bounds.getLowerY()
+                        && to.getBlockY() > match.getFireballFightData().getVoidY(player)) {
+                    outsideSoftBoundary.remove(player.getUniqueId());
+                    return;
+                }
+                if (isNaturalTeleport) {
+                    event.setCancelled(true);
+                    return;
+                }
+                applyBoundaryPolicy(event, player, bounds, arena.getSpectatorSpawn());
+            } else if (match.getEmeraldRushData() != null) {
+                if (to.getBlockY() < bounds.getLowerY()
+                        && to.getBlockY() > match.getEmeraldRushData().getVoidY(player)) {
+                    outsideSoftBoundary.remove(player.getUniqueId());
+                    return;
+                }
+                if (isNaturalTeleport) {
+                    event.setCancelled(true);
+                    return;
+                }
+                applyBoundaryPolicy(event, player, bounds, arena.getSpectatorSpawn());
+            } else if (match.getBlockFightData() != null) {
+                if (to.getBlockY() < bounds.getLowerY()
+                        && to.getBlockY() > match.getBlockFightData().getVoidY(player)) {
+                    outsideSoftBoundary.remove(player.getUniqueId());
+                    return;
+                }
+                if (isNaturalTeleport) {
+                    event.setCancelled(true);
+                    return;
+                }
+                applyBoundaryPolicy(event, player, bounds, arena.getSpectatorSpawn());
+            } else if (match.getSkyWarsData() != null) {
+                if (to.getBlockY() < bounds.getLowerY()
+                        && to.getBlockY() > match.getSkyWarsData().getVoidY(player)) {
                     outsideSoftBoundary.remove(player.getUniqueId());
                     return;
                 }
@@ -410,6 +526,8 @@ public final class MatchGeneralListener implements Listener {
                 && event instanceof EntityDamageByEntityEvent
                 && ((EntityDamageByEntityEvent) event).getDamager() instanceof org.bukkit.entity.EnderPearl) return;
         if (kitId.contains("BOXING") || kitId.contains("COMBO") || match.getKitType().isBedFight()
+                || match.getKitType().isFireballFight() || match.getKitType().isBlockFight()
+                || match.getKitType().isEmeraldRush()
                 || eu.bcz.micetpvp.nomisplace.NoMisplaceKb.isKit(match.getKitType())) {
             event.setCancelled(true);
             player.setFallDistance(0.0F);
@@ -527,6 +645,7 @@ public final class MatchGeneralListener implements Listener {
         boolean isSpleef = match != null && match.getKitType().getId().equals("SPLEEF");
         boolean isSumo = isSumoMatch(match);
         boolean isBoxing = match != null && match.getKitType().getId().toUpperCase().contains("BOXING");
+        boolean isBlockFight = match != null && match.getBlockFightData() != null;
 
         // we only specifically allow damage where both players are in a match together
         // and not on the same team, everything else is cancelled.
@@ -554,8 +673,8 @@ public final class MatchGeneralListener implements Listener {
                 return;
             }
 
-            if (isBoxing && victimTeam != null && victimTeam != damagerTeam) {
-                // Boxing is hit-based like sumo, so attacks should not reduce health.
+            if ((isBoxing || isBlockFight) && victimTeam != null && victimTeam != damagerTeam) {
+                // Boxing and BlockFight are hit-based like sumo, so attacks should not reduce health.
                 event.setDamage(0);
                 return;
             }

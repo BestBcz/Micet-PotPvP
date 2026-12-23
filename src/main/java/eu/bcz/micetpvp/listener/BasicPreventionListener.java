@@ -78,6 +78,10 @@ public final class BasicPreventionListener implements Listener {
 
     @EventHandler
     public void onCreatureSpawn(CreatureSpawnEvent event) {
+        if (event.getSpawnReason() == CreatureSpawnEvent.SpawnReason.CUSTOM
+                && eu.bcz.micetpvp.emeraldrush.EmeraldRushMatchData.isSpawningShopVillager()) {
+            return;
+        }
         event.setCancelled(true);
     }
 
@@ -148,7 +152,10 @@ public final class BasicPreventionListener implements Listener {
 
     @EventHandler
     public void onBlockIgnite(BlockIgniteEvent event) {
-        if (event.getCause() == BlockIgniteEvent.IgniteCause.LIGHTNING) {
+        BlockIgniteEvent.IgniteCause cause = event.getCause();
+        if (cause == BlockIgniteEvent.IgniteCause.LIGHTNING
+                || cause == BlockIgniteEvent.IgniteCause.FIREBALL
+                || cause == BlockIgniteEvent.IgniteCause.EXPLOSION) {
             event.setCancelled(true);
         }
     }

@@ -48,7 +48,12 @@ public final class MatchCountdownListener implements Listener {
         ItemStack item = event.getItem();
         Material type = item.getType();
 
-        if ((type == Material.POTION && Potion.fromItemStack(item).isSplash()) || type == Material.ENDER_PEARL || type == Material.SNOW_BALL) {
+        if ((type == Material.POTION && Potion.fromItemStack(item).isSplash())
+                || type == Material.ENDER_PEARL
+                || type == Material.SNOW_BALL
+                || type == Material.FIREBALL
+                || type == Material.EGG
+                || type == Material.TNT) {
             MatchHandler matchHandler = MicetPvP.getInstance().getMatchHandler();
             Match match = matchHandler.getMatchPlaying(event.getPlayer());
 
