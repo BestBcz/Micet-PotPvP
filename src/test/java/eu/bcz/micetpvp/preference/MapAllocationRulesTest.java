@@ -108,4 +108,39 @@ public class MapAllocationRulesTest {
         assertEquals(expected, invite.getMapRange()); assertEquals(expected, match.getMapRange());
         assertEquals(expected, partyReplay.getContext().getMapRange()); assertEquals(expected, soloReplay.getMapRange());
     }
+
+    @Test public void newModesEnforceDedicatedMapsAndKeepTopFightAndBedFightIsolated() {
+        ArenaSchematic shared = arena("shared");
+        ArenaSchematic bed = arena("bed"); bed.setBedFightOnly(true);
+        ArenaSchematic top = arena("top"); top.setTopFightOnly(true);
+        ArenaSchematic fbf = arena("fbf"); fbf.setFireballFightOnly(true);
+        ArenaSchematic block = arena("block"); block.setBlockFightOnly(true);
+        ArenaSchematic emerald = arena("emerald"); emerald.setEmeraldRushOnly(true);
+        ArenaSchematic sky = arena("sky"); sky.setSkyWarsOnly(true);
+
+        KitType fbfKit = new KitType("FireballFight");
+        KitType placementKit = new KitType("PLACEMENT");
+        KitType emeraldKit = new KitType("EmeraldRush");
+        KitType skyKit = new KitType("SkyWars");
+        KitType topKit = new KitType("TopFight");
+        KitType bedKit = new KitType("BedFight");
+
+        assertTrue(MatchHandler.isEligibleSchematic(fbfKit, fbf, 2));
+        assertFalse(MatchHandler.isEligibleSchematic(fbfKit, bed, 2));
+        assertFalse(MatchHandler.isEligibleSchematic(fbfKit, shared, 2));
+        assertFalse(MatchHandler.isEligibleSchematic(bedKit, fbf, 2));
+
+        assertTrue(MatchHandler.isEligibleSchematic(placementKit, block, 2));
+        assertFalse(MatchHandler.isEligibleSchematic(placementKit, top, 2));
+        assertFalse(MatchHandler.isEligibleSchematic(topKit, block, 2));
+        assertTrue(MatchHandler.isEligibleSchematic(topKit, top, 2));
+
+        assertTrue(MatchHandler.isEligibleSchematic(emeraldKit, emerald, 2));
+        assertFalse(MatchHandler.isEligibleSchematic(emeraldKit, shared, 2));
+        assertFalse(MatchHandler.isEligibleSchematic(kit, emerald, 2));
+
+        assertTrue(MatchHandler.isEligibleSchematic(skyKit, sky, 2));
+        assertFalse(MatchHandler.isEligibleSchematic(skyKit, shared, 2));
+        assertFalse(MatchHandler.isEligibleSchematic(kit, sky, 2));
+    }
 }
