@@ -97,9 +97,13 @@ public final class MatchFreezeListener implements Listener {
         }
     }
 
-    private boolean usesStartFreeze(Match match) {
+    static boolean usesStartFreeze(Match match) {
+        if (match == null || match.getKitType() == null) {
+            return false;
+        }
         String kitId = match.getKitType().getId();
         return "SUMO".equalsIgnoreCase(kitId) || "CAVEUHC".equalsIgnoreCase(kitId)
-                || match.getKitType().isBedFight();
+                || match.getKitType().isBedFight()
+                || match.getKitType().isTopFight();
     }
 }
