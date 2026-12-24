@@ -88,6 +88,7 @@ public final class EmeraldRushMatchData {
     private final List<BukkitTask> scheduledTasks = new ArrayList<>();
     private final MatchHologramHelper holograms = new MatchHologramHelper();
     private BukkitTask matchTickTask;
+    private long matchStartMillis;
 
     public EmeraldRushMatchData(Match match) {
         this.match = match;
@@ -115,8 +116,36 @@ public final class EmeraldRushMatchData {
         return team == null ? 0 : teamLives.getOrDefault(team, 0);
     }
 
+    /**
+     * Spendable respawns exclude the team's 1 active life so players cannot
+     * purchase away their last life in the shop (matching MMC Emerald Rush).
+     */
+    public int getSpendableRespawns(MatchTeam team) {
+        return Math.max(0, getLives(team) - 1);
+    }
+
+    public int getTotalBuyingPower(Player player, MatchTeam team) {
+        return countInventoryEmeralds(player) + getSpendableRespawns(team);
+    }
+
     public boolean isFinalLife(MatchTeam team) {
-        return getLives(team) <= 0;
+        return getLives(team) <= 1;
+    }
+
+    public int getUnlockRemainingSeconds(EmeraldRushShopItem item) {
+        if (item == null) {
+            return 0;
+        }
+        int delay = item.getUnlockDelaySeconds();
+        if (delay <= 0 || matchStartMillis <= 0L) {
+            return 0;
+        }
+        long elapsedSeconds = Math.max(0L, (System.currentTimeMillis() - matchStartMillis) / 1000L);
+        return (int) Math.max(0L, delay - elapsedSeconds);
+    }
+
+    void setMatchStartMillis(long matchStartMillis) {
+        this.matchStartMillis = matchStartMillis;
     }
 
     public boolean isFinalDeath(Player player) {
@@ -225,7 +254,7 @@ public final class EmeraldRushMatchData {
     }
 
     public ArmorTier getArmorTier(Player player) {
-        return player == null ? ArmorTier.LEATHER : armorTiers.getOrDefault(player.getUniqueId(), ArmorTier.LEATHER);
+        return player == null ? ArmorTier.IRON : armorTiers.getOrDefault(player.getUniqueId(), ArmorTier.IRON);
     }
 
     public void setArmorTier(Player player, ArmorTier tier) {
@@ -262,7 +291,11 @@ public final class EmeraldRushMatchData {
 
     private static ItemStack unbreakingArmor(Material material) {
         ItemStack stack = new ItemStack(material, 1);
-        stack.addUnsafeEnchantment(Enchantment.DURABILITY, 3);
+        org.bukkit.inventory.meta.ItemMeta meta = stack.getItemMeta();
+        if (meta != null) {
+            meta.spigot().setUnbreakable(true);
+            stack.setItemMeta(meta);
+        }
         return stack;
     }
 
@@ -271,6 +304,7 @@ public final class EmeraldRushMatchData {
     }
 
     public void preparePlayersAtStart() {
+        this.matchStartMillis = System.currentTimeMillis();
         for (MatchTeam team : match.getTeams()) {
             for (UUID playerUuid : team.getAliveMembers()) {
                 Player player = Bukkit.getPlayer(playerUuid);
@@ -354,40 +388,42 @@ public final class EmeraldRushMatchData {
         if (team == null || item == null) {
             return false;
         }
+        if (getUnlockRemainingSeconds(item) > 0) {
+            return false;
+        }
         ArmorTier upgrade = item.getArmorUpgradeTier();
         if (upgrade != null && getArmorTier(player).ordinal() >= upgrade.ordinal()) {
             return false;
         }
-        int cost = item.getCost();
-        int lives = getLives(team);
-        if (lives > 0) {
-            return lives >= cost;
-        }
-        return countInventoryEmeralds(player) >= cost;
+        return getTotalBuyingPower(player, team) >= item.getCost();
     }
 
     /**
-     * Pure purchase transaction (deducts team Lives when lives > 0, or raw Emeralds
-     * when alive on 0 lives). Returns {@code true} on success.
+     * Pure purchase transaction matching MMC Emerald Rush: consumes inventory
+     * Emeralds FIRST, then deducts any remainder from spendable respawns
+     * (never spending the team's final active life).
      */
     boolean deductCost(Player player, MatchTeam team, int cost) {
-        int lives = getLives(team);
-        if (lives > 0) {
-            if (lives < cost) {
-                return false;
-            }
-            int remaining = lives - cost;
-            teamLives.put(team, remaining);
-            updateLifeBlockHologram(team);
-            if (remaining <= 0) {
-                removeLifeBlockPermanently(team);
-            }
+        if (cost <= 0) {
             return true;
         }
-        if (countInventoryEmeralds(player) < cost) {
+        int emeralds = countInventoryEmeralds(player);
+        int spendableRespawns = getSpendableRespawns(team);
+        if (emeralds + spendableRespawns < cost) {
             return false;
         }
-        consumeInventoryEmeralds(player, cost);
+
+        int fromEmeralds = Math.min(emeralds, cost);
+        if (fromEmeralds > 0) {
+            consumeInventoryEmeralds(player, fromEmeralds);
+        }
+
+        int fromLives = cost - fromEmeralds;
+        if (fromLives > 0) {
+            int remaining = getLives(team) - fromLives;
+            teamLives.put(team, remaining);
+            updateLifeBlockHologram(team);
+        }
         return true;
     }
 
@@ -400,6 +436,14 @@ public final class EmeraldRushMatchData {
             return false;
         }
 
+        int lockRemaining = getUnlockRemainingSeconds(item);
+        if (lockRemaining > 0) {
+            player.sendMessage(ChatColor.RED + item.getDisplayName() + " is available in "
+                    + String.format("%02d:%02d", lockRemaining / 60, lockRemaining % 60) + "!");
+            player.playSound(player.getLocation(), Sound.VILLAGER_NO, 1.0F, 1.0F);
+            return false;
+        }
+
         ArmorTier upgrade = item.getArmorUpgradeTier();
         if (upgrade != null && getArmorTier(player).ordinal() >= upgrade.ordinal()) {
             player.sendMessage(ChatColor.RED + "You already own this armor tier or better.");
@@ -408,14 +452,14 @@ public final class EmeraldRushMatchData {
         }
 
         if (!deductCost(player, team, item.getCost())) {
-            player.sendMessage(ChatColor.RED + "You don't have enough " + (getLives(team) > 0 ? "lives" : "emeralds") + "!");
+            player.sendMessage(ChatColor.RED + "Can't purchase " + item.getDisplayName());
             player.playSound(player.getLocation(), Sound.VILLAGER_NO, 1.0F, 1.0F);
             return false;
         }
 
         item.grantTo(match, this, player);
         player.playSound(player.getLocation(), Sound.NOTE_PLING, 1.0F, 1.6F);
-        player.sendMessage(ChatColor.GREEN + "Purchased " + ChatColor.WHITE + item.getDisplayName() + ChatColor.GREEN + "!");
+        player.sendMessage(ChatColor.GREEN + "Purchased " + ChatColor.WHITE + item.getDisplayName());
         return true;
     }
 
@@ -495,22 +539,22 @@ public final class EmeraldRushMatchData {
 
     /**
      * Decrements a team's life count on death. Returns {@code true} if the team
-     * had 0 lives BEFORE this death (meaning this death is a final elimination).
+     * had 1 or fewer lives BEFORE this death (meaning 0 respawns left -> final elimination).
      */
     boolean consumeLifeForDeath(MatchTeam team) {
         if (team == null) {
             return true;
         }
         int current = getLives(team);
-        if (current <= 0) {
+        if (current <= 1) {
+            teamLives.put(team, 0);
+            updateLifeBlockHologram(team);
+            removeLifeBlockPermanently(team);
             return true;
         }
         int remaining = current - 1;
         teamLives.put(team, remaining);
         updateLifeBlockHologram(team);
-        if (remaining <= 0) {
-            removeLifeBlockPermanently(team);
-        }
         return false;
     }
 

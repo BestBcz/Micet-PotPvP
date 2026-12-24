@@ -1,6 +1,8 @@
 package eu.bcz.micetpvp.emeraldrush;
 
 import eu.bcz.micetpvp.mode.shared.MatchHologramHelper;
+import eu.revils.revilspvp.kt.util.ItemBuilder;
+import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Item;
@@ -81,7 +83,10 @@ public final class EmeraldGenerator {
             return;
         }
 
-        Item dropped = dropLocation.getWorld().dropItem(dropLocation, new ItemStack(Material.EMERALD, 1));
+        ItemStack emerald = ItemBuilder.of(Material.EMERALD, 1)
+                .name(ChatColor.GREEN + "Emerald " + ChatColor.GRAY + "(Deposit At Base)")
+                .build();
+        Item dropped = dropLocation.getWorld().dropItem(dropLocation, emerald);
         dropped.setVelocity(new Vector(0.0D, 0.08D, 0.0D));
     }
 

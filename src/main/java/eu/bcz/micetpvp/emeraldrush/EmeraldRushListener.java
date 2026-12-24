@@ -48,6 +48,17 @@ public final class EmeraldRushListener implements Listener {
     public void onCombatProtection(EntityDamageEvent event) {
         if (event.getEntity() instanceof Player && hasCombatProtection((Player) event.getEntity())) {
             event.setCancelled(true);
+            if (event instanceof EntityDamageByEntityEvent) {
+                Player victim = (Player) event.getEntity();
+                Player attacker = PlayerUtils.getDamageSource(((EntityDamageByEntityEvent) event).getDamager());
+                if (attacker != null && attacker != victim) {
+                    Match match = MicetPvP.getInstance().getMatchHandler().getMatchPlaying(victim);
+                    if (match != null && match.getEmeraldRushData() != null
+                            && match.getEmeraldRushData().isSpawnProtected(victim)) {
+                        attacker.sendMessage(ChatColor.RED + victim.getName() + " has spawn protection.");
+                    }
+                }
+            }
             return;
         }
         if (event instanceof EntityDamageByEntityEvent) {
