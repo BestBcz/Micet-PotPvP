@@ -250,7 +250,7 @@ public final class MatchHandler {
         if (kitType.isBlockFight()) return schematic.isBlockFightOnly();
         if (kitType.isEmeraldRush()) return schematic.isEmeraldRushOnly();
         if (kitType.isSkyWars()) return schematic.isSkyWarsOnly();
-        if (kitType.isFinalUhc()) return schematic.isFinalUhcOnly() || schematic.isBuildUHCOnly();
+        if (kitType.isFinalUhc()) return schematic.isFinalUhcOnly();
         if (kitId.equals("CAVEUHC")) return schematic.isCaveUHCOnly();
         if (kitId.equals("BUILDUHC")) return schematic.isBuildUHCOnly();
         if (kitId.equals("SPLEEF")) return schematic.isSpleefOnly();
@@ -260,7 +260,7 @@ public final class MatchHandler {
         if (kitType.equals(KitType.teamFight)) return schematic.isTeamFightsOnly();
 
         if (schematic.isCaveUHCOnly()) return kitId.equals("CAVEUHC");
-        if (schematic.isBuildUHCOnly()) return kitId.equals("BUILDUHC") || kitType.isFinalUhc();
+        if (schematic.isBuildUHCOnly()) return kitId.equals("BUILDUHC");
         if (schematic.isSpleefOnly()) return kitId.equals("SPLEEF");
         if (schematic.isSumoOnly()) return kitId.equals("SUMO");
         if (schematic.isBoxingOnly()) return BoxingRules.isBoxingKit(kitType);

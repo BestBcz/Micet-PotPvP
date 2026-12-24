@@ -43,7 +43,7 @@ public class FinalUhcRulesTest {
     }
 
     @Test
-    public void finalUhcUsesFinalUhcOrBuildUhcMapsWhileKeepingFinalUhcMapsExclusive() throws Exception {
+    public void finalUhcStrictlyUsesFinalUhcOnlyMapsAndNeverSharesBuildUhcMaps() throws Exception {
         KitType finalUhc = allocate(KitType.class);
         set(finalUhc, "id", "FinalUHC");
         KitType buildUhc = allocate(KitType.class);
@@ -61,7 +61,7 @@ public class FinalUhcRulesTest {
         genericMap.setEnabled(true);
 
         assertTrue(MatchHandler.canUseSchematic(finalUhc, finalMap));
-        assertTrue(MatchHandler.canUseSchematic(finalUhc, buildMap));
+        assertFalse("FinalUHC must not reuse BuildUHC maps", MatchHandler.canUseSchematic(finalUhc, buildMap));
         assertFalse(MatchHandler.canUseSchematic(finalUhc, genericMap));
 
         assertFalse("BuildUHC must not pull exclusive FinalUHC maps", MatchHandler.canUseSchematic(buildUhc, finalMap));
