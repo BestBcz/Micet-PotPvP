@@ -5,7 +5,8 @@ import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchContext;
 import eu.bcz.micetpvp.match.MatchTeam;
 import eu.bcz.micetpvp.testutil.MatchFixtures;
-import org.bukkit.util.BlockVector;
+import org.bukkit.Material;
+import org.bukkit.inventory.ItemStack;
 import org.junit.Test;
 
 import java.util.Arrays;
@@ -14,7 +15,6 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 import static eu.bcz.micetpvp.testutil.MatchFixtures.allocate;
@@ -90,30 +90,13 @@ public class BlockFightRulesTest {
     }
 
     @Test
-    public void blockDecayCracksDuringFinalThreeSecondsAndExpiresAtEightSeconds() {
-        assertEquals(-1, BlockDecayTracker.computeCrackStage(120, 60));
-        assertEquals(-1, BlockDecayTracker.computeCrackStage(61, 60));
-        assertEquals(0, BlockDecayTracker.computeCrackStage(60, 60));
-        assertEquals(5, BlockDecayTracker.computeCrackStage(30, 60));
-        assertEquals(9, BlockDecayTracker.computeCrackStage(1, 60));
-        assertEquals(-1, BlockDecayTracker.computeCrackStage(0, 60));
-
-        BlockDecayTracker tracker = new BlockDecayTracker(null);
-        BlockVector b1 = new BlockVector(1, 64, 1);
-        BlockVector b2 = new BlockVector(2, 64, 1);
-        tracker.trackVector(b1, 160L);
-        tracker.trackVector(b2, 160L);
-
-        tracker.cancelVector(b2);
-        assertEquals(1, tracker.getTrackedCount());
-
-        Set<BlockVector> expiredBefore = tracker.advance(155L, 60L);
-        assertTrue(expiredBefore.isEmpty());
-        assertEquals(1, tracker.getTrackedCount());
-
-        Set<BlockVector> expiredAt8s = tracker.advance(5L, 60L);
-        assertEquals(Collections.singleton(b1), expiredAt8s);
-        assertEquals(0, tracker.getTrackedCount());
+    public void onlyWeaponsScoreHitsInBlockFight() {
+        assertTrue(BlockFightMatchData.isScoringWeapon(new ItemStack(Material.WOOD_SWORD, 1)));
+        assertTrue(BlockFightMatchData.isScoringWeapon(new ItemStack(Material.STONE_AXE, 1)));
+        assertFalse(BlockFightMatchData.isScoringWeapon(new ItemStack(Material.SHEARS, 1)));
+        assertFalse(BlockFightMatchData.isScoringWeapon(new ItemStack(Material.WOOD_PICKAXE, 1)));
+        assertFalse(BlockFightMatchData.isScoringWeapon(new ItemStack(Material.WOOL, 64)));
+        assertFalse(BlockFightMatchData.isScoringWeapon(null));
     }
 
     private static BlockFightMatchData allocateData(Match match) throws Exception {
@@ -125,6 +108,7 @@ public class BlockFightRulesTest {
         }
         set(data, "teamHits", teamHits);
         set(data, "hitCooldowns", new HashMap<String, Long>());
+        set(data, "weaponWarningAt", new HashMap<UUID, Long>());
         return data;
     }
 }

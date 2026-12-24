@@ -76,18 +76,19 @@ public class EmeraldRushStateTest {
         MatchTeam blue = match.getTeams().get(0);
         MatchTeam red = match.getTeams().get(1);
 
-        // First death consumes life 2 -> 1 (non-final)
-        assertFalse(data.consumeLifeForDeath(blue));
-        assertEquals(1, data.getLives(blue));
+        // At 2 lives: 1 spendable respawn, not final life
+        assertEquals(1, data.getSpendableRespawns(blue));
         assertFalse(data.isFinalLife(blue));
 
-        // Second death consumes life 1 -> 0 (still non-final until dying at 0)
+        // First death consumes life 2 -> 1 (non-final, now on final active life)
         assertFalse(data.consumeLifeForDeath(blue));
-        assertEquals(0, data.getLives(blue));
+        assertEquals(1, data.getLives(blue));
+        assertEquals(0, data.getSpendableRespawns(blue));
         assertTrue(data.isFinalLife(blue));
 
-        // Death while at 0 lives is a final elimination
+        // Second death while at 1 life is final elimination -> 0 lives
         assertTrue(data.consumeLifeForDeath(blue));
+        assertEquals(0, data.getLives(blue));
 
         // Life block break removes 1 life and starts cooldown preventing instant double break
         Player breaker = mock(Player.class);
@@ -101,7 +102,7 @@ public class EmeraldRushStateTest {
     }
 
     @Test
-    public void depositConvertsEmeraldsOnlyWhileLivesRemainAndShopSpendsEmeraldsAtZeroLives() throws Exception {
+    public void shopSpendsEmeraldsFirstPreservesFinalLifeAndEnforcesTimedUnlocks() throws Exception {
         KitType kit = MatchFixtures.kit();
         set(kit, "id", "EmeraldRush");
         UUID blueId = UUID.randomUUID();
@@ -109,7 +110,7 @@ public class EmeraldRushStateTest {
         Match match = MatchFixtures.match(kit, MatchContext.GENERIC, false, -1,
                 Collections.singletonList(blueId), Collections.singletonList(redId));
 
-        EmeraldRushMatchData data = allocateData(match, 8);
+        EmeraldRushMatchData data = allocateData(match, 5); // 4 spendable respawns + 1 active life
         MatchTeam blue = match.getTeams().get(0);
 
         ItemStack[] contents = new ItemStack[36];
@@ -121,30 +122,43 @@ public class EmeraldRushStateTest {
         when(alice.getInventory()).thenReturn(inv);
         when(alice.getLocation()).thenReturn(new Location(mock(World.class), 0, 64, 0));
 
-        // Depositing 3 emeralds boosts lives from 8 -> 11
-        assertTrue(data.depositEmeralds(alice));
-        assertEquals(11, data.getLives(blue));
-        assertEquals(0, data.countInventoryEmeralds(alice));
+        // Default armor tier starts at IRON (matching MMC starter kit)
+        assertEquals(EmeraldRushMatchData.ArmorTier.IRON, data.getArmorTier(alice));
 
-        // Spend 6 lives on permanent Diamond Armor (11 -> 5)
-        assertTrue(data.deductCost(alice, blue, 6));
-        assertEquals(5, data.getLives(blue));
-        data.setArmorTier(alice, EmeraldRushMatchData.ArmorTier.DIAMOND);
-        assertEquals(EmeraldRushMatchData.ArmorTier.DIAMOND, data.getArmorTier(alice));
-        assertFalse("Already owning Diamond prevents re-buying Iron or Diamond",
-                data.canAfford(alice, EmeraldRushShopItem.IRON_ARMOR));
-        assertFalse(data.canAfford(alice, EmeraldRushShopItem.DIAMOND_ARMOR));
+        // Timed unlock: right at match start, Ender Pearl (30s) & Invisibility/Damage (20s) are locked
+        data.setMatchStartMillis(System.currentTimeMillis());
+        assertTrue(data.getUnlockRemainingSeconds(EmeraldRushShopItem.ENDER_PEARL) > 0);
+        assertFalse(data.canAfford(alice, EmeraldRushShopItem.ENDER_PEARL));
+        assertTrue(data.getUnlockRemainingSeconds(EmeraldRushShopItem.DAMAGE_POTION) > 0);
+        assertTrue(data.getUnlockRemainingSeconds(EmeraldRushShopItem.INVISIBILITY_POTION) > 0);
 
-        // Drop to 0 lives: emeralds can no longer add lives, but CAN buy items directly
-        assertTrue(data.deductCost(alice, blue, 5));
-        assertEquals(0, data.getLives(blue));
-        contents[0] = new ItemStack(Material.EMERALD, 2);
+        // After 35 seconds all timed items are unlocked
+        data.setMatchStartMillis(System.currentTimeMillis() - 35_000L);
+        assertEquals(0, data.getUnlockRemainingSeconds(EmeraldRushShopItem.ENDER_PEARL));
+        assertTrue(data.canAfford(alice, EmeraldRushShopItem.ENDER_PEARL));
 
-        assertFalse("At 0 lives, depositing emeralds must not restore lives", data.depositEmeralds(alice));
-        assertEquals(0, data.getLives(blue));
-        assertTrue(data.canAfford(alice, EmeraldRushShopItem.BRIDGE_EGG));
+        // Buying power = 3 emeralds + 4 spendable respawns = 7
+        assertEquals(7, data.getTotalBuyingPower(alice, blue));
+
+        // Purchase cost 2: spends 2 emeralds FIRST, respawns untouched (5 lives, 1 emerald left)
         assertTrue(data.deductCost(alice, blue, 2));
+        assertEquals(1, data.countInventoryEmeralds(alice));
+        assertEquals(5, data.getLives(blue));
+
+        // Purchase cost 5: spends remaining 1 emerald + 4 respawns -> stops at 1 active life
+        assertTrue(data.deductCost(alice, blue, 5));
         assertEquals(0, data.countInventoryEmeralds(alice));
+        assertEquals(1, data.getLives(blue));
+        assertEquals(0, data.getSpendableRespawns(blue));
+
+        // Cannot spend the final active life in the shop
+        assertFalse(data.deductCost(alice, blue, 1));
+        assertEquals(1, data.getLives(blue));
+
+        // Upgrading to Diamond prevents re-buying Diamond Armor
+        data.setArmorTier(alice, EmeraldRushMatchData.ArmorTier.DIAMOND);
+        contents[0] = new ItemStack(Material.EMERALD, 10);
+        assertFalse(data.canAfford(alice, EmeraldRushShopItem.DIAMOND_ARMOR));
     }
 
     @Test

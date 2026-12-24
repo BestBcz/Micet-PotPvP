@@ -142,5 +142,12 @@ public class MapAllocationRulesTest {
         assertTrue(MatchHandler.isEligibleSchematic(skyKit, sky, 2));
         assertFalse(MatchHandler.isEligibleSchematic(skyKit, shared, 2));
         assertFalse(MatchHandler.isEligibleSchematic(kit, sky, 2));
+
+        ArenaSchematic finalUhc = arena("finalUhc");
+        finalUhc.setFinalUhcOnly(true);
+        KitType finalUhcKit = new KitType("FinalUHC");
+        assertTrue(MatchHandler.isEligibleSchematic(finalUhcKit, finalUhc, 2));
+        assertFalse(MatchHandler.isEligibleSchematic(finalUhcKit, shared, 2));
+        assertFalse(MatchHandler.isEligibleSchematic(kit, finalUhc, 2));
     }
 }
