@@ -89,6 +89,10 @@ public class MatchStatsListener implements Listener {
         boolean isBlockFight = damagerMatch.getState() == MatchState.IN_PROGRESS
                 && damagerMatch.getBlockFightData() != null;
 
+        if (isBlockFight && !damagerMatch.getBlockFightData().checkWeaponOrWarn(damager)) {
+            return;
+        }
+
         if ((isBoxing && isBoxingHitOnCooldown(damagerMatch, damager, damaged))
                 || (isBlockFight && damagerMatch.getBlockFightData().isHitOnCooldown(
                         damager.getUniqueId(), damaged.getUniqueId(), System.currentTimeMillis()))) {

@@ -61,6 +61,10 @@ Modes:
     TntVerticalKnockback: 1.15
     TntSelfDamage: 2.0
     TntEnemyDamage: 5.0
+  TopFight:
+    BlockDecaySeconds: 8
+    BlockDecayCrackSeconds: 3
+    MaxWoolRefund: 16
   BlockFight:
     HitLimit: 50
     VoidPenaltyHits: 10
@@ -68,8 +72,6 @@ Modes:
     SpawnProtectionTicks: 30
     VoidDistanceBelowSpawn: 15
     MaxBuildHeightAboveSpawn: 10
-    BlockDecaySeconds: 8
-    BlockDecayCrackSeconds: 3
   EmeraldRush:
     StartingLives: 8
     RespawnDelayTicks: 60
@@ -82,24 +84,29 @@ Modes:
     GeneratorMaxNearbyDrops: 4
     DepositRadius: 2.5
     BridgeEggMaxBlocks: 25
+    EnderPearlUnlockSeconds: 30
+    DamagePotionUnlockSeconds: 20
+    InvisibilityUnlockSeconds: 20
     ShopCosts:
-      Wool64: 1
-      Planks16: 1
-      EndStone12: 1
       GoldenApple: 1
-      Snowballs8: 1
-      SpeedPotion: 1
-      JumpPotion: 1
-      IronSword: 1
-      Fireball: 1
+      Fireball: 2
       Tnt: 1
-      BridgeEgg: 2
-      BowAndArrows: 2
-      DiamondPickaxe: 2
+      Snowballs3: 2
+      EnderPearl: 4
+      DiamondPickaxe: 4
       DiamondSword: 2
-      IronArmor: 3
-      EnderPearl: 3
       DiamondArmor: 6
+      KnockbackStick: 2
+      BridgeEgg: 2
+      BowPower: 4
+      Arrows8: 1
+      SpeedPotion: 2
+      JumpPotion: 2
+      DamagePotion: 3
+      InvisibilityPotion: 3
+      Wool64: 1
+      OakWood16: 2
+      Obsidian: 3
   SkyWars:
     VoidDistanceBelowSpawn: 15
     TntFuseTicks: 40

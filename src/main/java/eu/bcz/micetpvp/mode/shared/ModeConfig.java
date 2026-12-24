@@ -104,6 +104,21 @@ public final class ModeConfig {
         return Math.max(0.0D, getDouble("Modes.FireballFight.TntEnemyDamage", 5.0D));
     }
 
+    // ---- Top Fight ----
+
+    public static int topFightDecaySeconds() {
+        return Math.max(1, getInt("Modes.TopFight.BlockDecaySeconds", 8));
+    }
+
+    public static int topFightDecayCrackSeconds() {
+        return Math.max(1, Math.min(topFightDecaySeconds(),
+                getInt("Modes.TopFight.BlockDecayCrackSeconds", 3)));
+    }
+
+    public static int topFightMaxWoolRefund() {
+        return Math.max(1, getInt("Modes.TopFight.MaxWoolRefund", 16));
+    }
+
     // ---- Block Fight (Placement) ----
 
     public static int blockFightHitLimit() {
@@ -128,15 +143,6 @@ public final class ModeConfig {
 
     public static int blockFightMaxBuildHeight() {
         return Math.max(1, getInt("Modes.BlockFight.MaxBuildHeightAboveSpawn", 10));
-    }
-
-    public static int blockFightDecaySeconds() {
-        return Math.max(1, getInt("Modes.BlockFight.BlockDecaySeconds", 8));
-    }
-
-    public static int blockFightDecayCrackSeconds() {
-        return Math.max(1, Math.min(blockFightDecaySeconds(),
-                getInt("Modes.BlockFight.BlockDecayCrackSeconds", 3)));
     }
 
     // ---- Emerald Rush ----
@@ -183,6 +189,18 @@ public final class ModeConfig {
 
     public static int emeraldRushBridgeEggMaxBlocks() {
         return Math.max(5, getInt("Modes.EmeraldRush.BridgeEggMaxBlocks", 25));
+    }
+
+    public static int emeraldRushEnderPearlUnlockSeconds() {
+        return Math.max(0, getInt("Modes.EmeraldRush.EnderPearlUnlockSeconds", 30));
+    }
+
+    public static int emeraldRushDamagePotionUnlockSeconds() {
+        return Math.max(0, getInt("Modes.EmeraldRush.DamagePotionUnlockSeconds", 20));
+    }
+
+    public static int emeraldRushInvisibilityUnlockSeconds() {
+        return Math.max(0, getInt("Modes.EmeraldRush.InvisibilityUnlockSeconds", 20));
     }
 
     public static int emeraldRushShopCost(String key, int defaultCost) {

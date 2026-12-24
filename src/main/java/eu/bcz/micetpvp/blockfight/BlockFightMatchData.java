@@ -18,6 +18,7 @@ import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
 
@@ -36,6 +37,7 @@ import java.util.UUID;
 public final class BlockFightMatchData {
 
     private static final int VOID_REENTRY_COOLDOWN_TICKS = 6;
+    private static final long WEAPON_WARNING_COOLDOWN_MS = 1500L;
 
     private final Match match;
     private final Map<MatchTeam, Location> teamSpawns = new IdentityHashMap<>();
@@ -44,20 +46,39 @@ public final class BlockFightMatchData {
     private final Map<UUID, Integer> spawnProtectionDeadlines = new HashMap<>();
     private final Map<UUID, Integer> voidRespawnGuards = new HashMap<>();
     private final Map<String, Long> hitCooldowns = new HashMap<>();
+    private final Map<UUID, Long> weaponWarningAt = new HashMap<>();
     private final List<BukkitTask> scheduledTasks = new ArrayList<>();
-    private final BlockDecayTracker decayTracker;
 
     public BlockFightMatchData(Match match) {
         this.match = match;
-        this.decayTracker = new BlockDecayTracker(match);
         for (MatchTeam team : match.getTeams()) {
             teamSpawns.put(team, match.getSpawnLocation(team));
             teamHits.put(team, 0);
         }
     }
 
-    public BlockDecayTracker getDecayTracker() {
-        return decayTracker;
+    public static boolean isScoringWeapon(ItemStack item) {
+        if (item == null || item.getType() == null) {
+            return false;
+        }
+        String name = item.getType().name();
+        return name.endsWith("_SWORD") || name.endsWith("_AXE");
+    }
+
+    public boolean checkWeaponOrWarn(Player attacker) {
+        if (attacker == null) {
+            return false;
+        }
+        if (isScoringWeapon(attacker.getItemInHand())) {
+            return true;
+        }
+        long now = System.currentTimeMillis();
+        Long last = weaponWarningAt.get(attacker.getUniqueId());
+        if (last == null || (now - last) >= WEAPON_WARNING_COOLDOWN_MS) {
+            weaponWarningAt.put(attacker.getUniqueId(), now);
+            attacker.sendMessage(ChatColor.RED + "You must be holding a weapon to score hits.");
+        }
+        return false;
     }
 
     public int getHitLimit() {
@@ -185,7 +206,6 @@ public final class BlockFightMatchData {
     }
 
     public void preparePlayersAtStart() {
-        decayTracker.start();
         for (MatchTeam team : match.getTeams()) {
             for (UUID playerUuid : team.getAliveMembers()) {
                 Player player = Bukkit.getPlayer(playerUuid);
@@ -201,8 +221,24 @@ public final class BlockFightMatchData {
                 applyTeamColors(player);
             }
         }
+        syncExperienceBars();
         match.messageAll(ChatColor.AQUA + "Practice Block Placement PvP on a middle island! First to "
                 + getHitLimit() + " hits wins!");
+    }
+
+    public void syncExperienceBars() {
+        if (Bukkit.getServer() == null) {
+            return;
+        }
+        for (MatchTeam team : match.getTeams()) {
+            for (UUID playerUuid : team.getAliveMembers()) {
+                Player player = Bukkit.getPlayer(playerUuid);
+                if (player != null && player.isOnline()) {
+                    player.setLevel(getHitsRemaining(playerUuid));
+                    player.setExp(0.0F);
+                }
+            }
+        }
     }
 
     public void applyTeamColors(Player player) {
@@ -265,6 +301,7 @@ public final class BlockFightMatchData {
         }
 
         boolean won = addTeamHits(attackerTeam, 1);
+        syncExperienceBars();
         if (won) {
             match.finishWithWinner(attackerTeam, MatchEndReason.ENEMIES_ELIMINATED);
         }
@@ -327,6 +364,7 @@ public final class BlockFightMatchData {
         }
 
         match.playSoundAll(Sound.ORB_PICKUP, 1.2F);
+        syncExperienceBars();
         eu.bcz.micetpvp.match.listener.MatchHealthDisplayListener.refreshMatch(match);
 
         if (winner != null) {
@@ -352,6 +390,8 @@ public final class BlockFightMatchData {
         }
         kit.apply(player);
         applyTeamColors(player);
+        player.setLevel(getHitsRemaining(player.getUniqueId()));
+        player.setExp(0.0F);
 
         protectSpawn(player);
         EntitySyncUtils.repairMatchTarget(match, player);
@@ -370,10 +410,10 @@ public final class BlockFightMatchData {
             }
         }
         scheduledTasks.clear();
-        decayTracker.clear();
         spawnProtectionDeadlines.clear();
         voidRespawnGuards.clear();
         hitCooldowns.clear();
+        weaponWarningAt.clear();
         selectedKits.clear();
     }
 

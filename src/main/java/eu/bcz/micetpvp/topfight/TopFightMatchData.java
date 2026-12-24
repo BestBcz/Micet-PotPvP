@@ -19,9 +19,15 @@ public final class TopFightMatchData {
 
     private final Match match;
     private final Map<UUID, Kit> selectedKits = new HashMap<>();
+    private final TopFightBlockDecayTracker decayTracker;
 
     public TopFightMatchData(Match match) {
         this.match = match;
+        this.decayTracker = new TopFightBlockDecayTracker(match);
+    }
+
+    public TopFightBlockDecayTracker getDecayTracker() {
+        return decayTracker;
     }
 
     public void setSelectedKit(Player player, Kit kit) {
@@ -33,6 +39,7 @@ public final class TopFightMatchData {
     }
 
     public void preparePlayersAtStart() {
+        decayTracker.start();
         for (MatchTeam team : match.getTeams()) {
             for (UUID playerUuid : team.getAliveMembers()) {
                 Player player = Bukkit.getPlayer(playerUuid);
@@ -57,6 +64,7 @@ public final class TopFightMatchData {
     }
 
     public void clear() {
+        decayTracker.clear();
         selectedKits.clear();
     }
 }

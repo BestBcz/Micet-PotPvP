@@ -45,8 +45,10 @@ public final class MatchBuildListener implements Listener {
                 event.setCancelled(true);
             } else {
                 match.navigationChanged();
-                if (match.getBlockFightData() != null) {
-                    match.getBlockFightData().getDecayTracker().cancelBlock(event.getBlock());
+                if (match.getTopFightData() != null) {
+                    match.getTopFightData().getDecayTracker().cancelBlock(event.getBlock());
+                    match.unrecordPlacedBlock(event.getBlock());
+                } else if (match.getBlockFightData() != null) {
                     match.unrecordPlacedBlock(event.getBlock());
                 }
                 if (match.getKitType().getId().equals("SPLEEF") &&
@@ -103,8 +105,8 @@ public final class MatchBuildListener implements Listener {
         }
 
         match.recordPlacedBlock(event.getBlock());
-        if (match.getBlockFightData() != null) {
-            match.getBlockFightData().getDecayTracker().trackBlock(event.getBlock());
+        if (match.getTopFightData() != null) {
+            match.getTopFightData().getDecayTracker().trackBlock(event.getBlock(), player.getUniqueId());
         }
     }
 
