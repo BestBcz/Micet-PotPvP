@@ -1,6 +1,6 @@
 package eu.bcz.micetpvp.match.listener;
 
-import eu.revils.revilspvp.kt.util.ItemBuilder;
+import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -13,9 +13,6 @@ import org.bukkit.potion.PotionEffectType;
 public final class GoldenHeadListener implements Listener {
 
     private static final int HEALING_POINTS = 8; // half hearts, so 4 hearts
-    private static final ItemStack GOLDEN_HEAD = ItemBuilder.of(Material.GOLDEN_APPLE)
-            .name("&6Golden Head")
-            .build();
 
     @EventHandler
     public void onItemConsume(PlayerItemConsumeEvent event) {
@@ -28,8 +25,15 @@ public final class GoldenHeadListener implements Listener {
         }
     }
 
-    private boolean matches(ItemStack item) {
-        return GOLDEN_HEAD.isSimilar(item);
+    public static boolean matches(ItemStack item) {
+        if (item == null || item.getType() != Material.GOLDEN_APPLE || !item.hasItemMeta()) {
+            return false;
+        }
+        if (!item.getItemMeta().hasDisplayName()) {
+            return false;
+        }
+        String stripped = ChatColor.stripColor(item.getItemMeta().getDisplayName());
+        return "Golden Head".equalsIgnoreCase(stripped);
     }
 
 }

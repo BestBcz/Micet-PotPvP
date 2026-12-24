@@ -111,6 +111,11 @@ public final class ArenaSchematic {
      */
     @Getter @Setter private boolean skyWarsOnly = false;
 
+    /**
+     * If this schematic can only be used for Final UHC matches.
+     */
+    @Getter @Setter private boolean finalUhcOnly = false;
+
     @Getter @Setter private boolean HCFOnly = false;
 
     @Getter @Setter private String eventName = null;

@@ -906,7 +906,7 @@ public final class Match {
     public boolean allowsBuilding() {
         return kitType.isBuildingAllowed() || kitType.isBedFight() || kitType.isTopFight()
                 || kitType.isFireballFight() || kitType.isBlockFight()
-                || kitType.isEmeraldRush() || kitType.isSkyWars();
+                || kitType.isEmeraldRush() || kitType.isSkyWars() || kitType.isFinalUhc();
     }
 
     /**

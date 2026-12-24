@@ -46,8 +46,8 @@ import java.util.UUID;
  */
 public final class FireballFightMatchData {
 
-    private static final int BED_DEFENCE_HORIZONTAL_RADIUS = 3;
-    private static final int BED_DEFENCE_VERTICAL_RADIUS = 3;
+    private static final int BED_DEFENCE_HORIZONTAL_RADIUS = 4;
+    private static final int BED_DEFENCE_VERTICAL_RADIUS = 4;
 
     private final Match match;
     private final Map<MatchTeam, Location> teamSpawns = new IdentityHashMap<>();
@@ -531,7 +531,8 @@ public final class FireballFightMatchData {
                                 bedVector.getBlockY() + y,
                                 bedVector.getBlockZ() + z);
                         Material type = block.getType();
-                        if (type == Material.WOOD || type == Material.ENDER_STONE || type == Material.WOOL) {
+                        if (type == Material.WOOD || type == Material.ENDER_STONE
+                                || type == Material.WOOL || type == Material.LADDER) {
                             originalDefenceBlocks.add(vectorOf(block));
                         }
                     }

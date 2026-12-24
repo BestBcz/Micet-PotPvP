@@ -272,6 +272,7 @@ ui:
   blockfight-only: '仅方块战 (Placement)'
   emeraldrush-only: '仅绿宝石突袭'
   skywars-only: '仅空岛战争'
+  finaluhc-only: '仅 Final UHC'
   hidden: '隐藏'
   editor-item-spawn: '编辑器物品生成'
   health-shown: '显示生命值'

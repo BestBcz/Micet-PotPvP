@@ -272,6 +272,7 @@ ui:
   blockfight-only: 'BlockFight Only'
   emeraldrush-only: 'EmeraldRush Only'
   skywars-only: 'SkyWars Only'
+  finaluhc-only: 'Final UHC Only'
   hidden: 'Hidden'
   editor-item-spawn: 'Editor Item Spawn'
   health-shown: 'Health Shown'

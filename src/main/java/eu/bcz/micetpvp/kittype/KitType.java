@@ -220,6 +220,10 @@ public final class KitType {
         return normalizedId().equalsIgnoreCase("SkyWars");
     }
 
+    public boolean isFinalUhc() {
+        return normalizedId().equalsIgnoreCase("FinalUHC");
+    }
+
     public String getColoredDisplayName() {
         return displayColor + displayName;
     }
