@@ -93,7 +93,10 @@ public final class LobbyHandler {
     }
 
     public boolean isInLobby(Player player) {
-        return !MicetPvP.getInstance().getMatchHandler().isPlayingOrSpectatingMatch(player);
+        if (player == null) return false;
+        MicetPvP plugin = MicetPvP.getInstance();
+        if (plugin.getMatchHandler() != null && plugin.getMatchHandler().isPlayingOrSpectatingMatch(player)) return false;
+        return plugin.getEventManager() == null || !plugin.getEventManager().isInEventArena(player);
     }
 
     public boolean isInSpectatorMode(Player player) {

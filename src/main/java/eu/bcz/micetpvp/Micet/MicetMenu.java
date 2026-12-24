@@ -1,5 +1,8 @@
 package eu.bcz.micetpvp.Micet;
 
+import eu.bcz.micetpvp.event.EventScope;
+import eu.bcz.micetpvp.event.EventType;
+import eu.bcz.micetpvp.event.menu.HostEventMenu;
 import eu.bcz.micetpvp.locale.MenuText;
 
 import eu.revils.revilspvp.kt.command.Command;
@@ -21,6 +24,10 @@ import java.util.*;
 
 public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
 
+    static final int LEADERBOARD_SLOT = 20;
+    static final int MATCH_HISTORY_SLOT = 22;
+    static final int BOT_DUEL_SLOT = 24;
+    static final int HOST_EVENT_SLOT = 31;
     static final int STORE_SLOT = 45;
     static final String STORE_URL = "https://micet.cc.cd/#shop";
 
@@ -47,7 +54,7 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
                         "&3&m⇒⇒&8&m-------------&3&m⇐⇐"),
                 null));
 
-        buttons.put(11, new MicetButton(Material.BEACON, (byte) 0,
+        buttons.put(LEADERBOARD_SLOT, new MicetButton(Material.BEACON, (byte) 0,
                 MenuText.text(player, "ui.leaderboard"),
                 Arrays.asList(
                         "&3&m⇒⇒&8&m-------------&3&m⇐⇐",
@@ -55,7 +62,7 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
                         "&3&m⇒⇒&8&m-------------&3&m⇐⇐"),
                 Collections.singletonList("leaderboard")));
 
-        buttons.put(13, new MicetButton(Material.ANVIL, (byte) 0,
+        buttons.put(MATCH_HISTORY_SLOT, new MicetButton(Material.ANVIL, (byte) 0,
                 MenuText.text(player, "ui.match-history-2"),
                 Arrays.asList(
                         "&3&m⇒⇒&8&m------------------&3&m⇐⇐",
@@ -65,7 +72,7 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
                         "&3&m⇒⇒&8&m------------------&3&m⇐⇐"),
                 Collections.singletonList("mh")));
 
-        buttons.put(15, new MicetButton(Material.GOLD_SWORD, (byte) 0,
+        buttons.put(BOT_DUEL_SLOT, new MicetButton(Material.GOLD_SWORD, (byte) 0,
                 MenuText.text(player, "ui.bot-duel"),
                 Arrays.asList(
                         "&3&m⇒⇒&8&m-------------&3&m⇐⇐",
@@ -74,6 +81,8 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
                         "",
                         "&3&m⇒⇒&8&m-------------&3&m⇐⇐"),
                 Collections.singletonList("botduel")));
+
+        buttons.put(HOST_EVENT_SLOT, new HostPublicEventButton());
 
         buttons.put(STORE_SLOT, new MicetButton(Material.GOLD_INGOT, (byte) 0,
                 MenuText.text(player, "ui.store"),
@@ -141,6 +150,39 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
                 Collections.singletonList("[close]")));
 
         return buttons;
+    }
+
+    private static final class HostPublicEventButton extends Button {
+        @Override
+        public String getName(Player player) {
+            return MenuText.text(player, "ui.host-event-button");
+        }
+
+        @Override
+        public List<String> getDescription(Player player) {
+            boolean permitted = EventType.canHostAnyPublic(player);
+            List<String> lore = new ArrayList<>();
+            lore.add(ChatColor.translateAlternateColorCodes('&', "&3&m⇒⇒&8&m------------------&3&m⇐⇐"));
+            lore.add(MenuText.text(player, "ui.host-event-lore-permitted"));
+            lore.add(MenuText.text(player, permitted ? "ui.host-event-click" : "ui.host-event-lore-locked"));
+            lore.add(ChatColor.translateAlternateColorCodes('&', "&3&m⇒⇒&8&m------------------&3&m⇐⇐"));
+            return lore;
+        }
+
+        @Override
+        public Material getMaterial(Player player) {
+            return Material.FIREWORK;
+        }
+
+        @Override
+        public void clicked(Player player, int slot, ClickType clickType, InventoryView view) {
+            if (!EventType.canHostAnyPublic(player)) {
+                player.closeInventory();
+                MenuText.send(player, "event.host-no-permission");
+                return;
+            }
+            new HostEventMenu(EventScope.PUBLIC).openMenu(player);
+        }
     }
 
     private static class MicetButton extends Button {

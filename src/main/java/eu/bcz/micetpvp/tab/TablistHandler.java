@@ -1,11 +1,12 @@
 package eu.bcz.micetpvp.tab;
 
-import com.qrakn.morpheus.game.Game;
-import com.qrakn.morpheus.game.GameQueue;
-import com.qrakn.morpheus.game.GameState;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy;
 import eu.bcz.micetpvp.elo.EloHandler;
+import eu.bcz.micetpvp.event.EventManager;
+import eu.bcz.micetpvp.event.EventSession;
+import eu.bcz.micetpvp.event.EventType;
+import eu.bcz.micetpvp.event.mode.TournamentMode;
 import eu.bcz.micetpvp.kit.menu.editkit.EditKitMenu;
 import eu.bcz.micetpvp.kittype.HealingMethod;
 import eu.bcz.micetpvp.kittype.KitType;
@@ -191,23 +192,22 @@ public final class TablistHandler implements Listener {
 
     private boolean inMatchGroup(Player player) {
         if (plugin.getMatchHandler().getMatchPlayingOrSpectating(player) != null) return true;
-        Game game = GameQueue.INSTANCE.getCurrentGame(player);
-        return game != null && game.getState() != GameState.ENDED
-                && (game.getPlayers().contains(player) || game.getSpectators().contains(player));
+        EventManager events = plugin.getEventManager();
+        return events != null && events.isInEventArena(player);
     }
 
     TabFrame.Builder capture(Player viewer, Match match, boolean modern, int online,
                              int queued, int fighting, long now) {
         TabFrame.Builder frame = new TabFrame.Builder(modern, settings);
-        Game game = match == null ? GameQueue.INSTANCE.getCurrentGame(viewer) : null;
-        boolean activeEvent = game != null && game.getState() != GameState.ENDED
-                && (game.getPlayers().contains(viewer) || game.getSpectators().contains(viewer));
+        EventManager events = plugin.getEventManager();
+        EventSession session = match == null && events != null ? events.getSession(viewer) : null;
+        boolean activeEvent = session != null && session.isOccupyingArena();
         switch (TablistStats.scene(match, activeEvent)) {
             case LOBBY:
                 lobby(frame, viewer, online, queued, fighting);
                 break;
             case EVENT:
-                event(frame, viewer, game);
+                event(frame, viewer, session);
                 break;
             case FFA:
                 ffa(frame, viewer, match, now);
@@ -231,14 +231,32 @@ public final class TablistHandler implements Listener {
         Party party = plugin.getPartyHandler().getParty(viewer);
         Menu menu = Menu.getCurrentlyOpenedMenus().get(viewer.getName());
         Optional<UUID> following = plugin.getFollowHandler().getFollowing(viewer);
-        String state = entry != null ? "Queued" : menu instanceof EditKitMenu ? "Kit Editor"
+        EventManager events = plugin.getEventManager();
+        EventSession session = events == null ? null : events.getSession(viewer);
+        TournamentMode tournamentMode = session != null
+                && session.getType() == EventType.TOURNAMENT
+                && session.getMode() instanceof TournamentMode
+                ? (TournamentMode) session.getMode() : null;
+        String state = tournamentMode != null ? "Tournament"
+                : entry != null ? "Queued" : menu instanceof EditKitMenu ? "Kit Editor"
                 : following.isPresent() ? "Following"
                 : plugin.getLobbyHandler().isInSpectatorMode(viewer) ? "Spectator Mode" : "Lobby";
         List<String> status = new ArrayList<>();
         status.add(TabText.stat("State", state));
-        if (party != null) {
+        if (tournamentMode != null) {
+            if (tournamentMode.getStage() == TournamentMode.Stage.WAITING_FOR_TEAMS) {
+                status.add(TabText.stat("Teams", tournamentMode.getActiveTeamCount()
+                        + "/" + session.getOptions().getRequiredTeams()));
+            } else if (tournamentMode.getStage() == TournamentMode.Stage.COUNTDOWN) {
+                status.add(TabText.stat("Start", Math.max(0, tournamentMode.getCountdownSeconds()) + "s"));
+            } else if (tournamentMode.getCurrentRound() > 0) {
+                status.add(TabText.stat("Round", "#" + tournamentMode.getCurrentRound()));
+                status.add(TabText.stat("Left", tournamentMode.getActiveTeamCount()));
+            }
+        }
+        if (party != null && status.size() < 5) {
             status.add(TabText.stat("Party", name(party.getLeader())));
-            status.add(TabText.stat("Members", party.getMembers().size()));
+            if (status.size() < 5) status.add(TabText.stat("Members", party.getMembers().size()));
         }
         if (entry != null) {
             status.add(TabText.stat(entry.getQueue().isRanked() ? "Ranked" : "Unranked",
@@ -300,17 +318,18 @@ public final class TablistHandler implements Listener {
         else if (staffMode(viewer)) frame.set(1, 6, "&fYou: &bStaff Mode");
     }
 
-    private void event(TabFrame.Builder frame, Player viewer, Game game) {
+    private void event(TabFrame.Builder frame, Player viewer, EventSession session) {
         frame.card(0, "Your Profile", Arrays.asList(TabText.stat("Ping", ping.applyAsInt(viewer) + "ms"),
-                TabText.stat("Role", game.getSpectators().contains(viewer) ? "Spectating" : "Playing")));
-        frame.card(1, game.getEvent().getName(), Arrays.asList(TabText.stat("State", game.getState().name()),
-                TabText.stat("Host", game.getHost().getName())));
+                TabText.stat("Role", session.isSpectator(viewer.getUniqueId()) ? "Spectating" : "Playing")));
+        frame.card(1, session.getType().getId(), Arrays.asList(TabText.stat("State", session.getState().name()),
+                TabText.stat("Host", session.getHostName())));
         int spectators = 0;
         int players = 0;
-        for (Player member : game.getPlayers()) {
-            if (!isPublic(member)) continue;
-            if (game.getSpectators().contains(member)) spectators++;
-            else players++;
+        for (Player member : session.getOnlineParticipants()) {
+            if (isPublic(member)) players++;
+        }
+        for (Player member : session.getOnlineSpectators()) {
+            if (isPublic(member)) spectators++;
         }
         frame.card(2, "Event Status", Arrays.asList(TabText.stat("Players", players),
                 TabText.stat("Spectators", spectators)));

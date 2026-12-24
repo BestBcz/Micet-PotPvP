@@ -53,8 +53,11 @@ public final class MatchUtils {
                 inventory.setItem(7, SpectatorItems.SHOW_SPECTATORS_ITEM);
             }
 
-            // this bit is correct; see SpectatorItems file for more
-            if (partyHandler.hasParty(player)) {
+            if (match.getContext().isTournamentMatch()) {
+                inventory.setItem(0, SpectatorItems.TOURNAMENT_NEXT_MATCH_ITEM);
+                inventory.setItem(1, SpectatorItems.TOURNAMENT_MATCH_MENU_ITEM);
+                inventory.setItem(8, SpectatorItems.RETURN_TO_LOBBY_ITEM);
+            } else if (partyHandler.hasParty(player)) {
                 inventory.setItem(8, SpectatorItems.LEAVE_PARTY_ITEM);
             } else {
                 inventory.setItem(8, SpectatorItems.RETURN_TO_LOBBY_ITEM);

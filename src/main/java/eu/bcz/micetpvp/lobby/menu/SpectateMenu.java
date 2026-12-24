@@ -46,7 +46,7 @@ public final class SpectateMenu extends PaginatedMenu {
                 continue;
             }
             
-            if (!MicetPvP.getInstance().getTournamentHandler().isInTournament(match)) {
+            if (!match.getContext().isTournamentMatch()) {
                 int numTotalPlayers = 0;
                 int numSpecDisabled = 0;
                 

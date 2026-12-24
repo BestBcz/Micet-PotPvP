@@ -2,11 +2,11 @@ package eu.bcz.micetpvp.testutil;
 
 import com.google.common.collect.HashBasedTable;
 import com.google.common.collect.Table;
-import com.qrakn.morpheus.game.Game;
-import com.qrakn.morpheus.game.GameQueue;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.arena.Arena;
 import eu.bcz.micetpvp.duel.DuelHandler;
+import eu.bcz.micetpvp.event.*;
+import eu.bcz.micetpvp.event.mode.SumoMode;
 import eu.bcz.micetpvp.follow.FollowHandler;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.lobby.LobbyHandler;
@@ -56,6 +56,7 @@ public final class PostMatchFixture implements AutoCloseable {
     public final DuelHandler duels;
     public final RematchHandler rematches;
     public final PostMatchItemController buttons;
+    public final EventManager events;
     public final Ticks ticks = new Ticks();
     public final Map<UUID, Match> playing = new HashMap<>(), spectating = new HashMap<>();
     public final Map<UUID, SoloMatchQueueEntry> queued = new HashMap<>();
@@ -66,8 +67,6 @@ public final class PostMatchFixture implements AutoCloseable {
     private final Object previousServer, previousPlugin, previousQlib;
     private final boolean previousAsyncNametags;
     private final Map<Object, Object> nametagUpdates, previousNametagUpdates;
-    private final List<Game> games;
-    private final List<Game> previousGames;
 
     @SuppressWarnings("unchecked")
     public PostMatchFixture() throws Exception {
@@ -130,8 +129,8 @@ public final class PostMatchFixture implements AutoCloseable {
         duels = new DuelHandler(); set(plugin, "duelHandler", duels);
         rematches = new RematchHandler(); set(plugin, "rematchHandler", rematches);
         buttons = new PostMatchItemController(plugin); set(plugin, "postMatchItemController", buttons);
-        games = (List<Game>) field(GameQueue.class, "runningGames").get(GameQueue.INSTANCE);
-        previousGames = new ArrayList<>(games); games.clear();
+        events = new EventManager(plugin, EventConfig.loadBundledDefault(), System::currentTimeMillis, null);
+        set(plugin, "eventManager", events);
     }
 
     public Player player(String name, int heldSlot) throws Exception {
@@ -178,10 +177,10 @@ public final class PostMatchFixture implements AutoCloseable {
     }
 
     public void event(Player participant) throws Exception {
-        Game game = allocate(Game.class);
-        set(game, "players", new HashSet<>(Collections.singletonList(participant)));
-        set(game, "spectators", new HashSet<>());
-        games.add(game);
+        EventSession session = new EventSession(1, events, EventType.SUMO, EventScope.PUBLIC,
+                participant.getUniqueId(), participant.getName(), null, EventOptions.builder().build(), new SumoMode());
+        session.setState(EventState.RUNNING);
+        session.registerParticipantInternal(participant.getUniqueId());
     }
 
     public static Field field(Class<?> type, String name) throws Exception {
@@ -189,7 +188,7 @@ public final class PostMatchFixture implements AutoCloseable {
     }
 
     @Override public void close() throws Exception {
-        buttons.clear(); games.clear(); games.addAll(previousGames);
+        buttons.clear(); events.shutdown();
         nametagUpdates.clear(); nametagUpdates.putAll(previousNametagUpdates);
         field(FrozenNametagHandler.class, "async").setBoolean(null, previousAsyncNametags);
         field(qLib.class, "instance").set(null, previousQlib);

@@ -85,7 +85,20 @@ public class MicetMenuTest {
         Map<Integer, Button> enButtons = menu.getButtons(english);
 
         assertEquals(54, menu.size(zhButtons));
-        assertTrue(zhButtons.keySet().containsAll(Arrays.asList(0, 11, 13, 15, 29, 45, 48, 49, 50, 53)));
+        assertTrue(zhButtons.keySet().containsAll(Arrays.asList(0, 20, 22, 24, 29, 31, 45, 48, 49, 50, 53)));
+        assertFalse(zhButtons.containsKey(11));
+        assertFalse(zhButtons.containsKey(13));
+        assertFalse(zhButtons.containsKey(15));
+
+        Button zhHost = zhButtons.get(MicetMenu.HOST_EVENT_SLOT);
+        Button enHost = enButtons.get(MicetMenu.HOST_EVENT_SLOT);
+        assertEquals(Material.FIREWORK, zhHost.getMaterial(chinese));
+        assertEquals(ChatColor.AQUA + "举办活动", zhHost.getName(chinese));
+        assertEquals(ChatColor.AQUA + "Host Event", enHost.getName(english));
+        assertTrue(ChatColor.stripColor(zhHost.getDescription(chinese).toString()).contains("需要付费等级或管理员权限"));
+        assertTrue(ChatColor.stripColor(enHost.getDescription(english).toString()).contains("Requires a paid rank"));
+        when(english.hasPermission("micetpvp.event.host.sumo")).thenReturn(true);
+        assertTrue(ChatColor.stripColor(enHost.getDescription(english).toString()).contains("Click to open"));
 
         Button zhStore = zhButtons.get(MicetMenu.STORE_SLOT);
         Button enStore = enButtons.get(MicetMenu.STORE_SLOT);

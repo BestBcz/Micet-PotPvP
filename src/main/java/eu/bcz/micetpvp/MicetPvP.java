@@ -12,14 +12,12 @@ import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import com.mongodb.MongoClientOptions;
 import com.mongodb.MongoCredential;
 import com.mongodb.ServerAddress;
-import com.qrakn.morpheus.Morpheus;
-import com.qrakn.morpheus.game.event.GameEvent;
+import eu.bcz.micetpvp.event.EventManager;
 import eu.bcz.micetpvp.follow.FollowHandler;
 import eu.bcz.micetpvp.freeze.PlayerFreezeHandler;
 import eu.bcz.micetpvp.kit.KitHandler;
 import eu.bcz.micetpvp.leaderboard.LeaderboardHologramHandler;
 import eu.bcz.micetpvp.lobby.LobbyHandler;
-import eu.bcz.micetpvp.morpheus.EventTask;
 import eu.bcz.micetpvp.party.PartyHandler;
 import eu.revils.revilspvp.kt.menu.ButtonListeners;
 import eu.revils.revilspvp.kt.protocol.InventoryAdapter;
@@ -33,11 +31,9 @@ import eu.revils.revilspvp.kt.redis.Redis;
 import eu.revils.revilspvp.kt.util.serialization.*;
 import eu.revils.revilspvp.kt.uuid.UUIDCache;
 import eu.revils.revilspvp.kt.visibility.VisibilityEngine;
-import eu.bcz.micetpvp.morpheus.EventListeners;
 import eu.bcz.micetpvp.Micet.listener.MatchRequeueListener;
 import eu.bcz.micetpvp.pvpclasses.PvPClassHandler;
 import eu.bcz.micetpvp.pvpclasses.PvPClasses;
-import eu.bcz.micetpvp.tournament.TournamentHandler;
 import eu.bcz.micetpvp.util.event.HalfHourEvent;
 import eu.bcz.micetpvp.util.event.HourEvent;
 import net.frozenorb.qlib.nametag.FrozenNametagHandler;
@@ -152,7 +148,7 @@ public final class MicetPvP extends JavaPlugin {
     @Getter
     private PvPClassHandler pvpClassHandler;
     @Getter
-    private TournamentHandler tournamentHandler;
+    private EventManager eventManager;
     @Getter
     public Redis redis;
     @Getter
@@ -233,7 +229,7 @@ public final class MicetPvP extends JavaPlugin {
         leaderboardHologramHandler = new LeaderboardHologramHandler(this);
         leaderboardHologramHandler.enable();
         pvpClassHandler = new PvPClassHandler();
-        tournamentHandler = new TournamentHandler();
+        eventManager = new EventManager(this);
         getServer().getPluginManager().registerEvents(new eu.bcz.micetpvp.Micet.listener.GlitchFixerListener(this),
                 this);
 
@@ -245,7 +241,6 @@ public final class MicetPvP extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new TabCompleteListener(), this);
         statisticsHandler = new StatisticsHandler();
         getServer().getPluginManager().registerEvents(statisticsHandler, this);
-        getServer().getPluginManager().registerEvents(new EventListeners(), this);
 
         FrozenScoreboardHandler.setConfiguration(MicetPvPScoreboardConfiguration.create());
         FrozenNametagHandler.registerProvider(new MicetPvPNametagProvider());
@@ -273,14 +268,7 @@ public final class MicetPvP extends JavaPlugin {
 
         getServer().getScheduler().runTaskTimerAsynchronously(this, cache, 20L, 20L);
 
-        new Morpheus(this); // qrakn game events
-        new EventTask().runTaskTimerAsynchronously(this, 1L, 1L);
-
-        for (GameEvent event : GameEvent.getEvents()) {
-            for (Listener listener : event.getListeners()) {
-                getServer().getPluginManager().registerEvents(listener, this);
-            }
-        }
+        eventManager.enable();
 
         this.getServer().getMessenger().registerOutgoingPluginChannel(this, "MineralBot");
 
@@ -330,6 +318,7 @@ public final class MicetPvP extends JavaPlugin {
     @Override
     public void onDisable() {
         if (automaticRestartHandler != null) automaticRestartHandler.stop();
+        if (eventManager != null) eventManager.shutdown();
         if (postMatchItemController != null) postMatchItemController.clear();
         if (tablistHandler != null) tablistHandler.shutdown();
         eu.bcz.micetpvp.Micet.botduel.BotIdentityBridge.shutdown();

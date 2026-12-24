@@ -3,6 +3,7 @@ package eu.bcz.micetpvp.locale;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.setting.Setting;
 import org.bukkit.ChatColor;
+import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 
@@ -12,7 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Menu-only translations, resolved for the viewer rather than the item owner. */
+/** Localized translations resolved for the viewer (zh_CN default, en_US when opted in). */
 public final class MenuText {
     private static final YamlConfiguration CHINESE = load("zh_CN");
     private static final YamlConfiguration ENGLISH = load("en_US");
@@ -31,10 +32,24 @@ public final class MenuText {
         }
     }
 
+    public static boolean isEnglish(CommandSender viewer) {
+        return viewer instanceof Player && isEnglish((Player) viewer);
+    }
+
     public static boolean isEnglish(Player viewer) {
         MicetPvP plugin = MicetPvP.getInstance();
         return viewer != null && plugin != null && plugin.getSettingHandler() != null
                 && plugin.getSettingHandler().getSetting(viewer, Setting.MENU_LANGUAGE_ENGLISH);
+    }
+
+    public static String text(CommandSender viewer, String key, Object... arguments) {
+        return text(viewer instanceof Player ? (Player) viewer : null, key, arguments);
+    }
+
+    public static void send(CommandSender viewer, String key, Object... arguments) {
+        if (viewer != null) {
+            viewer.sendMessage(text(viewer, key, arguments));
+        }
     }
 
     public static String text(Player viewer, String key, Object... arguments) {

@@ -1,6 +1,5 @@
 package eu.bcz.micetpvp.match;
 
-import com.qrakn.morpheus.game.GameQueue;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy;
 import eu.bcz.micetpvp.lobby.LobbyUtils;
@@ -85,10 +84,10 @@ public final class PostMatchItemController implements Listener {
         if (player == null || !player.isOnline()) return;
         Match expected = plugin.getMatchHandler().getMatchPlayingOrSpectating(player);
         if (expected != null && expected.getState() != MatchState.ENDING) return;
-        if (GameQueue.INSTANCE.getCurrentGame(player) != null) return;
+        if (plugin.getEventManager() != null && plugin.getEventManager().isInEventArena(player)) return;
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (!player.isOnline() || plugin.getMatchHandler().getMatchPlayingOrSpectating(player) != expected
-                    || GameQueue.INSTANCE.getCurrentGame(player) != null) return;
+                    || (plugin.getEventManager() != null && plugin.getEventManager().isInEventArena(player))) return;
             if (expected == null) {
                 LobbyUtils.resetInventory(player);
             } else {
@@ -119,7 +118,7 @@ public final class PostMatchItemController implements Listener {
     private boolean owns(Player player, Session session) {
         return sessions.get(player.getUniqueId()) == session && player.isOnline()
                 && plugin.getMatchHandler().getMatchPlayingOrSpectating(player) == session.match
-                && GameQueue.INSTANCE.getCurrentGame(player) == null
+                && (plugin.getEventManager() == null || !plugin.getEventManager().isInEventArena(player))
                 && supports(player, session.match);
     }
 

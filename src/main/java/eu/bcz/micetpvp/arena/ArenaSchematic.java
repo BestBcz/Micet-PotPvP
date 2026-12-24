@@ -2,7 +2,7 @@ package eu.bcz.micetpvp.arena;
 
 import com.google.common.base.Preconditions;
 
-import com.qrakn.morpheus.game.event.GameEvent;
+import eu.bcz.micetpvp.event.EventType;
 import com.sk89q.worldedit.Vector;
 
 import java.io.File;
@@ -194,15 +194,11 @@ public final class ArenaSchematic {
         return eventName != null && !eventName.trim().isEmpty();
     }
 
-    public GameEvent getEvent() {
+    public EventType getEventType() {
         if (isEventBound()) {
-            for (GameEvent event : GameEvent.getEvents()) {
-                if (event.getName().equalsIgnoreCase(eventName)) {
-                    return event;
-                }
-            }
+            EventType type = EventType.byId(eventName);
+            return type != null && type.usesDedicatedArena() ? type : null;
         }
-
         return null;
     }
 

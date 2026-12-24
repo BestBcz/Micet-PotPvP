@@ -162,7 +162,7 @@ public class LeaderboardHologramInteractionTest {
         // Stub bridge.setText via reflection-free no-op: keep lastLines matching buildLines?
         // Actually set a lightweight bridge that ignores setText calls.
         Object stubBridge = allocate(Class.forName(
-                "eu.bcz.micetpvp.leaderboard.LeaderboardHologramHandler$HolographicDisplaysBridge"));
+                "eu.bcz.micetpvp.util.hologram.HolographicDisplaysBridge"));
         set(stubBridge, "setText", NoopTextLine.class.getMethod("setText", String.class));
         for (int i = 0; i < 14; i++) {
             board.textLines.set(i, new NoopTextLine());

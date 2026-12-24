@@ -55,9 +55,7 @@ public final class SpectateCommand {
             return;
         }
 
-        // boolean bypassesSpectating =
-        // MicetPvP.getInstance().getTournamentHandler().isInTournament(targetMatch);
-        boolean bypassesSpectating = false;
+        boolean bypassesSpectating = targetMatch.getContext().isTournamentMatch();
 
         // only check the seting if the target is actually playing in the match
         if (!bypassesSpectating && (targetMatch.getTeam(target.getUniqueId()) != null

@@ -1,15 +1,20 @@
 package eu.bcz.micetpvp.match.listener;
 
 import eu.bcz.micetpvp.MicetPvP;
+import eu.bcz.micetpvp.event.EventManager;
+import eu.bcz.micetpvp.event.EventSession;
+import eu.bcz.micetpvp.event.menu.TournamentLiveMatchesMenu;
+import eu.bcz.micetpvp.event.mode.TournamentMode;
+import eu.bcz.micetpvp.locale.MenuText;
+import eu.bcz.micetpvp.match.Match;
+import eu.bcz.micetpvp.match.MatchHandler;
+import eu.bcz.micetpvp.match.MatchUtils;
+import eu.bcz.micetpvp.match.SpectatorItems;
 import eu.bcz.micetpvp.match.command.LeaveCommand;
 import eu.bcz.micetpvp.setting.Setting;
 import eu.bcz.micetpvp.setting.SettingHandler;
 import eu.bcz.micetpvp.util.FancyPlayerInventory;
 import eu.bcz.micetpvp.util.ItemListener;
-import eu.bcz.micetpvp.match.Match;
-import eu.bcz.micetpvp.match.MatchHandler;
-import eu.bcz.micetpvp.match.MatchUtils;
-import eu.bcz.micetpvp.match.SpectatorItems;
 
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
@@ -56,6 +61,26 @@ public final class SpectatorItemListener extends ItemListener {
         addHandler(SpectatorItems.LEAVE_PARTY_ITEM, LeaveCommand::leave);
         addHandler(SpectatorItems.SHOW_SPECTATORS_ITEM, toggleSpectatorsConsumer);
         addHandler(SpectatorItems.HIDE_SPECTATORS_ITEM, toggleSpectatorsConsumer);
+        addHandler(SpectatorItems.TOURNAMENT_NEXT_MATCH_ITEM, player -> {
+            Match current = matchHandler.getMatchSpectating(player);
+            EventManager eventManager = MicetPvP.getInstance().getEventManager();
+            EventSession tournament = eventManager == null ? null : eventManager.getTournamentForMatch(current);
+            if (tournament != null && tournament.getMode() instanceof TournamentMode) {
+                ((TournamentMode) tournament.getMode()).switchToNextMatch(tournament, player, current);
+            } else {
+                MenuText.send(player, "event.tournament-spec-no-other-match");
+            }
+        });
+        addHandler(SpectatorItems.TOURNAMENT_MATCH_MENU_ITEM, player -> {
+            Match current = matchHandler.getMatchSpectating(player);
+            EventManager eventManager = MicetPvP.getInstance().getEventManager();
+            EventSession tournament = eventManager == null ? null : eventManager.getTournamentForMatch(current);
+            if (tournament != null && tournament.getMode() instanceof TournamentMode) {
+                new TournamentLiveMatchesMenu(tournament).openMenu(player);
+            } else {
+                MenuText.send(player, "event.no-active-tournament");
+            }
+        });
     }
 
     @EventHandler

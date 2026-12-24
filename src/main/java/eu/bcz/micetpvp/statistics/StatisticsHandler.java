@@ -75,7 +75,7 @@ public class StatisticsHandler implements Listener {
     public void onMatchEnd(MatchTerminateEvent event) {
         Match match = event.getMatch();
 
-        if (match.getKitType().equals(KitType.teamFight))
+        if (match.getContext().isTournamentMatch() || match.getKitType().equals(KitType.teamFight))
             return;
 
         MatchResultSnapshot result = MatchResultSnapshot.capture(match);
@@ -98,7 +98,7 @@ public class StatisticsHandler implements Listener {
             return;
         }
 
-        if (diedMatch.getKitType().equals(KitType.teamFight)) {
+        if (diedMatch.getContext().isTournamentMatch() || diedMatch.getKitType().equals(KitType.teamFight)) {
             return;
         }
 

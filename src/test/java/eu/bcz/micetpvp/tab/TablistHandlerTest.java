@@ -1,13 +1,12 @@
 package eu.bcz.micetpvp.tab;
 
-import com.qrakn.morpheus.game.Game;
-import com.qrakn.morpheus.game.GameQueue;
-import com.qrakn.morpheus.game.GameState;
-import com.qrakn.morpheus.game.event.GameEvent;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy;
 import eu.bcz.micetpvp.bedfight.BedFightMatchData;
 import eu.bcz.micetpvp.elo.EloHandler;
+import eu.bcz.micetpvp.event.*;
+import eu.bcz.micetpvp.event.mode.SumoMode;
+import eu.bcz.micetpvp.event.mode.TournamentMode;
 import eu.bcz.micetpvp.follow.FollowHandler;
 import eu.bcz.micetpvp.freeze.PlayerFreezeHandler;
 import eu.bcz.micetpvp.kittype.*;
@@ -126,6 +125,7 @@ public class TablistHandlerTest {
         set(matches, "playingMatchCache", playing);
         set(matches, "spectatingMatchCache", spectating);
         set(plugin, "matchHandler", matches);
+        set(plugin, "eventManager", new EventManager(plugin, EventConfig.loadBundledDefault(), System::currentTimeMillis, null));
         set(plugin, "uuidCache", new UUIDCache() {
             @Override public Map<UUID, String> fetchCache() { return Collections.emptyMap(); }
             @Override public void updateCache(UUID uuid, String name) { }
@@ -140,8 +140,9 @@ public class TablistHandlerTest {
             KitType.getAllTypes().clear();
             KitType.getAllTypes().addAll(previousKits);
         }
-        @SuppressWarnings("unchecked") List<Game> games = (List<Game>) field(GameQueue.class, "runningGames").get(GameQueue.INSTANCE);
-        games.removeIf(game -> game.getHost() == alice);
+        if (plugin != null && plugin.getEventManager() != null) {
+            plugin.getEventManager().shutdown();
+        }
     }
 
     @Test public void lobbyDisplaysAllThreeInformationSectionsAndSafeDefaultWithoutRankedKits() throws Exception {
@@ -370,20 +371,41 @@ public class TablistHandlerTest {
     }
 
     @Test public void activeEventIncludesRoleAndCountsAndEndedEventReturnsToLobby() throws Exception {
-        Game game = allocate(Game.class);
-        set(game, "event", proxy(GameEvent.class, (p, method, args) -> method.getName().equals("getName") ? "Sumo" : null));
-        set(game, "host", alice); set(game, "state", GameState.RUNNING);
-        set(game, "players", new HashSet<>(Arrays.asList(alice, bob, carol)));
-        set(game, "spectators", new HashSet<>(Collections.singleton(carol)));
-        @SuppressWarnings("unchecked") List<Game> games = (List<Game>) field(GameQueue.class, "runningGames").get(GameQueue.INSTANCE);
-        games.add(game);
+        EventManager events = plugin.getEventManager();
+        EventSession session = new EventSession(1, events, EventType.SUMO, EventScope.PUBLIC,
+                alice.getUniqueId(), "Alice", null, EventOptions.builder().build(), new SumoMode());
+        session.setState(EventState.RUNNING);
+        session.registerParticipantInternal(alice.getUniqueId());
+        session.registerParticipantInternal(bob.getUniqueId());
+        session.registerSpectatorInternal(carol.getUniqueId(), false);
+
         TabFrame frame = capture(carol, null);
         assertEquals("Role: Spectating", text(frame, 0, 4));
         assertEquals("Sumo", text(frame, 1, 2));
         assertEquals("Players: 2", text(frame, 2, 3));
         assertEquals("Spectators: 1", text(frame, 2, 4));
-        set(game, "state", GameState.ENDED);
+        session.setState(EventState.ENDED);
         assertEquals("Server Status", text(capture(carol, null), 1, 2));
+    }
+
+    @Test public void lobbyShowsConciseTournamentStatusInLegacyTab() throws Exception {
+        EventManager events = plugin.getEventManager();
+        TournamentMode mode = new TournamentMode();
+        EventSession session = new EventSession(2, events, EventType.TOURNAMENT, EventScope.PUBLIC,
+                alice.getUniqueId(), "Alice", null,
+                EventOptions.builder().kit(kit).teamSize(1).requiredTeams(8).build(), mode);
+        session.setState(EventState.RECRUITING);
+        session.registerParticipantInternal(alice.getUniqueId());
+        @SuppressWarnings("unchecked")
+        List<EventTeam> activeTeams = (List<EventTeam>) field(TournamentMode.class, "activeTeams").get(mode);
+        activeTeams.add(new EventTeam(alice.getUniqueId()));
+
+        TabFrame waiting = capture(alice, null);
+        assertEquals("State: Tournament", text(waiting, 2, 3));
+        assertEquals("Teams: 1/8", text(waiting, 2, 4));
+
+        session.setState(EventState.ENDED);
+        assertEquals("State: Lobby", text(capture(alice, null), 2, 3));
     }
 
     private TabFrame capture(Player viewer, Match match) {

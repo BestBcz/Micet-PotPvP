@@ -5,7 +5,6 @@ import eu.bcz.micetpvp.party.Party;
 import eu.bcz.micetpvp.party.PartyHandler;
 import eu.revils.revilspvp.kt.command.Command;
 import eu.revils.revilspvp.kt.command.data.parameter.Param;
-import eu.bcz.micetpvp.tournament.TournamentHandler;
 import net.md_5.bungee.api.ChatColor;
 import net.md_5.bungee.api.chat.BaseComponent;
 import net.md_5.bungee.api.chat.ClickEvent;
@@ -67,7 +66,6 @@ public final class PartyInviteCommand {
     @Command(names = { "party invite", "p invite", "t invite", "team invite", "invite", "inv", "party inv", "p inv",
             "t inv", "team invite", "f invite", "f inv" })
     public static void partyInvite(Player sender, @Param(name = "player") Player target) {
-        TournamentHandler tournamentHandler = MicetPvP.getInstance().getTournamentHandler();
         PartyHandler partyHandler = MicetPvP.getInstance().getPartyHandler();
         Party party = partyHandler.getParty(sender);
 

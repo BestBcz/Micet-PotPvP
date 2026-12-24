@@ -1,24 +1,22 @@
 package eu.bcz.micetpvp.party.menu.otherparties;
 
+import eu.bcz.micetpvp.MicetPvP;
+import eu.bcz.micetpvp.lobby.LobbyHandler;
 import eu.bcz.micetpvp.locale.MenuText;
+import eu.bcz.micetpvp.party.Party;
+import eu.bcz.micetpvp.party.PartyHandler;
+import eu.bcz.micetpvp.setting.Setting;
+import eu.bcz.micetpvp.setting.SettingHandler;
+import eu.revils.revilspvp.kt.menu.Button;
+import eu.revils.revilspvp.kt.menu.pagination.PaginatedMenu;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
-import eu.bcz.micetpvp.MicetPvP;
-import eu.bcz.micetpvp.lobby.LobbyHandler;
-import eu.bcz.micetpvp.party.Party;
-import eu.bcz.micetpvp.party.PartyHandler;
-import eu.bcz.micetpvp.setting.Setting;
-import eu.bcz.micetpvp.setting.SettingHandler;
-import org.bukkit.Bukkit;
-import org.bukkit.entity.Player;
-
-import eu.revils.revilspvp.kt.menu.Button;
-import eu.revils.revilspvp.kt.menu.pagination.PaginatedMenu;
 
 public final class OtherPartiesMenu extends PaginatedMenu {
 
@@ -58,9 +56,10 @@ public final class OtherPartiesMenu extends PaginatedMenu {
                 continue;
             }
 
-            /* if (MicetPvP.getInstance().getTournamentHandler().isInTournament(party)) {
+            if (MicetPvP.getInstance().getEventManager() != null
+                    && MicetPvP.getInstance().getEventManager().isInAnyEvent(party)) {
                 continue;
-            } */
+            }
 
             buttons.put(index++, new OtherPartyButton(party));
         }
@@ -68,10 +67,6 @@ public final class OtherPartiesMenu extends PaginatedMenu {
         return buttons;
     }
 
-    // we lock the size of this inventory at full, otherwise we'll have
-    // issues if it 'grows' into the next line while it's open (say we open
-    // the menu with 8 entries, then it grows to 11 [and onto the second row]
-    // - this breaks things)
     @Override
     public int size(Map<Integer, ? extends Button> buttons) {
         return 9 * 6;
@@ -79,6 +74,6 @@ public final class OtherPartiesMenu extends PaginatedMenu {
 
     @Override
     public int getMaxItemsPerPage(Player player) {
-        return 9 * 5; // top row is dedicated to switching
+        return 9 * 5;
     }
 }

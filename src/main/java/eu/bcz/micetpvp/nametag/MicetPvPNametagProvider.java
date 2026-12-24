@@ -1,9 +1,8 @@
 package eu.bcz.micetpvp.nametag;
 
-import com.qrakn.morpheus.game.Game;
-import com.qrakn.morpheus.game.GameQueue;
-import com.qrakn.morpheus.game.GameState;
 import eu.bcz.micetpvp.MicetPvP;
+import eu.bcz.micetpvp.event.EventManager;
+import eu.bcz.micetpvp.event.EventSession;
 import eu.bcz.micetpvp.follow.FollowHandler;
 import eu.bcz.micetpvp.Micet.botduel.BotDuelHandler;
 import eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy;
@@ -226,7 +225,14 @@ public final class MicetPvPNametagProvider extends NametagProvider {
         if (matchHandler.isPlayingOrSpectatingMatch(toRefresh)) {
             return getNameColorMatch(toRefresh, refreshFor).toString();
         }
-        if (isInActiveGameEvent(toRefresh)) {
+        EventSession activeEvent = getActiveEventSession(toRefresh);
+        if (activeEvent != null) {
+            String modeColor = activeEvent.getMode() == null
+                    ? ""
+                    : activeEvent.getMode().getNameTagColor(activeEvent, toRefresh, refreshFor);
+            if (modeColor != null && !modeColor.isEmpty()) {
+                return modeColor;
+            }
             return getNameColorLobby(toRefresh, refreshFor).toString();
         }
         return resolveLobbyNameStyle(
@@ -244,10 +250,14 @@ public final class MicetPvPNametagProvider extends NametagProvider {
         return ChatColor.GREEN.toString();
     }
 
-    private static boolean isInActiveGameEvent(Player player) {
-        Game game = GameQueue.INSTANCE.getCurrentGame(player);
-        return game != null && game.getState() != GameState.ENDED
-                && (game.getPlayers().contains(player) || game.getSpectators().contains(player));
+    private static EventSession getActiveEventSession(Player player) {
+        MicetPvP plugin = MicetPvP.getInstance();
+        EventManager eventManager = plugin == null ? null : plugin.getEventManager();
+        if (eventManager == null) {
+            return null;
+        }
+        EventSession session = eventManager.getSession(player);
+        return session != null && session.isOccupyingArena() ? session : null;
     }
 
     private static String getAquaCoreCustomNameColor(Player player) {

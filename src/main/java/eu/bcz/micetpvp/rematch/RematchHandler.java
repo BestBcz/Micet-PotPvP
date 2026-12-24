@@ -12,7 +12,6 @@ import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.match.MatchTeam;
-import com.qrakn.morpheus.game.GameQueue;
 
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -119,7 +118,9 @@ public final class RematchHandler {
     /** All three item variants revalidate here, including a stale item still on the client. */
     public void handleAction(Player player) {
         Match current = MicetPvP.getInstance().getMatchHandler().getMatchPlayingOrSpectating(player);
-        if (!player.isOnline() || GameQueue.INSTANCE.getCurrentGame(player) != null
+        if (!player.isOnline()
+                || (MicetPvP.getInstance().getEventManager() != null
+                    && MicetPvP.getInstance().getEventManager().isInAnyEvent(player.getUniqueId()))
                 || MicetPvP.getInstance().getPartyHandler().hasParty(player)
                 || (current != null && (current.getState() != MatchState.ENDING
                     || current.getPreviousTeam(player.getUniqueId()) == null))) return;

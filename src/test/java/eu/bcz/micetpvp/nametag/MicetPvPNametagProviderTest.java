@@ -1,10 +1,9 @@
 package eu.bcz.micetpvp.nametag;
 
-import com.qrakn.morpheus.game.Game;
-import com.qrakn.morpheus.game.GameQueue;
-import com.qrakn.morpheus.game.GameState;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.Micet.botduel.BotStoragePolicy;
+import eu.bcz.micetpvp.event.*;
+import eu.bcz.micetpvp.event.mode.SumoMode;
 import eu.bcz.micetpvp.follow.FollowHandler;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.match.Match;
@@ -45,7 +44,7 @@ public class MicetPvPNametagProviderTest {
     private final Map<UUID, Match> spectating = new HashMap<>();
     private final Map<UUID, UUID> following = new HashMap<>();
     private final Map<UUID, PlayerData> aquaPlayers = new HashMap<>();
-    private final List<Game> addedGames = new ArrayList<>();
+    private EventManager eventManager;
     private Player alice, bob, carol;
 
     @Before
@@ -66,6 +65,9 @@ public class MicetPvPNametagProviderTest {
         set(followHandler, "followingData", following);
         set(plugin, "followHandler", followHandler);
 
+        eventManager = new EventManager(plugin, EventConfig.loadBundledDefault(), System::currentTimeMillis, null);
+        set(plugin, "eventManager", eventManager);
+
         AquaCore aquaCore = allocate(AquaCore.class);
         PlayerManagement playerManagement = allocate(PlayerManagement.class);
         set(playerManagement, "playerData", aquaPlayers);
@@ -82,10 +84,7 @@ public class MicetPvPNametagProviderTest {
         ArcherClass.getMarkedPlayers().remove("Alice");
         ArcherClass.getMarkedPlayers().remove("Bob");
         ArcherClass.getMarkedPlayers().remove("Carol");
-        @SuppressWarnings("unchecked")
-        List<Game> runningGames = (List<Game>) field(GameQueue.class, "runningGames").get(GameQueue.INSTANCE);
-        runningGames.removeAll(addedGames);
-        addedGames.clear();
+        if (eventManager != null) eventManager.shutdown();
         AquaCore.INSTANCE = previousAquaCore;
         field(MicetPvP.class, "instance").set(null, previousPlugin);
     }
@@ -169,19 +168,17 @@ public class MicetPvPNametagProviderTest {
         assertEquals("\u00a76\u00a7l", MicetPvPNametagProvider.getNameColorStyle(alice, bob));
         assertEquals("\u00a7d\u00a7o", MicetPvPNametagProvider.getNameColorStyle(bob, alice));
 
-        // Active Morpheus event suppresses /color until the event ends.
-        Game game = allocate(Game.class);
-        set(game, "state", GameState.RUNNING);
-        set(game, "players", new HashSet<>(Arrays.asList(alice, bob)));
-        set(game, "spectators", new HashSet<>());
-        @SuppressWarnings("unchecked")
-        List<Game> runningGames = (List<Game>) field(GameQueue.class, "runningGames").get(GameQueue.INSTANCE);
-        runningGames.add(game);
-        addedGames.add(game);
+        // Active unified Event suppresses /color and applies mode team color until ended.
+        EventSession session = new EventSession(1, eventManager, EventType.SUMO, EventScope.PUBLIC,
+                alice.getUniqueId(), "Alice", null, EventOptions.builder().build(), new SumoMode());
+        session.setState(EventState.RUNNING);
+        session.registerParticipantInternal(alice.getUniqueId());
+        session.registerParticipantInternal(bob.getUniqueId());
 
-        assertEquals(ChatColor.GREEN.toString(), MicetPvPNametagProvider.getNameColorStyle(alice, bob));
+        String eventStyle = MicetPvPNametagProvider.getNameColorStyle(alice, bob);
+        assertNotEquals("\u00a76\u00a7l", eventStyle);
 
-        set(game, "state", GameState.ENDED);
+        session.setState(EventState.ENDED);
         assertEquals("\u00a76\u00a7l", MicetPvPNametagProvider.getNameColorStyle(alice, bob));
     }
 

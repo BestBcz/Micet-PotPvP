@@ -197,6 +197,7 @@ public final class MatchWinService implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onMatchEnd(MatchEndEvent event) {
         Match match = event.getMatch();
+        if (match.getContext().isTournamentMatch()) return;
         if (!ready || !match.claimWinRecording()) return;
         MatchResultSnapshot result = MatchResultSnapshot.capture(match);
         if (result.winners().isEmpty()) return;

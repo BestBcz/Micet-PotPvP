@@ -16,18 +16,14 @@ public final class PartyItems {
     public static final Material ICON_TYPE = Material.NETHER_STAR;
 
     public static final ItemStack LEAVE_PARTY_ITEM = new ItemStack(Material.INK_SACK, 1, DyeColor.RED.getDyeData());
-    // HCF class assignment is intentionally disabled because this server does not run HCF.
-    // public static final ItemStack ASSIGN_CLASSES = new ItemStack(Material.BLAZE_POWDER);
-    public static final ItemStack START_TEAM_SPLIT_ITEM = new ItemStack(Material.DIAMOND_AXE);
-    public static final ItemStack START_FFA_ITEM = new ItemStack(Material.GOLD_AXE);
-    public static final ItemStack START_BOT_FIGHT_ITEM = new ItemStack(Material.IRON_AXE);
+    public static final ItemStack PARTY_MATCHES_ITEM = new ItemStack(Material.DIAMOND_AXE);
+    public static final ItemStack PARTY_EVENTS_ITEM = new ItemStack(Material.DIAMOND_PICKAXE);
     public static final ItemStack OTHER_PARTIES_ITEM = new ItemStack(Material.SKULL_ITEM);
 
     static {
         ItemUtils.setDisplayName(LEAVE_PARTY_ITEM, RED + "Leave Party" + GRAY + " • " + RED + "离开队伍");
-        ItemUtils.setDisplayName(START_TEAM_SPLIT_ITEM, AQUA + "Start Split Match" + GRAY + " • " + AQUA + "分队对战");
-        ItemUtils.setDisplayName(START_FFA_ITEM, AQUA + "Start FFA Match" + GRAY + " • " + AQUA + "FFA对战");
-        ItemUtils.setDisplayName(START_BOT_FIGHT_ITEM, AQUA + "Party Vs Bot" + GRAY + " • " + AQUA + "队伍人机对战");
+        ItemUtils.setDisplayName(PARTY_MATCHES_ITEM, AQUA + "Party Matches" + GRAY + " • " + AQUA + "队伍对战");
+        ItemUtils.setDisplayName(PARTY_EVENTS_ITEM, AQUA + "Party Events" + GRAY + " • " + AQUA + "队内活动");
         ItemUtils.setDisplayName(OTHER_PARTIES_ITEM, AQUA + "Other Parties" + GRAY + " • " + AQUA + "其他队伍");
     }
 

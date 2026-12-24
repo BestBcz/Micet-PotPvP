@@ -1,8 +1,8 @@
 package eu.bcz.micetpvp.preference;
 
-import com.qrakn.morpheus.game.event.GameEvent;
 import eu.bcz.micetpvp.arena.ArenaSchematic;
 import eu.bcz.micetpvp.arena.menu.manageschematic.ManageEventsMenu;
+import eu.bcz.micetpvp.event.EventType;
 import eu.bcz.micetpvp.match.*;
 import eu.bcz.micetpvp.testutil.PostMatchFixture;
 import eu.revils.revilspvp.kt.menu.Button;
@@ -11,7 +11,6 @@ import org.bukkit.event.inventory.ClickType;
 import org.junit.*;
 import java.util.*;
 
-import static eu.bcz.micetpvp.testutil.MatchFixtures.*;
 import static org.junit.Assert.*;
 
 public class EventArenaIsolationTest {
@@ -20,11 +19,11 @@ public class EventArenaIsolationTest {
     @After public void cleanup() throws Exception { if (f != null) f.close(); }
 
     @Test public void validAndInvalidBindingsAreExcludedFromBothMenusAndAllocation() throws Exception {
-        for (String name : Arrays.asList(GameEvent.getEvents().get(0).getName(), "removed-event")) {
+        for (String name : Arrays.asList(EventType.getArenaBoundTypes().get(0).getId(), "removed-event")) {
             ArenaSchematic schematic = schematic("bound"); schematic.setEventName(name);
             schematic.setSupportsRanked(true);
             assertTrue(schematic.isEventBound());
-            schematic.getEvent(); schematic.getEvent();
+            schematic.getEventType(); schematic.getEventType();
             assertEquals(name, schematic.getEventName());
             assertFalse(MatchHandler.canUseSchematic(f.kit, schematic));
             assertFalse(MatchHandler.isEligibleSchematic(f.kit, schematic, -1));
@@ -50,13 +49,13 @@ public class EventArenaIsolationTest {
     }
 
     @Test public void eventsKeepTheirOwnAllocationAndAnInvalidBindingCanBeExplicitlyCleared() throws Exception {
-        GameEvent event = GameEvent.getEvents().get(0);
-        ArenaSchematic schematic = schematic("event-map"); schematic.setEventName(event.getName());
-        // This is the predicate used by the Morpheus GameStartTask.
-        assertTrue(schematic.isEnabled() && schematic.getEvent() == event);
+        EventType event = EventType.getArenaBoundTypes().get(0);
+        ArenaSchematic schematic = schematic("event-map"); schematic.setEventName(event.getId());
+        // This is the predicate used by unified EventManager arena allocation.
+        assertTrue(schematic.isEnabled() && schematic.getEventType() == event);
         assertFalse(MatchHandler.isEligibleSchematic(f.kit, schematic, 2));
         schematic.setEventName("removed-event");
-        assertNull(schematic.getEvent()); assertTrue(schematic.isEventBound());
+        assertNull(schematic.getEventType()); assertTrue(schematic.isEventBound());
         Player admin = f.player("Admin", 0);
         Button clear = new ManageEventsMenu(schematic).getButtons(admin).values().stream()
                 .filter(button -> button.getName(admin).contains("解除活动绑定")).findFirst().get();

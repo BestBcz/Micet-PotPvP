@@ -1,12 +1,14 @@
 package eu.bcz.micetpvp.util;
 
 import eu.bcz.micetpvp.MicetPvP;
+import eu.bcz.micetpvp.event.EventManager;
+import eu.bcz.micetpvp.event.EventSession;
 import eu.bcz.micetpvp.follow.FollowHandler;
 import eu.bcz.micetpvp.lobby.LobbyHandler;
-import eu.bcz.micetpvp.party.Party;
-import eu.bcz.micetpvp.party.PartyHandler;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchHandler;
+import eu.bcz.micetpvp.party.Party;
+import eu.bcz.micetpvp.party.PartyHandler;
 import eu.bcz.micetpvp.setting.Setting;
 import eu.bcz.micetpvp.setting.SettingHandler;
 
@@ -46,34 +48,57 @@ public final class VisibilityUtils {
         }
     }
 
-    private static boolean shouldSeePlayer(Player viewer, Player target) {
-        SettingHandler settingHandler = MicetPvP.getInstance().getSettingHandler();
-        FollowHandler followHandler = MicetPvP.getInstance().getFollowHandler();
-        PartyHandler partyHandler = MicetPvP.getInstance().getPartyHandler();
-        LobbyHandler lobbyHandler = MicetPvP.getInstance().getLobbyHandler();
-        MatchHandler matchHandler = MicetPvP.getInstance().getMatchHandler();
+    public static boolean shouldSeePlayer(Player viewer, Player target) {
+        if (viewer == target) {
+            return true;
+        }
+        MicetPvP plugin = MicetPvP.getInstance();
+        SettingHandler settingHandler = plugin.getSettingHandler();
+        FollowHandler followHandler = plugin.getFollowHandler();
+        PartyHandler partyHandler = plugin.getPartyHandler();
+        LobbyHandler lobbyHandler = plugin.getLobbyHandler();
+        MatchHandler matchHandler = plugin.getMatchHandler();
+        EventManager eventManager = plugin.getEventManager();
 
         Match targetMatch = matchHandler.getMatchPlayingOrSpectating(target);
 
-        if (targetMatch == null) {
-            // we're not in a match so we hide other players based on their party/match
-            Party targetParty = partyHandler.getParty(target);
-            Optional<UUID> following = followHandler.getFollowing(viewer);
-
-            boolean viewerPlayerInLobby = lobbyHandler.isInLobby(viewer);
-            boolean viewerPlayingMatch = matchHandler.isPlayingOrSpectatingMatch(viewer);
-            boolean viewerSameParty = targetParty != null && targetParty.isMember(viewer.getUniqueId());
-            boolean viewerFollowingTarget = following.isPresent() && following.get().equals(target.getUniqueId());
-
-            return viewerPlayerInLobby || viewerPlayingMatch || viewerSameParty || viewerFollowingTarget;
-        } else {
-            // we're in a match so we only hide other spectators (if our settings say so)
+        if (targetMatch != null) {
             boolean targetIsSpectator = targetMatch.isSpectator(target.getUniqueId());
             boolean viewerSpecSetting = settingHandler.getSetting(viewer, Setting.VIEW_OTHER_SPECTATORS);
             boolean viewerIsSpectator = matchHandler.isSpectatingMatch(viewer);
 
             return !targetIsSpectator || (viewerSpecSetting && viewerIsSpectator && !target.hasMetadata("ModMode"));
         }
+
+        EventSession targetEvent = eventManager == null ? null : eventManager.getSession(target);
+        if (targetEvent != null && targetEvent.isOccupyingArena()) {
+            EventSession viewerEvent = eventManager.getSession(viewer);
+            if (viewerEvent != targetEvent) {
+                return false;
+            }
+            boolean targetIsSpectator = targetEvent.isSpectator(target.getUniqueId());
+            if (!targetIsSpectator) {
+                return true;
+            }
+            boolean viewerIsSpectator = targetEvent.isSpectator(viewer.getUniqueId());
+            boolean viewerSpecSetting = settingHandler.getSetting(viewer, Setting.VIEW_OTHER_SPECTATORS);
+            return viewerIsSpectator && viewerSpecSetting && !target.hasMetadata("ModMode");
+        }
+
+        EventSession viewerEvent = eventManager == null ? null : eventManager.getSession(viewer);
+        if (viewerEvent != null && viewerEvent.isOccupyingArena()) {
+            return false;
+        }
+
+        Party targetParty = partyHandler.getParty(target);
+        Optional<UUID> following = followHandler.getFollowing(viewer);
+
+        boolean viewerPlayerInLobby = lobbyHandler.isInLobby(viewer);
+        boolean viewerPlayingMatch = matchHandler.isPlayingOrSpectatingMatch(viewer);
+        boolean viewerSameParty = targetParty != null && targetParty.isMember(viewer.getUniqueId());
+        boolean viewerFollowingTarget = following.isPresent() && following.get().equals(target.getUniqueId());
+
+        return viewerPlayerInLobby || viewerPlayingMatch || viewerSameParty || viewerFollowingTarget;
     }
 
 }

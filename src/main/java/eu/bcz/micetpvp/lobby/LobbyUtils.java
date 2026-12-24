@@ -7,7 +7,6 @@ import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.follow.FollowHandler;
 import eu.bcz.micetpvp.kit.KitItems;
 import eu.bcz.micetpvp.kit.menu.editkit.EditKitMenu;
-import eu.bcz.micetpvp.morpheus.EventItems;
 import eu.bcz.micetpvp.queue.QueueHandler;
 import eu.bcz.micetpvp.queue.QueueItems;
 import eu.bcz.micetpvp.rematch.RematchHandler;
@@ -55,18 +54,19 @@ public final class LobbyUtils {
 
         if (party.isLeader(player.getUniqueId())) {
             if (!queueHandler.isQueued(party)) {
-                inventory.setItem(0, PartyItems.START_TEAM_SPLIT_ITEM);
-                inventory.setItem(1, PartyItems.START_FFA_ITEM);
-                inventory.setItem(2, PartyItems.START_BOT_FIGHT_ITEM);
+                inventory.setItem(0, PartyItems.PARTY_MATCHES_ITEM);
+                inventory.setItem(1, PartyItems.PARTY_EVENTS_ITEM);
             }
+        }
+
+        if (eu.bcz.micetpvp.party.replay.PartyReplayHandler.getInstance().hasReplay(player)) {
+            inventory.setItem(2, QueueItems.REQUEUE_ITEM.clone());
         }
 
         inventory.setItem(4, PartyItems.icon(party));
         inventory.setItem(6, PartyItems.OTHER_PARTIES_ITEM);
         inventory.setItem(7, KitItems.OPEN_EDITOR_ITEM);
         inventory.setItem(8, PartyItems.LEAVE_PARTY_ITEM);
-        if (eu.bcz.micetpvp.party.replay.PartyReplayHandler.getInstance().hasReplay(player))
-            inventory.setItem(3, QueueItems.REQUEUE_ITEM.clone());
     }
 
     private void renderSoloItems(Player player, PlayerInventory inventory) {
@@ -111,12 +111,6 @@ public final class LobbyUtils {
                 // inventory.setItem(8, KitItems.OPEN_EDITOR_ITEM);
                 inventory.setItem(7, LobbyItems.MICET_MENU);
                 inventory.setItem(8, LobbyItems.MICET_SETTINGS);
-
-                ItemStack eventItem = EventItems.getEventItem();
-
-                if (eventItem != null) {
-                    inventory.setItem(6, eventItem);
-                }
             }
         }
     }

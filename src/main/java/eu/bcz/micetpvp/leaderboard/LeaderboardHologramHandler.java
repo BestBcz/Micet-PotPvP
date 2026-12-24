@@ -10,6 +10,7 @@ import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.lobby.LobbyHandler;
 import eu.bcz.micetpvp.util.ItemListener;
+import eu.bcz.micetpvp.util.hologram.HolographicDisplaysBridge;
 import eu.revils.revilspvp.kt.menu.Menu;
 import eu.revils.revilspvp.kt.util.PlayerUtils;
 import net.minecraft.server.v1_7_R4.EnumEntityUseAction;
@@ -126,7 +127,7 @@ public final class LeaderboardHologramHandler implements Listener {
         }
 
         try {
-            bridge = new HolographicDisplaysBridge(holographicDisplays);
+            bridge = HolographicDisplaysBridge.hook(holographicDisplays);
         } catch (ReflectiveOperationException exception) {
             plugin.getLogger().severe("Unsupported HolographicDisplays API; leaderboard holograms are disabled.");
             exception.printStackTrace();
@@ -951,68 +952,6 @@ public final class LeaderboardHologramHandler implements Listener {
             this.location = location;
             this.title = title;
             this.hologram = hologram;
-        }
-    }
-
-    private static final class HolographicDisplaysBridge {
-        private final Method createHologram;
-        private final Method appendTextLine;
-        private final Method setText;
-        private final Method deleteHologram;
-        private final Method getHeight;
-
-        private HolographicDisplaysBridge(Plugin holographicDisplays) throws ReflectiveOperationException {
-            ClassLoader classLoader = holographicDisplays.getClass().getClassLoader();
-            Class<?> apiClass = Class.forName(
-                    "com.gmail.filoghost.holographicdisplays.api.HologramsAPI", true, classLoader);
-            Class<?> hologramClass = Class.forName(
-                    "com.gmail.filoghost.holographicdisplays.api.Hologram", true, classLoader);
-            Class<?> textLineClass = Class.forName(
-                    "com.gmail.filoghost.holographicdisplays.api.line.TextLine", true, classLoader);
-
-            createHologram = apiClass.getMethod("createHologram", Plugin.class, Location.class);
-            appendTextLine = hologramClass.getMethod("appendTextLine", String.class);
-            setText = textLineClass.getMethod("setText", String.class);
-            deleteHologram = hologramClass.getMethod("delete");
-
-            Method resolvedGetHeight = null;
-            try {
-                resolvedGetHeight = hologramClass.getMethod("getHeight");
-            } catch (NoSuchMethodException ignored) {
-            }
-            getHeight = resolvedGetHeight;
-        }
-
-        private Object createHologram(Plugin owner, Location location) throws ReflectiveOperationException {
-            return createHologram.invoke(null, owner, location);
-        }
-
-        private Object appendTextLine(Object hologram, String text) throws ReflectiveOperationException {
-            return appendTextLine.invoke(hologram, text);
-        }
-
-        private void setText(Object textLine, String text) throws ReflectiveOperationException {
-            setText.invoke(textLine, text);
-        }
-
-        private double getHeight(Object hologram, double fallback) {
-            if (getHeight != null && hologram != null) {
-                try {
-                    Object value = getHeight.invoke(hologram);
-                    if (value instanceof Number) {
-                        double measured = ((Number) value).doubleValue();
-                        if (measured > 0.1D) {
-                            return measured;
-                        }
-                    }
-                } catch (ReflectiveOperationException ignored) {
-                }
-            }
-            return fallback;
-        }
-
-        private void deleteHologram(Object hologram) throws ReflectiveOperationException {
-            deleteHologram.invoke(hologram);
         }
     }
 }

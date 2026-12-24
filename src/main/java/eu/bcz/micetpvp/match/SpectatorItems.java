@@ -25,6 +25,8 @@ public final class SpectatorItems {
     // https://github.com/FrozenOrb/MicetPvP-SI/issues/37
     public static final ItemStack RETURN_TO_LOBBY_ITEM = new ItemStack(Material.INK_SACK, 1, DyeColor.RED.getDyeData());
     public static final ItemStack LEAVE_PARTY_ITEM = new ItemStack(Material.INK_SACK, 1, DyeColor.RED.getDyeData());
+    public static final ItemStack TOURNAMENT_NEXT_MATCH_ITEM = new ItemStack(Material.EYE_OF_ENDER);
+    public static final ItemStack TOURNAMENT_MATCH_MENU_ITEM = new ItemStack(Material.COMPASS);
 
     static {
         ItemUtils.setDisplayName(SHOW_SPECTATORS_ITEM, GRAY + "Show Spectators" + GRAY + " • " + GRAY + "显示观察者");
@@ -34,6 +36,8 @@ public final class SpectatorItems {
 
         ItemUtils.setDisplayName(RETURN_TO_LOBBY_ITEM, RED + "Return Lobby" + GRAY + " • " + RED + "回到大厅");
         ItemUtils.setDisplayName(LEAVE_PARTY_ITEM, RED + "Leave Party" + GRAY + " • " + RED + "离开队伍");
+        ItemUtils.setDisplayName(TOURNAMENT_NEXT_MATCH_ITEM, AQUA + "Next Match" + GRAY + " • " + AQUA + "随机切换对局");
+        ItemUtils.setDisplayName(TOURNAMENT_MATCH_MENU_ITEM, YELLOW + "Switch Match" + GRAY + " • " + YELLOW + "切换锦标赛对局");
     }
 
 }

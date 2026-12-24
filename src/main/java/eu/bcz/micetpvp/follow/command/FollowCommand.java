@@ -1,8 +1,7 @@
 package eu.bcz.micetpvp.follow.command;
 
-import com.qrakn.morpheus.game.Game;
-import com.qrakn.morpheus.game.GameQueue;
 import eu.bcz.micetpvp.MicetPvP;
+import eu.bcz.micetpvp.event.EventManager;
 import eu.bcz.micetpvp.follow.FollowHandler;
 import eu.bcz.micetpvp.validation.MicetPvPValidation;
 import eu.bcz.micetpvp.match.MatchHandler;
@@ -40,8 +39,8 @@ public final class FollowCommand {
             }
         }
 
-        Game game = GameQueue.INSTANCE.getCurrentGame(target);
-        if (game != null && game.getPlayers().contains(target)) {
+        EventManager eventManager = MicetPvP.getInstance().getEventManager();
+        if (eventManager != null && eventManager.isInEventArena(target)) {
             sender.sendMessage(MicetPvP.getInstance().getMessageConfig().get("follow.target-playing")
                     .replace("<player>", target.getName()));
             return;

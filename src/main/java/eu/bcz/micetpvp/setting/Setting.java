@@ -31,7 +31,7 @@ public enum Setting {
     SEE_TOURNAMENT_JOIN_MESSAGE("menu.see-tournament-join-message-name", ImmutableList.of("menu.see-tournament-join-message-description"), Material.IRON_DOOR,
             "menu.see-tournament-join-message-enabled", "menu.see-tournament-join-message-disabled", false, null),
     SEE_TOURNAMENT_ELIMINATION_MESSAGES("menu.see-tournament-elimination-messages-name", ImmutableList.of("menu.see-tournament-elimination-messages-description"), Material.SKULL_ITEM,
-            "menu.see-tournament-elimination-messages-enabled", "menu.see-tournament-elimination-messages-disabled", true, null),
+            "menu.see-tournament-elimination-messages-enabled", "menu.see-tournament-elimination-messages-disabled", false, null),
     REQUEUE_IN_HELD_SLOT(
             "settings.requeue.name",
             ImmutableList.of("settings.requeue.description"),

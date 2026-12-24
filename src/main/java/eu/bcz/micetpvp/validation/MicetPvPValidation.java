@@ -9,10 +9,10 @@ import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchHandler;
 import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.queue.QueueHandler;
+import eu.bcz.micetpvp.event.EventManager;
+import eu.bcz.micetpvp.locale.MenuText;
 import eu.bcz.micetpvp.setting.Setting;
 import eu.bcz.micetpvp.setting.SettingHandler;
-
-import eu.bcz.micetpvp.tournament.TournamentHandler;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
@@ -80,6 +80,11 @@ public final class MicetPvPValidation {
             return false;
         }
 
+        if (isInAnyEvent(sender) || isInAnyEvent(target)) {
+            MenuText.send(sender, "event.cannot-do-in-event");
+            return false;
+        }
+
         if (isFollowingSomeone(sender)) {
             sender.sendMessage(CANNOT_DO_THIS_WHILE_FOLLOWING);
             return false;
@@ -124,6 +129,11 @@ public final class MicetPvPValidation {
 
         if (isFollowingSomeone(duelSentBy)) {
             sender.sendMessage(TARGET_PLAYER_FOLLOWING_SOMEONE);
+            return false;
+        }
+
+        if (isInAnyEvent(sender) || isInAnyEvent(duelSentBy)) {
+            MenuText.send(sender, "event.cannot-do-in-event");
             return false;
         }
 
@@ -209,6 +219,11 @@ public final class MicetPvPValidation {
             return false;
         }
 
+        if (isInAnyEvent(player)) {
+            MenuText.send(player, "event.cannot-do-in-event");
+            return false;
+        }
+
         if (isFollowingSomeone(player)) {
             player.sendMessage(CANNOT_DO_THIS_WHILE_FOLLOWING);
             return false;
@@ -247,10 +262,15 @@ public final class MicetPvPValidation {
     public static boolean canUseSpectateItemIgnoreMatchSpectating(Player player) {
         if (isInParty(player)) {
             Party party = MicetPvP.getInstance().getPartyHandler().getParty(player);
-            if (party == null || !MicetPvP.getInstance().getTournamentHandler().isInTournament(party)) {
+            if (party == null || !isInTournament(party)) {
                 player.sendMessage(CANNOT_DO_THIS_WHILE_IN_PARTY);
                 return false;
             }
+        }
+
+        if (isInEventArena(player)) {
+            MenuText.send(player, "event.cannot-do-in-event");
+            return false;
         }
 
         if (isInQueue(player)) {
@@ -287,6 +307,11 @@ public final class MicetPvPValidation {
             return false;
         }
 
+        if (isInAnyEvent(player)) {
+            MenuText.send(player, "event.cannot-do-in-event");
+            return false;
+        }
+
         if (!(isInLobby(player))) {
             player.sendMessage(ChatColor.RED + "You can't do that here!");
             return false;
@@ -314,6 +339,11 @@ public final class MicetPvPValidation {
         // Allow joining queue from lobby OR from an ending match
         if (!isInLobby(player) && !isInEndingMatch(player)) {
             player.sendMessage(CANNOT_DO_THIS_WHILE_NOT_IN_LOBBY);
+            return false;
+        }
+
+        if (isInAnyEvent(player)) {
+            MenuText.send(player, "event.cannot-do-in-event");
             return false;
         }
 
@@ -353,6 +383,62 @@ public final class MicetPvPValidation {
 
     public static boolean canStartBotFight(Party party, Player initiator) {
         return canStartPartyGame(party, initiator);
+    }
+
+    public static boolean canJoinPublicEvent(Player player) {
+        if (isInSilentMode(player)) {
+            player.sendMessage(CANNOT_DO_THIS_IN_SILENT_MODE);
+            return false;
+        }
+        if (isInAnyEvent(player)) {
+            MenuText.send(player, "event.already-in-event");
+            return false;
+        }
+        if (isInQueue(player)) {
+            player.sendMessage(CANNOT_DO_THIS_WHILE_QUEUED);
+            return false;
+        }
+        if (!isInLobby(player)) {
+            MenuText.send(player, "event.must-be-in-lobby");
+            return false;
+        }
+        if (isFollowingSomeone(player)) {
+            player.sendMessage(CANNOT_DO_THIS_WHILE_FOLLOWING);
+            return false;
+        }
+        return true;
+    }
+
+    public static boolean canStartPartyEvent(Party party, Player initiator) {
+        if (MicetPvP.getInstance().getPartyHandler().getParty(initiator) != party
+                || !party.isLeader(initiator.getUniqueId())) {
+            MenuText.send(initiator, "event.party-only-leader");
+            return false;
+        }
+        if (isInQueue(party)) {
+            initiator.sendMessage(CANNOT_DO_THIS_WHILE_QUEUED);
+            return false;
+        }
+        if (isInTournament(party)) {
+            initiator.sendMessage(CANNOT_DO_THIS_WHILST_IN_TOURNAMENT);
+            return false;
+        }
+        List<String> busy = new ArrayList<>();
+        for (UUID memberUuid : party.getMembers()) {
+            Player member = Bukkit.getPlayer(memberUuid);
+            if (member == null || !member.isOnline()) {
+                continue;
+            }
+            if (!isInLobby(member) || isInQueue(member) || isInAnyEvent(member)
+                    || eu.bcz.micetpvp.Micet.botduel.BotDuelHandler.getInstance().hasPendingParticipant(memberUuid, null)) {
+                busy.add(member.getName());
+            }
+        }
+        if (!busy.isEmpty()) {
+            MenuText.send(initiator, "event.party-members-busy", String.join(", ", busy));
+            return false;
+        }
+        return true;
     }
 
     private static boolean canStartPartyGame(Party party, Player initiator) {
@@ -454,9 +540,19 @@ public final class MicetPvPValidation {
         return followHandler.getFollowing(player).isPresent();
     }
 
-    private boolean isInTournament(Party party) {
-        TournamentHandler tournamentHandler = MicetPvP.getInstance().getTournamentHandler();
-        return tournamentHandler.isInTournament(party);
+    private static boolean isInTournament(Party party) {
+        EventManager eventManager = MicetPvP.getInstance().getEventManager();
+        return eventManager != null && eventManager.isInAnyEvent(party);
+    }
+
+    private static boolean isInAnyEvent(Player player) {
+        EventManager eventManager = MicetPvP.getInstance().getEventManager();
+        return player != null && eventManager != null && eventManager.isInAnyEvent(player.getUniqueId());
+    }
+
+    private static boolean isInEventArena(Player player) {
+        EventManager eventManager = MicetPvP.getInstance().getEventManager();
+        return player != null && eventManager != null && eventManager.isInEventArena(player);
     }
 
     private boolean isInSilentMode(Player player) {

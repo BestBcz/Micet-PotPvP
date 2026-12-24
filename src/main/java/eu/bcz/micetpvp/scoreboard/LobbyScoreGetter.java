@@ -8,7 +8,6 @@ import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.party.Party;
 import eu.bcz.micetpvp.party.PartyHandler;
 import net.frozenorb.qlib.util.TimeUtils;
-import eu.bcz.micetpvp.tournament.Tournament;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
@@ -72,13 +71,6 @@ final class LobbyScoreGetter implements BiConsumer<Player, LinkedList<String>> {
             scores.add("");
             scores.add(ScoreboardHelper.FOOTER);
             ScoreboardHelper.addSeparatorLong(scores);
-        }
-
-        // Tournament (Keep original logic appended if exists, or remove if not needed
-        // per request. Keeping it out for now to match strict YAML req)
-        Tournament tournament = MicetPvP.getInstance().getTournamentHandler().getTournament();
-        if (tournament != null) {
-            // Tournament logic if needed
         }
     }
 

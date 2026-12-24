@@ -1,14 +1,8 @@
 package eu.bcz.micetpvp.match.listener;
 
-import com.qrakn.morpheus.game.Game;
-import com.qrakn.morpheus.game.GameQueue;
-import com.qrakn.morpheus.game.GameState;
-import com.qrakn.morpheus.game.event.impl.brackets.BracketsGameEventListeners;
-import com.qrakn.morpheus.game.event.impl.sumo.SumoGameEvent;
-import com.qrakn.morpheus.game.event.impl.sumo.SumoGameEventListeners;
-import com.qrakn.morpheus.game.event.impl.sumo.SumoGameEventLogic;
-import com.qrakn.morpheus.game.util.team.GameTeam;
 import eu.bcz.micetpvp.MicetPvP;
+import eu.bcz.micetpvp.event.*;
+import eu.bcz.micetpvp.event.mode.SumoMode;
 import eu.bcz.micetpvp.kittype.HealingMethod;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.match.Match;
@@ -36,6 +30,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static eu.bcz.micetpvp.testutil.MatchFixtures.allocate;
@@ -100,14 +95,6 @@ public class SumoDamageTest {
         Field instance = MicetPvP.class.getDeclaredField("instance");
         instance.setAccessible(true);
         instance.set(null, previousPlugin);
-        runningGames().clear();
-    }
-
-    @SuppressWarnings("unchecked")
-    private List<Game> runningGames() throws Exception {
-        Field field = GameQueue.class.getDeclaredField("runningGames");
-        field.setAccessible(true);
-        return (List<Game>) field.get(GameQueue.INSTANCE);
     }
 
     private Player mockPlayer() {
@@ -247,48 +234,44 @@ public class SumoDamageTest {
     }
 
     @Test
-    public void morpheusSumoEventOnlyAllowsOpposingPlayerAttacks() throws Exception {
-        Game game = allocate(Game.class);
-        SumoGameEventLogic logic = new SumoGameEventLogic(game);
-        GameTeam teamA = new GameTeam(alice);
-        GameTeam teamB = new GameTeam(bob);
+    public void unifiedSumoEventOnlyAllowsOpposingPlayerAttacks() throws Exception {
+        EventManager eventManager = new EventManager(MicetPvP.getInstance(), EventConfig.loadBundledDefault(),
+                System::currentTimeMillis, null);
+        set(MicetPvP.getInstance(), "eventManager", eventManager);
+        SumoMode sumoMode = new SumoMode();
+        EventSession session = new EventSession(1, eventManager, EventType.SUMO, EventScope.PUBLIC,
+                alice.getUniqueId(), "Alice", null, EventOptions.builder().build(), sumoMode);
+        session.setState(EventState.RUNNING);
+        session.registerParticipantInternal(alice.getUniqueId());
+        session.registerParticipantInternal(bob.getUniqueId());
+
+        EventTeam teamA = new EventTeam(alice.getUniqueId());
+        EventTeam teamB = new EventTeam(bob.getUniqueId());
         teamA.setFighting(true);
         teamB.setFighting(true);
-        logic.getParticipants().add(teamA);
-        logic.getParticipants().add(teamB);
+        sumoMode.addTeam(teamA);
+        sumoMode.addTeam(teamB);
 
-        set(game, "event", SumoGameEvent.INSTANCE);
-        set(game, "logic", logic);
-        set(game, "state", GameState.RUNNING);
-        set(game, "players", new HashSet<>(Arrays.asList(alice, bob)));
-        set(game, "spectators", new HashSet<Player>());
-        runningGames().add(game);
-
-        SumoGameEventListeners sumoEventListeners = new SumoGameEventListeners();
-        BracketsGameEventListeners bracketsListeners = new BracketsGameEventListeners();
+        EventModeDispatcherListener dispatcher = new EventModeDispatcherListener(eventManager);
 
         EntityDamageByEntityEvent pvp = new EntityDamageByEntityEvent(
                 bob, alice, DamageCause.ENTITY_ATTACK, 3.0D);
         pvp.setCancelled(true);
-        sumoEventListeners.onPlayerDamageEvent(pvp);
-        bracketsListeners.onPlayerDamageEvent(pvp);
-        bracketsListeners.onEntityDamageByEntityEvent(pvp);
-        assertFalse("Opposing fighter attack must be allowed in Morpheus Sumo event", pvp.isCancelled());
+        dispatcher.onDamage(pvp);
+        dispatcher.onDamageByEntity(pvp);
+        assertFalse("Opposing fighter attack must be allowed in unified Sumo event", pvp.isCancelled());
         assertEquals(0.0D, pvp.getDamage(), 1e-6);
 
         EntityDamageEvent fall = new EntityDamageEvent(alice, DamageCause.FALL, 4.0D);
-        sumoEventListeners.onPlayerDamageEvent(fall);
-        bracketsListeners.onPlayerDamageEvent(fall);
-        assertTrue("Fall damage must be cancelled in Morpheus Sumo event", fall.isCancelled());
+        dispatcher.onDamage(fall);
+        assertTrue("Fall damage must be cancelled in unified Sumo event", fall.isCancelled());
 
         EntityDamageEvent fire = new EntityDamageEvent(alice, DamageCause.FIRE, 2.0D);
-        sumoEventListeners.onPlayerDamageEvent(fire);
-        bracketsListeners.onPlayerDamageEvent(fire);
-        assertTrue("Fire damage must be cancelled in Morpheus Sumo event", fire.isCancelled());
+        dispatcher.onDamage(fire);
+        assertTrue("Fire damage must be cancelled in unified Sumo event", fire.isCancelled());
 
         EntityDamageEvent cactus = new EntityDamageEvent(alice, DamageCause.CONTACT, 1.0D);
-        sumoEventListeners.onPlayerDamageEvent(cactus);
-        bracketsListeners.onPlayerDamageEvent(cactus);
-        assertTrue("Cactus damage must be cancelled in Morpheus Sumo event", cactus.isCancelled());
+        dispatcher.onDamage(cactus);
+        assertTrue("Cactus damage must be cancelled in unified Sumo event", cactus.isCancelled());
     }
 }

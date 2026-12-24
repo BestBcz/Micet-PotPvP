@@ -20,9 +20,9 @@ import eu.bcz.micetpvp.party.Party;
 import eu.bcz.micetpvp.party.replay.PartyReplayData;
 import eu.bcz.micetpvp.queue.command.QueueJoinClickCommand;
 import eu.bcz.micetpvp.queue.listener.QueueInviteListener;
+import eu.bcz.micetpvp.event.EventOptions;
 import eu.bcz.micetpvp.rematch.RematchData;
 import eu.bcz.micetpvp.rematch.RematchHandler;
-import eu.bcz.micetpvp.tournament.Tournament;
 import eu.revils.revilspvp.kt.menu.Button;
 import net.md_5.bungee.api.chat.BaseComponent;
 import org.bukkit.*;
@@ -256,7 +256,8 @@ public class BuildUhcModeTest {
         assertEquals(BuildUhcMode.BOWBOOST, requeues.get(player.id).getBuildUhcMode());
         MatchRequeueListener.removeData(player.id);
         assertEquals(BuildUhcMode.NORMAL, new MatchRequeueListener.RequeueData(kit, false, 30).getBuildUhcMode());
-        assertEquals(BuildUhcMode.BOWBOOST, new Tournament(kit, 1, 4, null, BuildUhcMode.BOWBOOST).getBuildUhcMode());
+        assertEquals(BuildUhcMode.BOWBOOST, EventOptions.builder().kit(kit).teamSize(1).requiredTeams(4)
+                .buildUhcMode(BuildUhcMode.BOWBOOST).build().getBuildUhcMode());
     }
 
     @Test public void onlyActiveLivingBowboostShootersEnableNativeSelfBoost() throws Exception {

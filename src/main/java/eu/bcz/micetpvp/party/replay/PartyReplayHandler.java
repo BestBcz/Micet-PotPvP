@@ -80,7 +80,7 @@ public final class PartyReplayHandler {
         if (match != null && match.getState() != MatchState.ENDING && match.getState() != MatchState.TERMINATED) return;
         if (BotDuelHandler.getInstance().isBotInMatch(player.getUniqueId())) return;
         QueueItems.clearPostMatchActionItems(player);
-        if (hasReplay(player)) player.getInventory().setItem(3, QueueItems.REQUEUE_ITEM.clone());
+        if (hasReplay(player)) player.getInventory().setItem(2, QueueItems.REQUEUE_ITEM.clone());
         player.updateInventory();
     }
 
@@ -92,8 +92,9 @@ public final class PartyReplayHandler {
         for (UUID id : context.getRosters().keySet()) {
             Party party = findParty(id);
             if (MicetPvP.getInstance().getQueueHandler().isQueued(party)
-                    || MicetPvP.getInstance().getTournamentHandler().isInTournament(party)) {
-                initiator.sendMessage(ChatColor.RED + "A party is queued or in a tournament.");
+                    || (MicetPvP.getInstance().getEventManager() != null
+                        && MicetPvP.getInstance().getEventManager().isInAnyEvent(party))) {
+                initiator.sendMessage(ChatColor.RED + "A party is queued or in an event/tournament.");
                 return false;
             }
             for (UUID uuid : party.getMembers()) {

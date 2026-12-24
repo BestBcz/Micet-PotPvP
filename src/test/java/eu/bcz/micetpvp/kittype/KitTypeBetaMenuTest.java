@@ -2,10 +2,10 @@ package eu.bcz.micetpvp.kittype;
 
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
-import com.qrakn.morpheus.game.event.impl.brackets.BracketsGameKitParameter;
-import com.qrakn.morpheus.game.event.impl.lms.LastManStandingGameKitParameter;
-import com.qrakn.morpheus.game.parameter.GameParameter;
 import eu.bcz.micetpvp.MicetPvP;
+import eu.bcz.micetpvp.event.EventScope;
+import eu.bcz.micetpvp.event.EventType;
+import eu.bcz.micetpvp.event.menu.EventOptionsMenu;
 import eu.bcz.micetpvp.Micet.botduel.BotDifficulty;
 import eu.bcz.micetpvp.Micet.botduel.SelectBotDifficultyMenu;
 import eu.bcz.micetpvp.Micet.botduel.SelectBotLatencyMenu;
@@ -31,7 +31,6 @@ import eu.bcz.micetpvp.queue.QueueHandler;
 import eu.bcz.micetpvp.setting.Setting;
 import eu.bcz.micetpvp.setting.SettingHandler;
 import eu.bcz.micetpvp.setting.repository.SettingRepository;
-import eu.bcz.micetpvp.tournament.TournamentHandler;
 import eu.bcz.micetpvp.testutil.PostMatchFixture;
 import eu.revils.revilspvp.kt.menu.Button;
 import org.bson.Document;
@@ -225,8 +224,6 @@ public class KitTypeBetaMenuTest {
                 .contains(ChatColor.WHITE + "NodeBuff" + EXPECTED_SUFFIX + ChatColor.GRAY + " - "));
 
         // 2. SpectateMenu: SpectateButton
-        TournamentHandler tournamentHandler = allocate(TournamentHandler.class);
-        set(f.plugin, "tournamentHandler", tournamentHandler);
         Player viewer = f.player("Viewer", 0);
         settings.loadSettings(viewer.getUniqueId());
         settings.updateSetting(viewer, Setting.MENU_LANGUAGE_ENGLISH, true);
@@ -271,16 +268,12 @@ public class KitTypeBetaMenuTest {
         assertTrue(new ManageKitTypeMenu(f.kit).getTitle(en).length() <= 32);
         f.kit.setDisplayName("NodeBuff");
 
-        // 6. Morpheus HostParametersMenu options via EventMenuText
-        GameParameter kitParam = mock(GameParameter.class);
-        when(kitParam.getDisplayName()).thenReturn("Kit");
-        BracketsGameKitParameter.BracketsGameKitOption bracketsOption =
-                new BracketsGameKitParameter.BracketsGameKitOption(f.kit);
-        LastManStandingGameKitParameter.LastManStandingGameKitOption lmsOption =
-                new LastManStandingGameKitParameter.LastManStandingGameKitOption(f.kit);
-        assertEquals("NodeBuff", bracketsOption.getDisplayName());
-        assertEquals("NodeBuff", lmsOption.getDisplayName());
-        assertEquals("NodeBuff" + EXPECTED_SUFFIX, EventMenuText.optionName(en, kitParam, bracketsOption));
-        assertEquals("NodeBuff" + EXPECTED_SUFFIX, EventMenuText.optionName(zh, kitParam, lmsOption));
+        // 6. Unified EventOptionsMenu shows BETA badge on Brackets/LMS kits
+        EventOptionsMenu bracketsMenu = new EventOptionsMenu(EventScope.PUBLIC, EventType.BRACKETS);
+        EventOptionsMenu lmsMenu = new EventOptionsMenu(EventScope.PUBLIC, EventType.LMS);
+        assertTrue(bracketsMenu.getButtons(en).get(13).getDescription(en).toString()
+                .contains("NodeBuff" + EXPECTED_SUFFIX));
+        assertTrue(lmsMenu.getButtons(zh).get(13).getDescription(zh).toString()
+                .contains("NodeBuff" + EXPECTED_SUFFIX));
     }
 }

@@ -426,7 +426,9 @@ public final class Match {
         updateCoreCombatKit(null);
         endedAt = new Date();
         endReason = reason;
-        eu.bcz.micetpvp.party.replay.PartyReplayHandler.getInstance().register(this);
+        if (!context.isTournamentMatch()) {
+            eu.bcz.micetpvp.party.replay.PartyReplayHandler.getInstance().register(this);
+        }
 
         try {
             for (MatchTeam matchTeam : this.getTeams()) {
@@ -447,6 +449,10 @@ public final class Match {
                         LunarClientAPI.INSTANCE().resetTeamMates(player);
                     }
 
+                    if (context.isTournamentMatch()) {
+                        eu.bcz.micetpvp.Micet.listener.MatchRequeueListener.removeData(playerUuid);
+                        continue;
+                    }
                     if (context.isBotParticipant(playerUuid) || eu.bcz.micetpvp.Micet.botduel.BotDuelHandler.getInstance().isBotInMatch(playerUuid)) {
                         eu.bcz.micetpvp.Micet.listener.MatchRequeueListener.removeData(playerUuid);
                         continue;
@@ -477,7 +483,7 @@ public final class Match {
             
                                     if (context.isPartyReplayable() || MicetPvP.getInstance().getPartyHandler().hasParty(player)) {
                                         eu.bcz.micetpvp.party.replay.PartyReplayHandler.getInstance().refresh(player);
-                                        PostMatchItems.applyReturnToLobbyItem(player, 3);
+                                        PostMatchItems.applyReturnToLobbyItem(player, 2);
                                         return;
                                     }
 

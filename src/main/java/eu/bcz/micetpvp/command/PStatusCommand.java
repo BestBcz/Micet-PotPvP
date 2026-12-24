@@ -5,6 +5,7 @@ import eu.bcz.micetpvp.duel.DuelHandler;
 import eu.bcz.micetpvp.follow.FollowHandler;
 import eu.revils.revilspvp.kt.command.Command;
 import eu.revils.revilspvp.kt.command.data.parameter.Param;
+import eu.bcz.micetpvp.event.EventManager;
 import eu.bcz.micetpvp.lobby.LobbyHandler;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchHandler;
@@ -12,7 +13,6 @@ import eu.bcz.micetpvp.match.MatchTeam;
 import eu.bcz.micetpvp.party.PartyHandler;
 import eu.bcz.micetpvp.pvpclasses.PvPClassHandler;
 import eu.bcz.micetpvp.queue.QueueHandler;
-import eu.bcz.micetpvp.tournament.TournamentHandler;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 
@@ -25,7 +25,7 @@ public final class PStatusCommand {
         PartyHandler partyHandler = MicetPvP.getInstance().getPartyHandler();
         LobbyHandler lobbyHandler = MicetPvP.getInstance().getLobbyHandler();
         FollowHandler followHandler = MicetPvP.getInstance().getFollowHandler();
-        TournamentHandler tournamentHandler = MicetPvP.getInstance().getTournamentHandler();
+        EventManager eventManager = MicetPvP.getInstance().getEventManager();
 
         sender.sendMessage(MicetPvP.getInstance().getMessageConfig().get("admin.pstatus.header").replace("<player>",
                 target.getName()));
@@ -48,9 +48,13 @@ public final class PStatusCommand {
                 .replace("<value>", String.valueOf(queueHandler.isQueued(target.getUniqueId()))));
         sender.sendMessage("  " + MicetPvP.getInstance().getMessageConfig().get("admin.pstatus.in-party")
                 .replace("<value>", String.valueOf(partyHandler.hasParty(target))));
+        boolean inTournament = eventManager != null && (eventManager.isInTournament(target.getUniqueId())
+                || eventManager.isInTournament(partyHandler.getParty(target.getUniqueId())));
+        boolean inEvent = eventManager != null && eventManager.isInEventArena(target);
         sender.sendMessage(
                 "  " + MicetPvP.getInstance().getMessageConfig().get("admin.pstatus.in-tournament").replace("<value>",
-                        String.valueOf(tournamentHandler.isInTournament(partyHandler.getParty(target.getUniqueId())))));
+                        String.valueOf(inTournament)));
+        sender.sendMessage("  " + ChatColor.GRAY + "In event: " + ChatColor.WHITE + inEvent);
         sender.sendMessage("  " + MicetPvP.getInstance().getMessageConfig().get("admin.pstatus.following")
                 .replace("<value>", String.valueOf(followHandler.getFollowing(target).isPresent())));
     }

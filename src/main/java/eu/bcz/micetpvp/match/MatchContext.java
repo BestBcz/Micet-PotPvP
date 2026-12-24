@@ -18,6 +18,7 @@ public final class MatchContext {
     private final int latencyMillis, botCount, botTeamIndex;
     private final eu.bcz.micetpvp.nomisplace.KbSelection kbSelection;
     private final eu.bcz.micetpvp.builduhc.BuildUhcMode buildUhcMode;
+    private final UUID tournamentSessionId;
 
     public MatchContext(MatchKind kind, Party... parties) {
         this(kind, Collections.emptyList(), null, 0, 0, -1, parties);
@@ -44,6 +45,7 @@ public final class MatchContext {
         this.botTeamIndex = botTeamIndex;
         this.kbSelection = null;
         this.buildUhcMode = eu.bcz.micetpvp.builduhc.BuildUhcMode.NORMAL;
+        this.tournamentSessionId = null;
     }
 
     private MatchContext(MatchContext source, Set<String> range) {
@@ -53,6 +55,7 @@ public final class MatchContext {
         mapRange = eu.bcz.micetpvp.preference.PlayerPreferences.snapshot(range);
         kbSelection = source.kbSelection;
         buildUhcMode = source.buildUhcMode;
+        tournamentSessionId = source.tournamentSessionId;
     }
     public MatchContext withMapRange(Set<String> range) { return new MatchContext(this, range); }
 
@@ -62,6 +65,7 @@ public final class MatchContext {
         botCount = source.botCount; botTeamIndex = source.botTeamIndex; mapRange = source.mapRange;
         kbSelection = selection;
         buildUhcMode = source.buildUhcMode;
+        tournamentSessionId = source.tournamentSessionId;
     }
     public MatchContext withKbSelection(eu.bcz.micetpvp.nomisplace.KbSelection selection) {
         return new MatchContext(this, selection);
@@ -73,10 +77,24 @@ public final class MatchContext {
         botCount = source.botCount; botTeamIndex = source.botTeamIndex; mapRange = source.mapRange;
         kbSelection = source.kbSelection;
         buildUhcMode = java.util.Objects.requireNonNull(mode, "buildUhcMode");
+        tournamentSessionId = source.tournamentSessionId;
     }
 
     public MatchContext withBuildUhcMode(eu.bcz.micetpvp.builduhc.BuildUhcMode mode) {
         return new MatchContext(this, mode);
+    }
+
+    private MatchContext(MatchContext source, UUID tournamentSessionId) {
+        kind = source.kind; rosters = source.rosters; rosterVersions = source.rosterVersions;
+        humanTeams = source.humanTeams; difficulty = source.difficulty; latencyMillis = source.latencyMillis;
+        botCount = source.botCount; botTeamIndex = source.botTeamIndex; mapRange = source.mapRange;
+        kbSelection = source.kbSelection;
+        buildUhcMode = source.buildUhcMode;
+        this.tournamentSessionId = tournamentSessionId;
+    }
+
+    public MatchContext withTournamentSessionId(UUID tournamentSessionId) {
+        return new MatchContext(this, tournamentSessionId);
     }
 
     public boolean matchesParty(Party party) {
@@ -94,4 +112,5 @@ public final class MatchContext {
     public boolean isPartyFfa() { return kind == MatchKind.PARTY_FFA; }
     public boolean isPartyReplayable() { return !rosters.isEmpty(); }
     public boolean isBotMatch() { return kind == MatchKind.BOT_DUEL || botCount > 0; }
+    public boolean isTournamentMatch() { return kind == MatchKind.TOURNAMENT; }
 }

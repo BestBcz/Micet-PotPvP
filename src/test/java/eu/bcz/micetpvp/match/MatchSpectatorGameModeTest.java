@@ -1,12 +1,9 @@
 package eu.bcz.micetpvp.match;
 
-import com.qrakn.morpheus.game.Game;
-import com.qrakn.morpheus.game.GameListeners;
-import com.qrakn.morpheus.game.GameQueue;
-import com.qrakn.morpheus.game.GameState;
-import com.qrakn.morpheus.game.event.GameEvent;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.arena.Arena;
+import eu.bcz.micetpvp.event.*;
+import eu.bcz.micetpvp.event.mode.SumoMode;
 import eu.bcz.micetpvp.match.listener.SpectatorPreventionListener;
 import eu.bcz.micetpvp.setting.Setting;
 import eu.bcz.micetpvp.setting.SettingHandler;
@@ -140,8 +137,9 @@ public class MatchSpectatorGameModeTest {
 
     @After
     public void cleanup() throws Exception {
-        GameQueue.INSTANCE.getGames().clear();
-        runningGames().clear();
+        if (MicetPvP.getInstance() != null && MicetPvP.getInstance().getEventManager() != null) {
+            MicetPvP.getInstance().getEventManager().shutdown();
+        }
         Field nametagInitiated = FrozenNametagHandler.class.getDeclaredField("initiated");
         nametagInitiated.setAccessible(true);
         nametagInitiated.setBoolean(null, previousNametagInitiated);
@@ -205,47 +203,41 @@ public class MatchSpectatorGameModeTest {
     }
 
     @Test
-    public void morpheusEventSpectatorModeDistinguishesExternalMenuVsInEvent() throws Exception {
-        GameEvent event = mock(GameEvent.class);
-        when(event.getLobbyItems()).thenReturn(Collections.emptyList());
+    public void unifiedEventSpectatorModeDistinguishesExternalMenuVsInEvent() throws Exception {
+        EventManager eventManager = new EventManager(MicetPvP.getInstance(), EventConfig.loadBundledDefault(), System::currentTimeMillis, null);
+        set(MicetPvP.getInstance(), "eventManager", eventManager);
 
         Arena arena = allocate(Arena.class);
         set(arena, "spectatorSpawn", new Location(world, 0.5D, 65.0D, 0.5D));
 
-        Game game = new Game(event, mockPlayer(GameMode.SURVIVAL), Collections.emptyList());
-        game.setState(GameState.RUNNING);
-        game.arena = arena;
-        runningGames().add(game);
+        Player host = mockPlayer(GameMode.SURVIVAL);
+        EventSession session = new EventSession(1, eventManager, EventType.SUMO, EventScope.PUBLIC,
+                host.getUniqueId(), host.getName(), null, EventOptions.builder().build(), new SumoMode());
+        session.setArena(arena);
+        session.setState(EventState.RUNNING);
 
         Player eliminatedPlayer = mockPlayer(GameMode.SURVIVAL);
-        game.addSpectator(eliminatedPlayer);
+        session.addSpectator(eliminatedPlayer, false);
         verify(eliminatedPlayer).setGameMode(GameMode.SURVIVAL);
         verify(eliminatedPlayer).setAllowFlight(true);
         verify(eliminatedPlayer).setFlying(true);
 
         Player activeSpectator = mockPlayer(GameMode.SURVIVAL);
-        game.addSpectator(activeSpectator, true);
+        session.addSpectator(activeSpectator, true);
         verify(activeSpectator).setGameMode(GameMode.CREATIVE);
         verify(activeSpectator).setAllowFlight(true);
         verify(activeSpectator).setFlying(true);
 
-        // Verify GameListeners blocks breaking/placing by creative event spectators
-        GameListeners listeners = new GameListeners();
+        // Verify registered EventProtectionListener blocks breaking/placing by creative event spectators
+        EventProtectionListener listeners = new EventProtectionListener(eventManager);
         Block block = mock(Block.class);
         BlockBreakEvent breakEvent = new BlockBreakEvent(block, activeSpectator);
-        listeners.onSpectatorBlockBreak(breakEvent);
+        listeners.onBlockBreak(breakEvent);
         assertTrue(breakEvent.isCancelled());
 
         BlockPlaceEvent placeEvent = new BlockPlaceEvent(block, null, block, null, activeSpectator, true);
-        listeners.onSpectatorBlockPlace(placeEvent);
+        listeners.onBlockPlace(placeEvent);
         assertTrue(placeEvent.isCancelled());
-    }
-
-    @SuppressWarnings("unchecked")
-    private static List<Game> runningGames() throws Exception {
-        Field field = GameQueue.class.getDeclaredField("runningGames");
-        field.setAccessible(true);
-        return (List<Game>) field.get(GameQueue.INSTANCE);
     }
 
     private static Player mockPlayer(GameMode initialMode) {

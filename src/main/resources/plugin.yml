@@ -3,7 +3,7 @@ authors:
   - Elb1to
   - Scalebound
   - BestBcz
-version: 3.1
+version: 4.0
 description: PotPvP for Micet Network by BestBcz , Elb1to and Scalebound.
 main: eu.bcz.micetpvp.MicetPvP
 depend:

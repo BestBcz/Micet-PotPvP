@@ -1,8 +1,8 @@
 package eu.bcz.micetpvp.match.listener;
 
-import com.qrakn.morpheus.game.Game;
-import com.qrakn.morpheus.game.GameQueue;
 import eu.bcz.micetpvp.MicetPvP;
+import eu.bcz.micetpvp.event.EventManager;
+import eu.bcz.micetpvp.event.EventSession;
 import eu.bcz.micetpvp.kittype.HealingMethod;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchHandler;
@@ -30,9 +30,15 @@ public final class MatchSoupListener implements Listener {
         MatchHandler matchHandler = MicetPvP.getInstance().getMatchHandler();
         Player player = event.getPlayer();
         Match match = matchHandler.getMatchPlaying(player);
-        Game game = GameQueue.INSTANCE.getCurrentGame(player);
+        EventManager eventManager = MicetPvP.getInstance().getEventManager();
+        EventSession eventSession = eventManager == null ? null : eventManager.getSession(player);
 
-        if ((game != null && game.getPlayers().contains(player)) || (match != null && match.getKitType().getHealingMethod() == HealingMethod.SOUP && player.getHealth() <= 19)) {
+        boolean allowedInEvent = eventSession != null
+                && eventSession.isOccupyingArena()
+                && eventSession.getMode().allowsSoupHealing(eventSession, player);
+        boolean allowedInMatch = match != null && match.getKitType().getHealingMethod() == HealingMethod.SOUP;
+
+        if ((allowedInEvent || allowedInMatch) && player.getHealth() <= 19) {
             double current = player.getHealth();
             double max = player.getMaxHealth();
 

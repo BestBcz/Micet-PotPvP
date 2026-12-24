@@ -6,7 +6,6 @@ import eu.revils.revilspvp.kt.command.data.parameter.Param;
 import eu.bcz.micetpvp.party.Party;
 import eu.bcz.micetpvp.party.PartyHandler;
 import eu.bcz.micetpvp.party.PartyInvite;
-import eu.bcz.micetpvp.tournament.TournamentHandler;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 
@@ -41,7 +40,6 @@ public final class PartyJoinCommand {
     @Command(names = { "party join", "p join", "t join", "team join", "f join" }, permission = "")
     public static void partyJoin(Player sender, @Param(name = "player") Player target,
             @Param(name = "password", defaultValue = NO_PASSWORD_PROVIDED) String providedPassword) {
-        TournamentHandler tournamentHandler = MicetPvP.getInstance().getTournamentHandler();
         PartyHandler partyHandler = MicetPvP.getInstance().getPartyHandler();
         Party targetParty = partyHandler.getParty(target);
 

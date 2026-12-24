@@ -28,6 +28,7 @@ public final class PostMatchInvHandler {
     }
 
     public void recordMatch(Match match) {
+        if (match.getContext().isTournamentMatch()) return;
         MicetPvP.getInstance().getMatchHistoryService().record(match);
         messagePlayers(match);
     }

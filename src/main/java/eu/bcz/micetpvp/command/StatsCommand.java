@@ -7,7 +7,6 @@ import eu.bcz.micetpvp.kittype.KitType;
 import eu.revils.revilspvp.kt.command.Command;
 import eu.bcz.micetpvp.lobby.menu.StatisticsMenu;
 import eu.bcz.micetpvp.lobby.menu.statistics.KitButton;
-import eu.bcz.micetpvp.morpheus.menu.EventsMenu;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 

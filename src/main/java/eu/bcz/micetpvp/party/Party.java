@@ -157,7 +157,8 @@ public final class Party {
     }
 
     public void invite(Player target) {
-        if (!MicetPvPValidation.canInviteParty(target, this)){
+        Player leaderPlayer = Bukkit.getPlayer(leader);
+        if (leaderPlayer != null && !MicetPvPValidation.canInviteParty(leaderPlayer, this)) {
             return;
         }
         PartyInvite invite = new PartyInvite(this, target.getUniqueId());

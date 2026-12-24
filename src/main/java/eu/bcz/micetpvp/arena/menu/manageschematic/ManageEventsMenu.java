@@ -1,11 +1,10 @@
 package eu.bcz.micetpvp.arena.menu.manageschematic;
 
-import eu.bcz.micetpvp.locale.EventMenuText;
-
-import eu.bcz.micetpvp.locale.MenuText;
-
-import com.qrakn.morpheus.game.event.GameEvent;
+import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.arena.ArenaSchematic;
+import eu.bcz.micetpvp.event.EventType;
+import eu.bcz.micetpvp.locale.EventMenuText;
+import eu.bcz.micetpvp.locale.MenuText;
 import eu.revils.revilspvp.kt.menu.Button;
 import eu.revils.revilspvp.kt.menu.Menu;
 import org.bukkit.ChatColor;
@@ -14,6 +13,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.InventoryView;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -34,11 +34,11 @@ public final class ManageEventsMenu extends Menu {
     public Map<Integer, Button> getButtons(Player player) {
         Map<Integer, Button> buttons = new HashMap<>();
 
-        for (GameEvent event : GameEvent.getEvents()) {
+        for (EventType event : EventType.getArenaBoundTypes()) {
             buttons.put(buttons.size(), new Button() {
                 @Override
                 public String getName(Player player) {
-                    if (schematic.getEvent() == event) {
+                    if (schematic.getEventType() == event) {
                         return ChatColor.GREEN + EventMenuText.name(player, event);
                     } else {
                         return ChatColor.RED + EventMenuText.name(player, event);
@@ -49,10 +49,12 @@ public final class ManageEventsMenu extends Menu {
                 public List<String> getDescription(Player player) {
                     List<String> toReturn = new ArrayList<>();
 
-                    if (schematic.getEvent() != event) {
-                        toReturn.add(ChatColor.GRAY + MenuText.text(player, "ui.click-to-lock-this-arena-to-the") + EventMenuText.name(player, event) + MenuText.text(player, "ui.event"));
+                    if (schematic.getEventType() != event) {
+                        toReturn.add(ChatColor.GRAY + MenuText.text(player, "ui.click-to-lock-this-arena-to-the")
+                                + EventMenuText.name(player, event) + MenuText.text(player, "ui.event"));
                     } else {
-                        toReturn.add(ChatColor.GRAY + MenuText.text(player, "ui.click-to-unbind-this-arena-from-the") + EventMenuText.name(player, event) + MenuText.text(player, "ui.event"));
+                        toReturn.add(ChatColor.GRAY + MenuText.text(player, "ui.click-to-unbind-this-arena-from-the")
+                                + EventMenuText.name(player, event) + MenuText.text(player, "ui.event"));
                     }
 
                     return toReturn;
@@ -60,22 +62,18 @@ public final class ManageEventsMenu extends Menu {
 
                 @Override
                 public Material getMaterial(Player player) {
-                    return event.getIcon().getType();
+                    return event.getIconMaterial();
                 }
 
                 @Override
                 public void clicked(Player player, int slot, ClickType clickType, InventoryView view) {
-                    if (schematic.getEvent() != event) {
-                        schematic.setCaveUHCOnly(false);
-                        schematic.setBuildUHCOnly(false);
-                        schematic.setHCFOnly(false);
-                        schematic.setSpleefOnly(false);
-                        schematic.setSupportsRanked(false);
-
-                        schematic.setEventName(event.getName());
+                    if (schematic.getEventType() != event) {
+                        clearModeFlags(schematic);
+                        schematic.setEventName(event.getId());
                     } else {
                         schematic.setEventName(null);
                     }
+                    persistSchematics();
                 }
             });
         }
@@ -90,7 +88,8 @@ public final class ManageEventsMenu extends Menu {
             public List<String> getDescription(Player player) {
                 List<String> description = new ArrayList<>();
                 description.add(ChatColor.GRAY + (schematic.isEventBound()
-                        ? MenuText.text(player, "ui.currently-bound") + EventMenuText.name(player, schematic.getEventName()) : MenuText.text(player, "ui.no-event-is-currently-bound")));
+                        ? MenuText.text(player, "ui.currently-bound") + EventMenuText.name(player, schematic.getEventName())
+                        : MenuText.text(player, "ui.no-event-is-currently-bound")));
                 description.add(ChatColor.GRAY + MenuText.text(player, "ui.unbound-arenas-can-be-used-for-eligible-normal-matches"));
                 return description;
             }
@@ -108,10 +107,40 @@ public final class ManageEventsMenu extends Menu {
             @Override
             public void clicked(Player player, int slot, ClickType clickType, InventoryView view) {
                 schematic.setEventName(null);
+                persistSchematics();
             }
         });
 
         return buttons;
+    }
+
+    private static void clearModeFlags(ArenaSchematic schematic) {
+        schematic.setCaveUHCOnly(false);
+        schematic.setBuildUHCOnly(false);
+        schematic.setHCFOnly(false);
+        schematic.setSpleefOnly(false);
+        schematic.setSumoOnly(false);
+        schematic.setTeamFightsOnly(false);
+        schematic.setBedFightOnly(false);
+        schematic.setTopFightOnly(false);
+        schematic.setBoxingOnly(false);
+        schematic.setFireballFightOnly(false);
+        schematic.setBlockFightOnly(false);
+        schematic.setEmeraldRushOnly(false);
+        schematic.setSkyWarsOnly(false);
+        schematic.setFinalUhcOnly(false);
+        schematic.setSupportsRanked(false);
+    }
+
+    private static void persistSchematics() {
+        MicetPvP plugin = MicetPvP.getInstance();
+        if (plugin != null && plugin.getArenaHandler() != null) {
+            try {
+                plugin.getArenaHandler().saveSchematics();
+            } catch (IOException ex) {
+                ex.printStackTrace();
+            }
+        }
     }
 
     @Override
