@@ -190,14 +190,22 @@ public class MicetPvPNametagProviderTest {
         assertEquals("", normal[1]);
 
         // Reproduces real 19-char prefix ("§7[§8Parkour§7]" (15) + "§4§l" (4) = 19 > 16).
+        // Must clamp to <= 16, preserve closing bracket ']', keep name style intact, and never spill into suffix.
         String[] parkourBold = MicetPvPNametagProvider.formatPrefixAndSuffix(
                 "\u00a77[\u00a78Parkour\u00a77]", "\u00a74\u00a7l", "\u00a7d\u273f");
         assertTrue(parkourBold[0].length() <= 16);
+        assertEquals("\u00a77[\u00a78Park\u00a77]\u00a74\u00a7l", parkourBold[0]);
         assertTrue("Name style must remain intact at the end of prefix", parkourBold[0].endsWith("\u00a74\u00a7l"));
         assertFalse(parkourBold[0].endsWith("\u00a7"));
         assertEquals("Prefix overflow must never spill into suffix", "\u00a7d\u273f", parkourBold[1]);
 
-        // Split right before a trailing color code (index 9 is '§') must step back to avoid dangling '§'.
+        // Redundant duplicate color codes are compacted when overflowing so the full tag fits cleanly.
+        String[] redundantColors = MicetPvPNametagProvider.formatPrefixAndSuffix(
+                "\u00a76[\u00a76Parkour]", "\u00a74\u00a7l", "");
+        assertEquals("\u00a76[Parkour]\u00a74\u00a7l", redundantColors[0]);
+        assertEquals(15, redundantColors[0].length());
+
+        // Split right before a trailing color code (overridden by following name style) drops redundant trailing color.
         String boundaryColor = "\u00a7a" + "xxxxxxx" + "\u00a7b";
         assertEquals(11, boundaryColor.length());
         String[] boundary = MicetPvPNametagProvider.formatPrefixAndSuffix(boundaryColor, "\u00a74\u00a7l\u00a7o", "");

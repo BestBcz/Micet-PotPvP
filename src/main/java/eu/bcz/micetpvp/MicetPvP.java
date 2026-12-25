@@ -165,7 +165,6 @@ public final class MicetPvP extends JavaPlugin {
     private eu.bcz.micetpvp.util.MessageConfig messageConfig;
     @Getter
     private eu.bcz.micetpvp.tab.TablistHandler tablistHandler;
-    private eu.bcz.micetpvp.nametag.ScoreboardTeamPacketGuard scoreboardTeamPacketGuard;
     private AutomaticRestartHandler automaticRestartHandler;
 
     @Override
@@ -195,8 +194,6 @@ public final class MicetPvP extends JavaPlugin {
 
         ProtocolLibrary.getProtocolManager().addPacketListener(pingAdapter);
         ProtocolLibrary.getProtocolManager().addPacketListener(new InventoryAdapter());
-        scoreboardTeamPacketGuard = new eu.bcz.micetpvp.nametag.ScoreboardTeamPacketGuard(this);
-        scoreboardTeamPacketGuard.register();
 
         getServer().getPluginManager().registerEvents(pingAdapter, this);
 
@@ -325,7 +322,6 @@ public final class MicetPvP extends JavaPlugin {
         eu.bcz.micetpvp.emeraldrush.EmeraldRushListener.shutdown();
         if (postMatchItemController != null) postMatchItemController.clear();
         if (tablistHandler != null) tablistHandler.shutdown();
-        if (scoreboardTeamPacketGuard != null) scoreboardTeamPacketGuard.unregister();
         eu.bcz.micetpvp.Micet.botduel.BotIdentityBridge.shutdown();
         try {
             if (me.activated.core.plugin.AquaCoreAPI.isRegistered())

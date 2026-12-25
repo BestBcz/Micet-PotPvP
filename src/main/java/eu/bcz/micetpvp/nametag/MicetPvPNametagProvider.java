@@ -64,9 +64,147 @@ public final class MicetPvPNametagProvider extends NametagProvider {
         // (DecoderException: received string length is longer than maximum allowed).
         // Never spill prefix overflow into suffix: keep name style intact at the end of prefix
         // and clamp both prefix and suffix independently to <= 16 chars.
-        String finalPrefix = clampTeamPart(safePrefix, maxAquaPrefix) + safeStyle;
+        String finalPrefix = fitAquaPrefix(safePrefix, safeStyle, maxAquaPrefix) + safeStyle;
         String finalSuffix = clampTeamPart(baseSuffix, CLIENT_TEAM_LIMIT);
         return new String[]{finalPrefix, finalSuffix};
+    }
+
+    private static String fitAquaPrefix(String prefix, String followingStyle, int maxLength) {
+        if (prefix == null || prefix.isEmpty() || maxLength <= 0) {
+            return "";
+        }
+        if (prefix.length() <= maxLength) {
+            return clampTeamPart(prefix, maxLength);
+        }
+
+        String working = prefix;
+        if (startsWithResettingColor(followingStyle)) {
+            working = stripTrailingColorCodes(working);
+            if (working.length() <= maxLength) {
+                return clampTeamPart(working, maxLength);
+            }
+        }
+
+        working = compactRedundantColors(working);
+        if (working.length() <= maxLength) {
+            return clampTeamPart(working, maxLength);
+        }
+
+        String bracketed = clampPreservingClosingBracket(working, maxLength);
+        if (bracketed != null) {
+            return bracketed;
+        }
+        return clampTeamPart(working, maxLength);
+    }
+
+    private static boolean startsWithResettingColor(String text) {
+        if (text == null || text.length() < 2 || text.charAt(0) != ChatColor.COLOR_CHAR) {
+            return false;
+        }
+        return isResettingColorCode(text.charAt(1));
+    }
+
+    private static boolean isResettingColorCode(char code) {
+        char c = Character.toLowerCase(code);
+        return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || c == 'r';
+    }
+
+    private static int formatBit(char code) {
+        switch (Character.toLowerCase(code)) {
+            case 'k': return 1;
+            case 'l': return 2;
+            case 'm': return 4;
+            case 'n': return 8;
+            case 'o': return 16;
+            default: return 0;
+        }
+    }
+
+    private static String stripTrailingColorCodes(String text) {
+        int end = text.length();
+        while (end > 0) {
+            if (text.charAt(end - 1) == ' ') {
+                end--;
+                continue;
+            }
+            if (end >= 2 && text.charAt(end - 2) == ChatColor.COLOR_CHAR) {
+                char code = text.charAt(end - 1);
+                if (isResettingColorCode(code) || formatBit(code) != 0) {
+                    end -= 2;
+                    continue;
+                }
+            }
+            if (text.charAt(end - 1) == ChatColor.COLOR_CHAR) {
+                end--;
+                continue;
+            }
+            break;
+        }
+        return text.substring(0, end);
+    }
+
+    private static String compactRedundantColors(String text) {
+        StringBuilder out = new StringBuilder(text.length());
+        char activeColor = 0;
+        int activeFormats = 0;
+        int i = 0;
+        while (i < text.length()) {
+            char ch = text.charAt(i);
+            if (ch == ChatColor.COLOR_CHAR && i + 1 < text.length()) {
+                char code = Character.toLowerCase(text.charAt(i + 1));
+                if (isResettingColorCode(code)) {
+                    if (code != activeColor || activeFormats != 0) {
+                        out.append(ch).append(text.charAt(i + 1));
+                        activeColor = code;
+                        activeFormats = 0;
+                    }
+                    i += 2;
+                    continue;
+                }
+                int bit = formatBit(code);
+                if (bit != 0) {
+                    if ((activeFormats & bit) == 0) {
+                        out.append(ch).append(text.charAt(i + 1));
+                        activeFormats |= bit;
+                    }
+                    i += 2;
+                    continue;
+                }
+            }
+            out.append(ch);
+            i++;
+        }
+        return out.toString();
+    }
+
+    private static String clampPreservingClosingBracket(String text, int maxLength) {
+        int len = text.length();
+        if (len < 3 || text.charAt(len - 1) != ']') {
+            return null;
+        }
+        int closingStart = len - 1;
+        if (len >= 3 && text.charAt(len - 3) == ChatColor.COLOR_CHAR) {
+            char code = text.charAt(len - 2);
+            if (isResettingColorCode(code) || formatBit(code) != 0) {
+                closingStart = len - 3;
+            }
+        }
+        String body = text.substring(0, closingStart);
+        int openIdx = body.indexOf('[');
+        if (openIdx < 0) {
+            return null;
+        }
+        String closing = text.substring(closingStart);
+        int bodyBudget = maxLength - closing.length();
+        if (bodyBudget <= openIdx + 1) {
+            return null;
+        }
+        String clampedBody = clampTeamPart(body, bodyBudget);
+        String visibleAfterOpen = ChatColor.stripColor(clampedBody.substring(Math.min(openIdx + 1, clampedBody.length())));
+        if (visibleAfterOpen == null || visibleAfterOpen.trim().isEmpty()) {
+            return null;
+        }
+        return clampedBody + closing;
     }
 
     public static String clampTeamPart(String text, int maxLength) {
