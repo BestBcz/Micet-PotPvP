@@ -22,7 +22,7 @@ import java.util.UUID;
 
 public final class MicetPvPNametagProvider extends NametagProvider {
 
-    private static final int LEGACY_TEAM_LIMIT = 32;
+    static final int CLIENT_TEAM_LIMIT = 16;
 
     public MicetPvPNametagProvider() {
         super("MicetPvP Provider", 5);
@@ -58,42 +58,31 @@ public final class MicetPvPNametagProvider extends NametagProvider {
 
     static String[] formatPrefixAndSuffix(String aquaPrefix, String prefixStyle, String baseSuffix) {
         String safePrefix = aquaPrefix == null ? "" : aquaPrefix;
-        String safeStyle = prefixStyle == null ? "" : prefixStyle;
-        String finalSuffix = baseSuffix == null ? "" : baseSuffix;
-        String finalPrefix;
-
-        // Handle legacy limit for team prefix/suffix (now 32 chars after server mod),
-        // keeping the name color/format style intact at the end of finalPrefix.
-        if (safePrefix.length() + safeStyle.length() > LEGACY_TEAM_LIMIT) {
-            int maxAquaPrefix = Math.max(0, LEGACY_TEAM_LIMIT - safeStyle.length());
-            int splitAt = Math.min(safePrefix.length(), maxAquaPrefix);
-            if (splitAt > 0 && safePrefix.charAt(splitAt - 1) == '§') {
-                splitAt--;
-            }
-            String overflow = safePrefix.substring(splitAt);
-            finalPrefix = safePrefix.substring(0, splitAt) + safeStyle;
-            if (finalPrefix.length() > LEGACY_TEAM_LIMIT) {
-                int styleSplit = LEGACY_TEAM_LIMIT;
-                if (styleSplit > 0 && finalPrefix.charAt(styleSplit - 1) == '§') {
-                    styleSplit--;
-                }
-                finalPrefix = finalPrefix.substring(0, styleSplit);
-            }
-            finalSuffix = overflow + finalSuffix;
-        } else {
-            finalPrefix = safePrefix + safeStyle;
-        }
-
-        // Trim suffix to limit as well
-        if (finalSuffix.length() > LEGACY_TEAM_LIMIT) {
-            int splitAt = LEGACY_TEAM_LIMIT;
-            if (splitAt > 0 && finalSuffix.charAt(splitAt - 1) == '§') {
-                splitAt--;
-            }
-            finalSuffix = finalSuffix.substring(0, splitAt);
-        }
-
+        String safeStyle = clampTeamPart(prefixStyle, CLIENT_TEAM_LIMIT);
+        int maxAquaPrefix = Math.max(0, CLIENT_TEAM_LIMIT - safeStyle.length());
+        // Vanilla 1.7.10 and 1.8.9 clients strictly reject ScoreboardTeam prefix/suffix > 16 chars
+        // (DecoderException: received string length is longer than maximum allowed).
+        // Never spill prefix overflow into suffix: keep name style intact at the end of prefix
+        // and clamp both prefix and suffix independently to <= 16 chars.
+        String finalPrefix = clampTeamPart(safePrefix, maxAquaPrefix) + safeStyle;
+        String finalSuffix = clampTeamPart(baseSuffix, CLIENT_TEAM_LIMIT);
         return new String[]{finalPrefix, finalSuffix};
+    }
+
+    public static String clampTeamPart(String text, int maxLength) {
+        if (text == null || text.isEmpty() || maxLength <= 0) {
+            return "";
+        }
+        int end = Math.min(text.length(), maxLength);
+        if (end > 0 && end < text.length()
+                && Character.isHighSurrogate(text.charAt(end - 1))
+                && Character.isLowSurrogate(text.charAt(end))) {
+            end--;
+        }
+        while (end > 0 && text.charAt(end - 1) == ChatColor.COLOR_CHAR) {
+            end--;
+        }
+        return text.substring(0, end);
     }
 
     /**

@@ -183,25 +183,35 @@ public class MicetPvPNametagProviderTest {
     }
 
     @Test
-    public void formatPrefixAndSuffixPreservesFullColorBoldItalicStyleUnder32CharLimit() {
+    public void formatPrefixAndSuffixEnforces16CharClientProtocolLimitWithoutSpillingIntoSuffix() {
         String[] normal = MicetPvPNametagProvider.formatPrefixAndSuffix("\u00a76[\u00a76VIP]", "\u00a74\u00a7l\u00a7o", "");
         assertEquals("\u00a76[\u00a76VIP]\u00a74\u00a7l\u00a7o", normal[0]);
+        assertEquals(15, normal[0].length());
         assertEquals("", normal[1]);
 
-        String thirtyChars = "\u00a7a" + "xxxxxxxxxxxxxxxxxxxxxxxxxxxx";
-        String[] overflow = MicetPvPNametagProvider.formatPrefixAndSuffix(thirtyChars, "\u00a74\u00a7l\u00a7o", " \u00a7b[Q]");
-        assertTrue(overflow[0].length() <= 32);
-        assertTrue("Name style must remain intact at the end of prefix", overflow[0].endsWith("\u00a74\u00a7l\u00a7o"));
-        assertFalse(overflow[0].endsWith("\u00a7"));
-        assertTrue(overflow[1].length() <= 32);
+        // Reproduces real 19-char prefix ("§7[§8Parkour§7]" (15) + "§4§l" (4) = 19 > 16).
+        String[] parkourBold = MicetPvPNametagProvider.formatPrefixAndSuffix(
+                "\u00a77[\u00a78Parkour\u00a77]", "\u00a74\u00a7l", "\u00a7d\u273f");
+        assertTrue(parkourBold[0].length() <= 16);
+        assertTrue("Name style must remain intact at the end of prefix", parkourBold[0].endsWith("\u00a74\u00a7l"));
+        assertFalse(parkourBold[0].endsWith("\u00a7"));
+        assertEquals("Prefix overflow must never spill into suffix", "\u00a7d\u273f", parkourBold[1]);
 
-        // Split right before a trailing color code (char 25 is '§') must step back to avoid dangling '§'.
-        String boundaryColor = "\u00a7a" + "xxxxxxxxxxxxxxxxxxxxxxx" + "\u00a7b";
-        assertEquals(27, boundaryColor.length());
+        // Split right before a trailing color code (index 9 is '§') must step back to avoid dangling '§'.
+        String boundaryColor = "\u00a7a" + "xxxxxxx" + "\u00a7b";
+        assertEquals(11, boundaryColor.length());
         String[] boundary = MicetPvPNametagProvider.formatPrefixAndSuffix(boundaryColor, "\u00a74\u00a7l\u00a7o", "");
-        assertEquals(31, boundary[0].length());
-        assertEquals("\u00a7a" + "xxxxxxxxxxxxxxxxxxxxxxx" + "\u00a74\u00a7l\u00a7o", boundary[0]);
-        assertEquals("\u00a7b", boundary[1]);
+        assertEquals(15, boundary[0].length());
+        assertEquals("\u00a7a" + "xxxxxxx" + "\u00a74\u00a7l\u00a7o", boundary[0]);
+        assertEquals("", boundary[1]);
+
+        // Oversized suffix (19 chars) must be clamped cleanly to <= 16 without trailing '§'.
+        String longSuffix = "\u00a7b[Fireball Fight!]";
+        assertEquals(19, longSuffix.length());
+        String[] clampedSuffix = MicetPvPNametagProvider.formatPrefixAndSuffix("", "\u00a7a", longSuffix);
+        assertEquals("\u00a7a", clampedSuffix[0]);
+        assertTrue(clampedSuffix[1].length() <= 16);
+        assertFalse(clampedSuffix[1].endsWith("\u00a7"));
     }
 
     @Test

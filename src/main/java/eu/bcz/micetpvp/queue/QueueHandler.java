@@ -332,6 +332,9 @@ public final class QueueHandler {
         return new QueueDisplayData(partyEntry.getQueue().getKitType(), partyEntry.getQueue().isRanked());
     }
 
+    public static final int MAX_QUEUE_SUFFIX_LENGTH = 16;
+    private static final int MAX_QUEUE_KIT_LABEL_LENGTH = MAX_QUEUE_SUFFIX_LENGTH - 4; // §x + [ + ]
+
     public String getQueueSuffix(Player player) {
         QueueDisplayData queueDisplayData = getQueueDisplayData(player);
 
@@ -339,8 +342,33 @@ public final class QueueHandler {
             return "";
         }
 
-        return (queueDisplayData.isRanked() ? ChatColor.RED : ChatColor.AQUA)
-                + "[" + getCleanKitDisplayName(queueDisplayData.getKitType()) + "]";
+        return formatQueueSuffix(queueDisplayData.getKitType(), queueDisplayData.isRanked());
+    }
+
+    public static String formatQueueSuffix(KitType kitType, boolean ranked) {
+        String label = compactQueueKitLabel(kitType);
+        return (ranked ? ChatColor.RED : ChatColor.AQUA) + "[" + label + "]";
+    }
+
+    private static String compactQueueKitLabel(KitType kitType) {
+        String clean = getCleanKitDisplayName(kitType);
+        if (clean.length() <= MAX_QUEUE_KIT_LABEL_LENGTH) {
+            return clean;
+        }
+        if (kitType != null && kitType.isFireballFight()) {
+            return "Fireball";
+        }
+        String noSpaces = clean.replace(" ", "");
+        if (noSpaces.length() <= MAX_QUEUE_KIT_LABEL_LENGTH) {
+            return noSpaces;
+        }
+        int end = MAX_QUEUE_KIT_LABEL_LENGTH;
+        if (end > 0 && end < noSpaces.length()
+                && Character.isHighSurrogate(noSpaces.charAt(end - 1))
+                && Character.isLowSurrogate(noSpaces.charAt(end))) {
+            end--;
+        }
+        return noSpaces.substring(0, end);
     }
 
     public static String getCleanKitDisplayName(KitType kitType) {
