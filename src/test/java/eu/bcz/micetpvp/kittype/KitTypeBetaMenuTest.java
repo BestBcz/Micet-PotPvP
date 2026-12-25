@@ -55,7 +55,7 @@ import static org.mockito.Mockito.*;
 
 public class KitTypeBetaMenuTest {
 
-    private static final String EXPECTED_SUFFIX = " " + ChatColor.AQUA + ChatColor.BOLD + "BETA!!";
+    private static final String EXPECTED_SUFFIX = " " + ChatColor.GOLD + ChatColor.BOLD + "BETA!!";
 
     private PostMatchFixture f;
     private List<KitType> previousTypes;
@@ -172,7 +172,7 @@ public class KitTypeBetaMenuTest {
     }
 
     @Test
-    public void selectAndCustomSelectKitTypeMenusShowCyanBoldBetaBadge() throws Exception {
+    public void selectAndCustomSelectKitTypeMenusShowGoldBoldBetaBadge() throws Exception {
         Player player = f.player("PlayerA", 0);
         SelectKitTypeMenu selectMenu = new SelectKitTypeMenu(kit -> {}, "menu.select-kit-type");
         CustomSelectKitTypeMenu queueMenu = new CustomSelectKitTypeMenu(

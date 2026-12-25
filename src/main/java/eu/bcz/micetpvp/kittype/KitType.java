@@ -33,7 +33,7 @@ import lombok.Setter;
 public final class KitType {
 
     private static final String MONGO_COLLECTION_NAME = "kitTypes";
-    public static final String BETA_MENU_SUFFIX = " " + ChatColor.AQUA + ChatColor.BOLD + "BETA!!";
+    public static final String BETA_MENU_SUFFIX = " " + ChatColor.GOLD + ChatColor.BOLD + "BETA!!";
     @Getter private static final List<KitType> allTypes = new ArrayList<>();
     public static KitType teamFight = new KitType("team_fight");
 
@@ -118,7 +118,7 @@ public final class KitType {
     @Getter @Setter private boolean hidden = false;
 
     /**
-     * Determines if this kit type should display a cyan bold BETA badge in menus
+     * Determines if this kit type should display a gold bold BETA badge in menus
      * without changing its raw displayName used in short tags such as queue nametags.
      */
     @Getter @Setter private boolean beta = false;
