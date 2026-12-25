@@ -184,7 +184,7 @@ public final class EventCommand {
                     MatchTeam second = match.getTeams().get(1);
                     String line = "  " + ChatColor.GRAY + "▪ " + ChatColor.AQUA
                             + TournamentSpectatorController.describeTeam(first)
-                            + ChatColor.YELLOW + " vs " + ChatColor.AQUA
+                            + ChatColor.DARK_AQUA + " vs " + ChatColor.AQUA
                             + TournamentSpectatorController.describeTeam(second);
                     if (sender instanceof Player) {
                         String specTarget = MicetPvP.getInstance().getUuidCache().name(first.getFirstMember());

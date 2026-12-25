@@ -93,7 +93,7 @@ public final class SpectatorItemListener extends ItemListener {
         Match clickerMatch = matchHandler.getMatchSpectating(event.getPlayer());
         Player clicker = event.getPlayer();
 
-        if (clickerMatch == null) {
+        if (clickerMatch == null || clickerMatch.isRespawning(clicker)) {
             return;
         }
 

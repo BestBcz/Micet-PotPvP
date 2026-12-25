@@ -33,7 +33,7 @@ public final class EmeraldRushShopMenu extends Menu {
 
     @Override
     public String getTitle(Player player) {
-        return ChatColor.DARK_GRAY + "Shop";
+        return ChatColor.AQUA + "Item Shop";
     }
 
     @Override
@@ -56,7 +56,7 @@ public final class EmeraldRushShopMenu extends Menu {
         public String getName(Player player) {
             MatchTeam team = match.getTeam(player.getUniqueId());
             int total = data.getTotalBuyingPower(player, team);
-            return ChatColor.YELLOW + "Lives: " + ChatColor.LIGHT_PURPLE + total;
+            return ChatColor.AQUA + "Lives" + ChatColor.GRAY + ": " + ChatColor.WHITE + total;
         }
 
         @Override
@@ -66,10 +66,10 @@ public final class EmeraldRushShopMenu extends Menu {
             int respawns = data.getSpendableRespawns(team);
             List<String> lore = new ArrayList<>();
             lore.add(ChatColor.GRAY + "Purchasing items can");
-            lore.add(ChatColor.GRAY + "take your respawns away.");
+            lore.add(ChatColor.GRAY + "spend your extra lives.");
             lore.add("");
-            lore.add(ChatColor.GRAY + "> " + ChatColor.GREEN + emeralds + (emeralds == 1 ? " Emerald" : " Emeralds"));
-            lore.add(ChatColor.GRAY + "> " + ChatColor.LIGHT_PURPLE + respawns + (respawns == 1 ? " Respawn" : " Respawns"));
+            lore.add(ChatColor.GRAY + "▪ " + ChatColor.AQUA + emeralds + ChatColor.WHITE + (emeralds == 1 ? " Emerald" : " Emeralds"));
+            lore.add(ChatColor.GRAY + "▪ " + ChatColor.AQUA + respawns + ChatColor.WHITE + (respawns == 1 ? " Respawn" : " Respawns"));
             return lore;
         }
 
@@ -97,10 +97,10 @@ public final class EmeraldRushShopMenu extends Menu {
         public String getName(Player player) {
             int lockRemaining = data.getUnlockRemainingSeconds(item);
             if (lockRemaining > 0) {
-                return ChatColor.GOLD + item.getDisplayName();
+                return ChatColor.GRAY + item.getDisplayName();
             }
             boolean affordable = data.canAfford(player, item);
-            return (affordable ? ChatColor.GOLD : ChatColor.RED) + item.getDisplayName();
+            return (affordable ? ChatColor.AQUA : ChatColor.RED) + item.getDisplayName();
         }
 
         @Override
@@ -110,22 +110,22 @@ public final class EmeraldRushShopMenu extends Menu {
             if (lockRemaining > 0) {
                 int mins = lockRemaining / 60;
                 int secs = lockRemaining % 60;
-                lore.add(ChatColor.RED + "Available in: " + ChatColor.LIGHT_PURPLE
+                lore.add(ChatColor.RED + "Available in: " + ChatColor.WHITE
                         + String.format("%02d:%02d", mins, secs));
                 return lore;
             }
 
             int cost = item.getCost();
             String unit = cost == 1 ? "Life" : "Lives";
-            lore.add(ChatColor.YELLOW + "Cost: " + ChatColor.GREEN + cost + " " + unit);
+            lore.add(ChatColor.GRAY + "Cost: " + ChatColor.AQUA + cost + " " + unit);
 
             EmeraldRushMatchData.ArmorTier upgrade = item.getArmorUpgradeTier();
             if (upgrade != null && data.getArmorTier(player).ordinal() >= upgrade.ordinal()) {
                 lore.add("");
-                lore.add(ChatColor.YELLOW + "Already unlocked!");
+                lore.add(ChatColor.GRAY + "Already unlocked.");
             } else if (data.canAfford(player, item)) {
                 lore.add("");
-                lore.add(ChatColor.YELLOW + "Click to purchase!");
+                lore.add(ChatColor.AQUA + "Click to purchase!");
             } else {
                 lore.add("");
                 lore.add(ChatColor.RED + "Not enough lives!");

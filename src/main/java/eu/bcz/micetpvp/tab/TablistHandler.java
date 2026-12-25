@@ -601,7 +601,7 @@ public final class TablistHandler implements Listener {
 
     private String participantState(Match match, Player viewer) {
         if (match.getPreviousTeam(viewer.getUniqueId()) == null) return "Spectating";
-        if (match.getBedFightData() != null && match.getBedFightData().isRespawning(viewer)) return "Respawning";
+        if (match.isRespawning(viewer)) return "Respawning";
         return match.getTeam(viewer.getUniqueId()) == null ? "Eliminated" : "Playing";
     }
 

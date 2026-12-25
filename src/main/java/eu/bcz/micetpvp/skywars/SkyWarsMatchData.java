@@ -2,15 +2,18 @@ package eu.bcz.micetpvp.skywars;
 
 import eu.bcz.micetpvp.kit.Kit;
 import eu.bcz.micetpvp.match.Match;
+import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.match.MatchTeam;
 import eu.bcz.micetpvp.mode.shared.ExplosiveCombatHelper;
 import eu.bcz.micetpvp.mode.shared.MatchHologramHelper;
 import eu.bcz.micetpvp.mode.shared.ModeConfig;
+import eu.revils.revilspvp.kt.util.PlayerUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
+import org.bukkit.event.entity.PlayerDeathEvent;
 
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -84,6 +87,59 @@ public final class SkyWarsMatchData {
         return block != null
                 && block.getType() != Material.BEDROCK
                 && match.getArena().getBounds().contains(block);
+    }
+
+    public void handleDeath(PlayerDeathEvent event) {
+        Player player = event.getEntity();
+        Location loc = player.getLocation();
+        boolean inVoid = loc != null
+                && (loc.getBlockY() <= getVoidY(player)
+                || (match.getArena() != null && match.getArena().getBounds() != null
+                && loc.getBlockY() < match.getArena().getBounds().getLowerY()));
+
+        if (inVoid) {
+            event.setKeepInventory(true);
+            event.getDrops().clear();
+            event.setDroppedExp(0);
+        }
+
+        PlayerUtils.animateDeath(player, true);
+        match.markDead(player);
+        if (inVoid) {
+            player.getInventory().clear();
+            player.getInventory().setArmorContents(null);
+            player.updateInventory();
+        }
+        match.addSpectator(player, null, true);
+
+        if (inVoid && match.getArena() != null && match.getArena().getSpectatorSpawn() != null) {
+            player.teleport(match.getArena().getSpectatorSpawn());
+        } else if (loc != null) {
+            player.teleport(loc.add(0, 2, 0));
+        }
+
+        if (match.getState() == MatchState.ENDING) {
+            event.getDrops().removeIf(i -> i.getType() == Material.POTION || i.getType() == Material.GLASS_BOTTLE
+                    || i.getType() == Material.MUSHROOM_SOUP || i.getType() == Material.BOWL);
+        }
+    }
+
+    public Player resolveKiller(Player victim, Player suggestedKiller) {
+        if (isOpponent(victim, suggestedKiller)) {
+            return suggestedKiller;
+        }
+        UUID lastDamagerUuid = match.getLastDamagers().get(victim.getUniqueId());
+        Player lastDamager = lastDamagerUuid == null ? null : Bukkit.getPlayer(lastDamagerUuid);
+        return isOpponent(victim, lastDamager) ? lastDamager : null;
+    }
+
+    private boolean isOpponent(Player victim, Player candidate) {
+        if (candidate == null || candidate.equals(victim)) {
+            return false;
+        }
+        MatchTeam victimTeam = match.getPreviousTeam(victim.getUniqueId());
+        MatchTeam candidateTeam = match.getPreviousTeam(candidate.getUniqueId());
+        return victimTeam != null && candidateTeam != null && victimTeam != candidateTeam;
     }
 
     public void clear() {

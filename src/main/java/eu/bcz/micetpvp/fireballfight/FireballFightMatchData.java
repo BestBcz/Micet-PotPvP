@@ -113,7 +113,22 @@ public final class FireballFightMatchData {
     }
 
     public boolean isRespawning(Player player) {
-        return player != null && respawning.contains(player.getUniqueId());
+        return player != null && isRespawning(player.getUniqueId());
+    }
+
+    public boolean isRespawning(UUID playerUuid) {
+        return playerUuid != null && respawning != null && respawning.contains(playerUuid);
+    }
+
+    public void handlePlayerQuit(Player player) {
+        if (player == null) {
+            return;
+        }
+        UUID uuid = player.getUniqueId();
+        clearSpawnProtection(player);
+        respawning.remove(uuid);
+        pendingDeathDamageEvents.remove(uuid);
+        pendingDeathVelocities.remove(uuid);
     }
 
     public boolean isSpawnProtected(Player player) {
@@ -212,6 +227,12 @@ public final class FireballFightMatchData {
 
     public void handleDeath(PlayerDeathEvent event) {
         Player player = event.getEntity();
+        if (isRespawning(player)) {
+            event.setKeepInventory(true);
+            event.getDrops().clear();
+            event.setDroppedExp(0);
+            return;
+        }
         MatchTeam team = match.getTeam(player.getUniqueId());
 
         PlayerUtils.animateDeath(player, true);
@@ -220,7 +241,7 @@ public final class FireballFightMatchData {
         if (team == null || !isBedAlive(team)) {
             match.markDead(player);
             match.addSpectator(player, null, true);
-            player.teleport(player.getLocation().add(0, 2, 0));
+            teleportAfterDeath(player);
             return;
         }
 
@@ -300,28 +321,30 @@ public final class FireballFightMatchData {
         player.updateInventory();
 
         match.addSpectator(player, null, true);
-        player.teleport(player.getLocation().add(0, 2, 0));
+        teleportAfterDeath(player);
         player.setAllowFlight(true);
         player.setFlying(true);
 
         int delayTicks = ModeConfig.fireballRespawnDelayTicks();
         int seconds = Math.max(1, (int) Math.ceil(delayTicks / 20.0D));
-        for (int s = seconds; s >= 1; s--) {
-            final int display = s;
-            long runAt = (seconds - s) * 20L;
-            if (runAt < delayTicks) {
-                BukkitTask countdownTask = Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> {
-                    if (player.isOnline() && match.getState() == MatchState.IN_PROGRESS && isRespawning(player)) {
-                        player.sendMessage(ChatColor.YELLOW + "Respawning in " + ChatColor.RED + display + ChatColor.YELLOW + "...");
-                    }
-                }, runAt);
-                scheduledTasks.add(countdownTask);
-            }
-        }
+        player.sendMessage(ChatColor.WHITE + "You will respawn in " + seconds + (seconds == 1 ? " second." : " seconds."));
 
         BukkitTask respawnTask = Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(),
                 () -> respawn(player), delayTicks);
         scheduledTasks.add(respawnTask);
+    }
+
+    private void teleportAfterDeath(Player player) {
+        Location loc = player.getLocation();
+        boolean inVoid = loc != null
+                && (loc.getBlockY() <= getVoidY(player)
+                || (match.getArena() != null && match.getArena().getBounds() != null
+                && loc.getBlockY() < match.getArena().getBounds().getLowerY()));
+        if (inVoid && match.getArena() != null && match.getArena().getSpectatorSpawn() != null) {
+            player.teleport(match.getArena().getSpectatorSpawn());
+        } else if (loc != null) {
+            player.teleport(loc.add(0, 2, 0));
+        }
     }
 
     private void respawn(Player player) {
@@ -382,10 +405,8 @@ public final class FireballFightMatchData {
         }
 
         String ownerName = getTeamDisplayName(owner);
-        match.messageAll(ChatColor.WHITE + ChatColor.BOLD.toString() + "BED DESTRUCTION > "
-                + ownerName + ChatColor.GRAY + " Bed was destroyed by "
-                + getTeamChatColor(match.getPreviousTeam(breaker.getUniqueId())) + breaker.getName()
-                + ChatColor.GRAY + "!");
+        match.messageAll(ownerName + ChatColor.RED + "'s bed was destroyed by "
+                + getTeamChatColor(match.getPreviousTeam(breaker.getUniqueId())) + breaker.getName());
 
         Set<UUID> notified = new HashSet<>();
         for (MatchTeam team : match.getTeams()) {
@@ -400,7 +421,7 @@ public final class FireballFightMatchData {
     }
 
     public String getTeamDisplayName(MatchTeam team) {
-        return getTeamChatColor(team) + (match.getTeams().get(0) == team ? "Blue" : "Red");
+        return getTeamChatColor(team) + (match.getTeams().get(0) == team ? "Blue Team" : "Red Team");
     }
 
     public ChatColor getTeamChatColor(MatchTeam team) {

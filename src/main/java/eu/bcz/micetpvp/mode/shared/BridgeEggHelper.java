@@ -30,7 +30,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class BridgeEggHelper {
 
-    public static final String ITEM_NAME = ChatColor.GREEN + "Bridge Egg";
+    public static final String ITEM_NAME = ChatColor.AQUA + "Bridge Egg";
     private static final String LORE_MARKER = ChatColor.GRAY + "Creates a wool bridge along its path.";
 
     private static final Map<UUID, TrackedBridgeEgg> ACTIVE = new ConcurrentHashMap<>();

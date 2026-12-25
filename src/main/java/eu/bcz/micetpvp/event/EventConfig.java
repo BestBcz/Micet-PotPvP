@@ -65,7 +65,7 @@ public final class EventConfig {
     private boolean npcEnabled = true;
     private String npcName = "&b&lTournament";
     private Material npcHeldItem = Material.DIAMOND_SWORD;
-    private double npcHologramHeightOffset = 2.85D;
+    private double npcHologramHeightOffset = 3.35D;
     private String npcSkinTexture = "";
     private String npcSkinSignature = "";
     private Location npcLocation;
@@ -174,7 +174,7 @@ public final class EventConfig {
         npcEnabled = yaml.getBoolean("Npc.Enabled", true);
         npcName = yaml.getString("Npc.Name", "&b&lTournament");
         npcHeldItem = parseMaterial(yaml.getString("Npc.HeldItem", "DIAMOND_SWORD"), Material.DIAMOND_SWORD);
-        npcHologramHeightOffset = yaml.getDouble("Npc.HologramHeightOffset", 2.85D);
+        npcHologramHeightOffset = yaml.getDouble("Npc.HologramHeightOffset", 3.35D);
         npcSkinTexture = yaml.getString("Npc.Skin.Texture", "");
         npcSkinSignature = yaml.getString("Npc.Skin.Signature", "");
         npcLocation = readLocation(yaml.getConfigurationSection("Npc.Location"));

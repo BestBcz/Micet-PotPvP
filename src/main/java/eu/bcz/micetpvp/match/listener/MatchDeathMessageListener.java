@@ -29,6 +29,9 @@ public final class MatchDeathMessageListener implements Listener {
         }
 
         Player killed = event.getEntity();
+        if (match.isRespawning(killed)) {
+            return;
+        }
         Player killer = killed.getKiller();
         boolean finalKill = (match.getBedFightData() != null && match.getBedFightData().isFinalDeath(killed))
                 || (match.getFireballFightData() != null && match.getFireballFightData().isFinalDeath(killed))
@@ -40,6 +43,19 @@ public final class MatchDeathMessageListener implements Listener {
             killer = match.getFireballFightData().resolveKiller(killed, killer);
         } else if (match.getEmeraldRushData() != null) {
             killer = match.getEmeraldRushData().resolveKiller(killed, killer);
+        } else if (match.getBlockFightData() != null) {
+            killer = match.getBlockFightData().resolveKiller(killed, killer);
+        } else if (match.getSkyWarsData() != null) {
+            killer = match.getSkyWarsData().resolveKiller(killed, killer);
+        } else if (killer == null) {
+            UUID lastDamagerUuid = match.getLastDamagers().get(killed.getUniqueId());
+            if (lastDamagerUuid != null) {
+                Player lastDamager = Bukkit.getPlayer(lastDamagerUuid);
+                if (lastDamager != null && !lastDamager.equals(killed)
+                        && match.getPreviousTeam(lastDamagerUuid) != match.getPreviousTeam(killed.getUniqueId())) {
+                    killer = lastDamager;
+                }
+            }
         }
 
         broadcast(match, killed, killer, finalKill);

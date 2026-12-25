@@ -1,23 +1,31 @@
 package eu.bcz.micetpvp.emeraldrush;
 
+import com.comphenix.protocol.PacketType;
+import com.comphenix.protocol.ProtocolLibrary;
+import com.comphenix.protocol.events.ListenerPriority;
+import com.comphenix.protocol.events.PacketAdapter;
+import com.comphenix.protocol.events.PacketEvent;
+import com.comphenix.protocol.events.PacketListener;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchHandler;
 import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.match.MatchTeam;
 import eu.bcz.micetpvp.match.event.MatchEndEvent;
+import eu.bcz.micetpvp.match.event.MatchSpectatorJoinEvent;
 import eu.bcz.micetpvp.match.event.MatchStartEvent;
 import eu.bcz.micetpvp.match.event.MatchTerminateEvent;
 import eu.bcz.micetpvp.mode.shared.BridgeEggHelper;
 import eu.bcz.micetpvp.mode.shared.ExplosiveCombatHelper;
 import eu.bcz.micetpvp.mode.shared.ModeConfig;
 import eu.revils.revilspvp.kt.util.PlayerUtils;
+import net.minecraft.server.v1_7_R4.PacketPlayInUseEntity;
+import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Egg;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.Villager;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -29,18 +37,130 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
-import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerVelocityEvent;
 
+import java.lang.reflect.Field;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+
 public final class EmeraldRushListener implements Listener {
 
-    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
-    public void onShopVillagerDamage(EntityDamageEvent event) {
-        if (event.getEntity() instanceof Villager
-                && event.getEntity().hasMetadata(EmeraldRushMatchData.SHOP_VILLAGER_META)) {
-            event.setCancelled(true);
+    private static final long SHOP_CLICK_COOLDOWN_NANOS = 250_000_000L;
+    private static final Field USE_ENTITY_ID = requireField(PacketPlayInUseEntity.class, "a");
+
+    private static final ConcurrentMap<Integer, ShopNpcTarget> SHOP_NPCS = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> LAST_SHOP_CLICK_NANOS = new ConcurrentHashMap<>();
+    private static volatile PacketListener useEntityListener;
+
+    private static final class ShopNpcTarget {
+        final Match match;
+        final EmeraldRushMatchData data;
+
+        ShopNpcTarget(Match match, EmeraldRushMatchData data) {
+            this.match = match;
+            this.data = data;
+        }
+    }
+
+    static void registerShopNpc(int entityId, Match match, EmeraldRushMatchData data) {
+        if (match == null || data == null) {
+            return;
+        }
+        SHOP_NPCS.put(entityId, new ShopNpcTarget(match, data));
+        ensurePacketListenerRegistered();
+    }
+
+    static void unregisterShopNpc(int entityId) {
+        SHOP_NPCS.remove(entityId);
+    }
+
+    public static void shutdown() {
+        SHOP_NPCS.clear();
+        LAST_SHOP_CLICK_NANOS.clear();
+        PacketListener listener = useEntityListener;
+        useEntityListener = null;
+        if (listener != null) {
+            try {
+                ProtocolLibrary.getProtocolManager().removePacketListener(listener);
+            } catch (RuntimeException | LinkageError ignored) {
+            }
+        }
+    }
+
+    private static void ensurePacketListenerRegistered() {
+        if (useEntityListener != null) {
+            return;
+        }
+        MicetPvP plugin = MicetPvP.getInstance();
+        if (plugin == null || Bukkit.getPluginManager() == null
+                || Bukkit.getPluginManager().getPlugin("ProtocolLib") == null) {
+            return;
+        }
+        synchronized (EmeraldRushListener.class) {
+            if (useEntityListener != null) {
+                return;
+            }
+            PacketListener listener = new PacketAdapter(plugin, ListenerPriority.NORMAL, PacketType.Play.Client.USE_ENTITY) {
+                @Override
+                public void onPacketReceiving(PacketEvent event) {
+                    if (SHOP_NPCS.isEmpty()) {
+                        return;
+                    }
+                    Object handle = event.getPacket().getHandle();
+                    if (!(handle instanceof PacketPlayInUseEntity)) {
+                        return;
+                    }
+                    int targetId;
+                    try {
+                        targetId = USE_ENTITY_ID.getInt(handle);
+                    } catch (IllegalAccessException ex) {
+                        return;
+                    }
+                    ShopNpcTarget target = SHOP_NPCS.get(targetId);
+                    if (target == null) {
+                        return;
+                    }
+                    event.setCancelled(true);
+                    Player clicker = event.getPlayer();
+                    if (clicker == null) {
+                        return;
+                    }
+                    long now = System.nanoTime();
+                    Long prev = LAST_SHOP_CLICK_NANOS.put(clicker.getUniqueId(), now);
+                    if (prev != null && (now - prev) < SHOP_CLICK_COOLDOWN_NANOS) {
+                        return;
+                    }
+                    Bukkit.getScheduler().runTask(plugin, () -> openShopFor(clicker, target));
+                }
+            };
+            ProtocolLibrary.getProtocolManager().addPacketListener(listener);
+            useEntityListener = listener;
+        }
+    }
+
+    private static void openShopFor(Player player, ShopNpcTarget target) {
+        if (player == null || !player.isOnline() || target == null) {
+            return;
+        }
+        Match match = MicetPvP.getInstance().getMatchHandler().getMatchPlaying(player);
+        if (match != target.match || match.getState() != MatchState.IN_PROGRESS
+                || match.isSpectator(player.getUniqueId()) || target.data.isRespawning(player)) {
+            return;
+        }
+        new EmeraldRushShopMenu(match, target.data).openMenu(player);
+    }
+
+    private static Field requireField(Class<?> type, String name) {
+        try {
+            Field field = type.getDeclaredField(name);
+            field.setAccessible(true);
+            return field;
+        } catch (NoSuchFieldException ex) {
+            throw new ExceptionInInitializerError(ex);
         }
     }
 
@@ -80,9 +200,18 @@ public final class EmeraldRushListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onQuit(PlayerQuitEvent event) {
+        LAST_SHOP_CLICK_NANOS.remove(event.getPlayer().getUniqueId());
         Match match = MicetPvP.getInstance().getMatchHandler().getMatchPlayingOrSpectating(event.getPlayer());
         if (match != null && match.getEmeraldRushData() != null) {
-            match.getEmeraldRushData().clearSpawnProtection(event.getPlayer());
+            match.getEmeraldRushData().handlePlayerQuit(event.getPlayer());
+        }
+    }
+
+    @EventHandler
+    public void onSpectatorJoin(MatchSpectatorJoinEvent event) {
+        EmeraldRushMatchData data = event.getMatch().getEmeraldRushData();
+        if (data != null && !data.isRespawning(event.getSpectator())) {
+            data.spawnShopNpcsFor(event.getSpectator());
         }
     }
 
@@ -98,29 +227,6 @@ public final class EmeraldRushListener implements Listener {
         if (isWaitingForRespawn(event.getPlayer())) {
             event.setCancelled(true);
         }
-    }
-
-    @EventHandler(priority = EventPriority.HIGH)
-    public void onShopVillagerInteract(PlayerInteractEntityEvent event) {
-        if (!(event.getRightClicked() instanceof Villager)) {
-            return;
-        }
-        Villager villager = (Villager) event.getRightClicked();
-        if (!villager.hasMetadata(EmeraldRushMatchData.SHOP_VILLAGER_META)) {
-            return;
-        }
-
-        event.setCancelled(true);
-        Player player = event.getPlayer();
-        Match match = MicetPvP.getInstance().getMatchHandler().getMatchPlaying(player);
-        if (match == null || match.getState() != MatchState.IN_PROGRESS || match.getEmeraldRushData() == null) {
-            return;
-        }
-        EmeraldRushMatchData data = match.getEmeraldRushData();
-        if (data.isRespawning(player) || !data.isShopVillager(villager)) {
-            return;
-        }
-        new EmeraldRushShopMenu(match, data).openMenu(player);
     }
 
     @EventHandler(priority = EventPriority.NORMAL)

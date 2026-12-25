@@ -233,7 +233,7 @@ final class MatchScoreGetter implements BiConsumer<Player, LinkedList<String>> {
         ScoreboardHelper.addSeparator(scores);
         scores.add("&fDuration&7: &b" + getDuration(match));
         scores.add("");
-        scores.add("&a&lLives");
+        scores.add("&b&lLives");
 
         if (ourTeam != null) {
             scores.add("&bYou&7: " + formatEmeraldLives(data.getLives(ourTeam)));

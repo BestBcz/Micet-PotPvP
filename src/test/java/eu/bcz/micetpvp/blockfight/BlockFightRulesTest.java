@@ -3,15 +3,21 @@ package eu.bcz.micetpvp.blockfight;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchContext;
+import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.match.MatchTeam;
 import eu.bcz.micetpvp.testutil.MatchFixtures;
+import eu.bcz.micetpvp.testutil.PostMatchFixture;
+import net.minecraft.server.v1_7_R4.EntityPlayer;
 import org.bukkit.Material;
+import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.junit.Test;
 
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +26,8 @@ import java.util.UUID;
 import static eu.bcz.micetpvp.testutil.MatchFixtures.allocate;
 import static eu.bcz.micetpvp.testutil.MatchFixtures.set;
 import static org.junit.Assert.*;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 public class BlockFightRulesTest {
 
@@ -97,6 +105,59 @@ public class BlockFightRulesTest {
         assertFalse(BlockFightMatchData.isScoringWeapon(new ItemStack(Material.WOOD_PICKAXE, 1)));
         assertFalse(BlockFightMatchData.isScoringWeapon(new ItemStack(Material.WOOL, 64)));
         assertFalse(BlockFightMatchData.isScoringWeapon(null));
+    }
+
+    @Test
+    public void reachingHitLimitEliminatesLoserThroughDeathAndSpectatorPath() throws Exception {
+        try (PostMatchFixture f = new PostMatchFixture()) {
+            Player alice = f.player("Alice", 0);
+            Player bob = f.player("Bob", 0);
+            EntityPlayer aliceHandle = allocate(EntityPlayer.class);
+            EntityPlayer bobHandle = allocate(EntityPlayer.class);
+            when(((CraftPlayer) alice).getHandle()).thenReturn(aliceHandle);
+            when(((CraftPlayer) bob).getHandle()).thenReturn(bobHandle);
+            when(alice.getActivePotionEffects()).thenReturn(Collections.emptyList());
+            when(bob.getActivePotionEffects()).thenReturn(Collections.emptyList());
+            when(alice.getMaxHealth()).thenReturn(20.0D);
+            when(bob.getMaxHealth()).thenReturn(20.0D);
+            PostMatchFixture.field(org.bukkit.plugin.java.JavaPlugin.class, "isEnabled").setBoolean(f.plugin, true);
+            f.inventories.get(bob.getUniqueId()).contents[0] = new ItemStack(Material.WOOD_SWORD, 1);
+
+            KitType kit = MatchFixtures.kit();
+            set(kit, "id", "PLACEMENT");
+            Match match = MatchFixtures.match(kit, MatchContext.GENERIC, false, -1,
+                    Collections.singletonList(alice.getUniqueId()),
+                    Collections.singletonList(bob.getUniqueId()));
+            set(match, "state", MatchState.IN_PROGRESS);
+            set(match, "spectators", new HashSet<UUID>());
+            set(match, "lastDamagers", new HashMap<UUID, UUID>());
+            set(match, "totalHits", new HashMap<UUID, Integer>());
+            set(match, "blockedHits", new HashMap<UUID, Integer>());
+            set(match, "criticalHits", new HashMap<UUID, Integer>());
+            set(match, "longestCombo", new HashMap<UUID, Integer>());
+            set(match, "missedPots", new HashMap<UUID, Integer>());
+            set(match, "thrownHp", new HashMap<UUID, Double>());
+            set(match, "missedHp", new HashMap<UUID, Double>());
+            set(match, "thrownDebuffs", new HashMap<UUID, Double>());
+            set(match, "missedDebuffs", new HashMap<UUID, Double>());
+            set(match, "postMatchPlayers", new HashMap<>());
+            set(match, "allPlayers", new HashSet<UUID>());
+            f.playing.put(alice.getUniqueId(), match);
+            f.playing.put(bob.getUniqueId(), match);
+
+            BlockFightMatchData data = allocateData(match);
+            set(match, "blockFightData", data);
+            data.addTeamHits(match.getTeams().get(0), data.getHitLimit() - 1);
+
+            assertTrue(data.recordValidHit(alice, bob));
+
+            // Loser must go through normal death + spectator elimination, clearing inventory
+            verify(bob).setHealth(0.0D);
+            assertFalse("Loser must be marked dead", match.getTeams().get(1).isAlive(bob.getUniqueId()));
+            assertTrue("Loser must enter spectator state", match.isSpectator(bob.getUniqueId()));
+            assertTrue("Loser inventory must be cleared on defeat", f.inventories.get(bob.getUniqueId()).clears > 0);
+            assertEquals(match.getTeams().get(0), match.getWinner());
+        }
     }
 
     private static BlockFightMatchData allocateData(Match match) throws Exception {

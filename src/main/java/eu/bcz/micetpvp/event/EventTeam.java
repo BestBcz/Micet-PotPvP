@@ -189,7 +189,7 @@ public final class EventTeam {
             for (UUID member : members) {
                 names.add(resolveName(member));
             }
-            return String.join(ChatColor.YELLOW + " + " + ChatColor.WHITE, names);
+            return String.join(ChatColor.GRAY + " + " + ChatColor.WHITE, names);
         }
         return resolveName(getLeader()) + "'s Team";
     }

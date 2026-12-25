@@ -127,7 +127,7 @@ public enum EmeraldRushShopItem {
                 break;
             case FIREBALL:
                 player.getInventory().addItem(ItemBuilder.of(Material.FIREBALL, 1)
-                        .name(ChatColor.GOLD + "Fireball " + ChatColor.GRAY + "(Right Click)")
+                        .name(ChatColor.AQUA + "Fireball " + ChatColor.GRAY + "(Right Click)")
                         .addToLore(ChatColor.GRAY + "Right-click to shoot!")
                         .build());
                 break;
@@ -160,7 +160,7 @@ public enum EmeraldRushShopItem {
                 break;
             case KNOCKBACK_STICK:
                 player.getInventory().addItem(ItemBuilder.of(Material.STICK, 1)
-                        .name(ChatColor.GOLD + "Stick " + ChatColor.GRAY + "(Knockback II)")
+                        .name(ChatColor.AQUA + "Stick " + ChatColor.GRAY + "(Knockback II)")
                         .enchant(Enchantment.KNOCKBACK, 2)
                         .build());
                 break;

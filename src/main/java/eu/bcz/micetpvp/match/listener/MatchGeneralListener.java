@@ -53,6 +53,12 @@ public final class MatchGeneralListener implements Listener {
         }
 
         if (match.getBedFightData() != null) {
+            if (match.isRespawning(player)) {
+                event.setKeepInventory(true);
+                event.getDrops().clear();
+                event.setDroppedExp(0);
+                return;
+            }
             // Direct final kills are handled by aKilleffect's PlayerDeathEvent
             // listener. Environmental final kills need the existing bridge.
             if (match.getBedFightData().isFinalDeath(player) && player.getKiller() == null) {
@@ -69,6 +75,12 @@ public final class MatchGeneralListener implements Listener {
         }
 
         if (match.getFireballFightData() != null) {
+            if (match.isRespawning(player)) {
+                event.setKeepInventory(true);
+                event.getDrops().clear();
+                event.setDroppedExp(0);
+                return;
+            }
             if (match.getFireballFightData().isFinalDeath(player) && player.getKiller() == null) {
                 playOpponentKillEffect(match, player);
             }
@@ -83,6 +95,12 @@ public final class MatchGeneralListener implements Listener {
         }
 
         if (match.getEmeraldRushData() != null) {
+            if (match.isRespawning(player)) {
+                event.setKeepInventory(true);
+                event.getDrops().clear();
+                event.setDroppedExp(0);
+                return;
+            }
             if (match.getEmeraldRushData().isFinalDeath(player) && player.getKiller() == null) {
                 playOpponentKillEffect(match, player);
             }
@@ -93,6 +111,22 @@ public final class MatchGeneralListener implements Listener {
                 event.getDrops().removeIf(i -> i.getType() == Material.POTION || i.getType() == Material.GLASS_BOTTLE
                         || i.getType() == Material.MUSHROOM_SOUP || i.getType() == Material.BOWL);
             }
+            return;
+        }
+
+        if (match.getBlockFightData() != null) {
+            if (player.getKiller() == null) {
+                playOpponentKillEffect(match, player);
+            }
+            match.getBlockFightData().handleDeath(event);
+            return;
+        }
+
+        if (match.getSkyWarsData() != null) {
+            if (player.getKiller() == null) {
+                playOpponentKillEffect(match, player);
+            }
+            match.getSkyWarsData().handleDeath(event);
             return;
         }
 
@@ -256,8 +290,7 @@ public final class MatchGeneralListener implements Listener {
                 && shouldProcessVoidDeath(match, player)
                 && to.getBlockY() <= match.getSkyWarsData().getVoidY(player)) {
             outsideSoftBoundary.remove(player.getUniqueId());
-            eliminateWithoutDeathEvent(match, player);
-            player.teleport(arena.getSpectatorSpawn());
+            player.setHealth(0.0D);
             return;
         }
 
@@ -297,6 +330,9 @@ public final class MatchGeneralListener implements Listener {
                 return;
             } else if (match.getKitType().isTopFight() && shouldProcessVoidDeath(match, player)) {
                 outsideSoftBoundary.remove(player.getUniqueId());
+                Player killer = resolveOpponentForKillEffect(match, player);
+                MatchDeathMessageListener.broadcast(match, player, killer, false);
+                PlayerUtils.animateDeath(player, true);
                 eliminateWithoutDeathEvent(match, player);
                 player.teleport(arena.getSpectatorSpawn());
                 return;
@@ -429,7 +465,9 @@ public final class MatchGeneralListener implements Listener {
         }
 
         MatchTeam team = match.getTeam(player.getUniqueId());
-        return team != null && team.isAlive(player.getUniqueId()) && !match.isSpectator(player.getUniqueId());
+        return team != null && team.isAlive(player.getUniqueId())
+                && !match.isSpectator(player.getUniqueId())
+                && !match.isRespawning(player);
     }
 
     private boolean isInEliminationLiquid(Location location) {
@@ -450,6 +488,9 @@ public final class MatchGeneralListener implements Listener {
     private void eliminateWithoutDeathEvent(Match match, Player player) {
         playOpponentKillEffect(match, player);
         match.markDead(player);
+        player.getInventory().clear();
+        player.getInventory().setArmorContents(null);
+        player.updateInventory();
         match.addSpectator(player, null, true);
     }
 

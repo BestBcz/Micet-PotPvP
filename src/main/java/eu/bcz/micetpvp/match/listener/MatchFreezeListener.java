@@ -104,6 +104,10 @@ public final class MatchFreezeListener implements Listener {
         String kitId = match.getKitType().getId();
         return "SUMO".equalsIgnoreCase(kitId) || "CAVEUHC".equalsIgnoreCase(kitId)
                 || match.getKitType().isBedFight()
-                || match.getKitType().isTopFight();
+                || match.getKitType().isTopFight()
+                || match.getKitType().isBlockFight()
+                || match.getKitType().isSkyWars()
+                || match.getKitType().isEmeraldRush()
+                || match.getKitType().isFireballFight();
     }
 }

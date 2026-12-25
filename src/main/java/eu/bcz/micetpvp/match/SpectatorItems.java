@@ -37,7 +37,7 @@ public final class SpectatorItems {
         ItemUtils.setDisplayName(RETURN_TO_LOBBY_ITEM, RED + "Return Lobby" + GRAY + " • " + RED + "回到大厅");
         ItemUtils.setDisplayName(LEAVE_PARTY_ITEM, RED + "Leave Party" + GRAY + " • " + RED + "离开队伍");
         ItemUtils.setDisplayName(TOURNAMENT_NEXT_MATCH_ITEM, AQUA + "Next Match" + GRAY + " • " + AQUA + "随机切换对局");
-        ItemUtils.setDisplayName(TOURNAMENT_MATCH_MENU_ITEM, YELLOW + "Switch Match" + GRAY + " • " + YELLOW + "切换锦标赛对局");
+        ItemUtils.setDisplayName(TOURNAMENT_MATCH_MENU_ITEM, AQUA + "Switch Match" + GRAY + " • " + AQUA + "切换锦标赛对局");
     }
 
 }

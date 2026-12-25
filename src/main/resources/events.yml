@@ -193,7 +193,7 @@ Npc:
   Enabled: true
   Name: "&b&lTournament"
   HeldItem: "DIAMOND_SWORD"
-  HologramHeightOffset: 2.85
+  HologramHeightOffset: 3.35
   Skin:
     Texture: ""
     Signature: ""

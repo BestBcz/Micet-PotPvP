@@ -12,9 +12,7 @@ public final class MatchBuildRules {
         return match != null && match.getState() == MatchState.IN_PROGRESS && match.allowsBuilding()
                 && match.getTeam(player.getUniqueId()) != null
                 && player.getWorld() == match.getArena().getBounds().getWorld()
-                && (match.getBedFightData() == null || !match.getBedFightData().isRespawning(player))
-                && (match.getFireballFightData() == null || !match.getFireballFightData().isRespawning(player))
-                && (match.getEmeraldRushData() == null || !match.getEmeraldRushData().isRespawning(player));
+                && !match.isRespawning(player);
     }
     public static boolean canBreak(Match match, Player player, Block block) {
         if (!active(match, player) || !match.getArena().getBounds().contains(block) || !match.canBeBroken(block)) return false;

@@ -508,8 +508,9 @@ public final class Match {
             ex.printStackTrace();
         }
 
-        if (JavaPlugin.getProvidingPlugin(this.getClass()).isEnabled()) {
-            Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), this::terminateMatch, MATCH_END_DELAY_TICKS);
+        MicetPvP plugin = MicetPvP.getInstance();
+        if (plugin != null && plugin.isEnabled()) {
+            Bukkit.getScheduler().runTaskLater(plugin, this::terminateMatch, MATCH_END_DELAY_TICKS);
         } else {
             this.terminateMatch();
         }
@@ -655,6 +656,19 @@ public final class Match {
         return spectators.contains(uuid);
     }
 
+    public boolean isRespawning(Player player) {
+        return player != null && isRespawning(player.getUniqueId());
+    }
+
+    public boolean isRespawning(UUID uuid) {
+        if (uuid == null) {
+            return false;
+        }
+        return (bedFightData != null && bedFightData.isRespawning(uuid))
+                || (fireballFightData != null && fireballFightData.isRespawning(uuid))
+                || (emeraldRushData != null && emeraldRushData.isRespawning(uuid));
+    }
+
     public void addSpectator(Player player, Player target) {
         addSpectator(player, target, false);
     }
@@ -786,6 +800,16 @@ public final class Match {
         playingCache.remove(player.getUniqueId());
 
         capturePostMatchPlayer(player);
+        checkEnded();
+    }
+
+    public void markOfflineDead(UUID playerUuid) {
+        MatchTeam team = getTeam(playerUuid);
+        if (team == null) {
+            return;
+        }
+        team.markDead(playerUuid);
+        MicetPvP.getInstance().getMatchHandler().getPlayingMatchCache().remove(playerUuid, this);
         checkEnded();
     }
 

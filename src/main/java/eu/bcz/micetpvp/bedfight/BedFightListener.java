@@ -49,7 +49,7 @@ public final class BedFightListener implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         Match match = MicetPvP.getInstance().getMatchHandler().getMatchPlayingOrSpectating(event.getPlayer());
         if (match != null && match.getBedFightData() != null) {
-            match.getBedFightData().clearSpawnProtection(event.getPlayer());
+            match.getBedFightData().handlePlayerQuit(event.getPlayer());
         }
     }
 

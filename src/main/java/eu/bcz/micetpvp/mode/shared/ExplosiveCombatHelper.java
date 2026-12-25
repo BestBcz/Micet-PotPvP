@@ -223,7 +223,7 @@ public final class ExplosiveCombatHelper {
 
         if (holograms != null) {
             tracked.hologram = holograms.create(
-                    tnt.getLocation().clone().add(0.0D, 1.35D, 0.0D),
+                    tnt.getLocation().clone().add(0.0D, 1.85D, 0.0D),
                     formatFuse(profile.fuseTicks)
             );
             tracked.task = new BukkitRunnable() {
@@ -245,7 +245,7 @@ public final class ExplosiveCombatHelper {
                     }
                     int remaining = Math.max(0, tnt.getFuseTicks());
                     if (tracked.hologram != null) {
-                        tracked.hologram.teleport(tnt.getLocation().clone().add(0.0D, 1.35D, 0.0D));
+                        tracked.hologram.teleport(tnt.getLocation().clone().add(0.0D, 1.85D, 0.0D));
                         tracked.hologram.setLine(0, formatFuse(remaining));
                     }
                 }
@@ -318,8 +318,11 @@ public final class ExplosiveCombatHelper {
                     if (damage > 0.0D) {
                         target.damage(damage);
                     }
-                    target.setFallDistance(0.0F);
-                    target.setVelocity(knockback);
+                    if (!target.isDead() && target.isOnline()
+                            && match.getTeam(memberUuid) != null && !match.isSpectator(memberUuid)) {
+                        target.setFallDistance(0.0F);
+                        target.setVelocity(knockback);
+                    }
                 } else {
                     if (shooter != null && shooter.isOnline()) {
                         match.getLastDamagers().put(memberUuid, tracked.shooterId);
@@ -329,7 +332,10 @@ public final class ExplosiveCombatHelper {
                     } else if (damage > 0.0D) {
                         target.damage(damage);
                     }
-                    target.setVelocity(knockback);
+                    if (!target.isDead() && target.isOnline()
+                            && match.getTeam(memberUuid) != null && !match.isSpectator(memberUuid)) {
+                        target.setVelocity(knockback);
+                    }
                 }
             }
         }
@@ -412,7 +418,7 @@ public final class ExplosiveCombatHelper {
 
     private static String formatFuse(int ticks) {
         double seconds = ticks / 20.0D;
-        ChatColor color = ticks <= 20 ? ChatColor.RED : ChatColor.YELLOW;
+        ChatColor color = ticks <= 20 ? ChatColor.RED : ChatColor.AQUA;
         return color + String.format(Locale.US, "%.2f", seconds);
     }
 }

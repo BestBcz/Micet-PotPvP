@@ -33,7 +33,7 @@ public final class TournamentLiveMatchesMenu extends PaginatedMenu {
 
     @Override
     public String getPrePaginatedTitle(Player player) {
-        return ChatColor.DARK_PURPLE + MenuText.text(player, "menu.event-tournament-live-title");
+        return ChatColor.AQUA + MenuText.text(player, "menu.event-tournament-live-title");
     }
 
     @Override
@@ -65,7 +65,7 @@ public final class TournamentLiveMatchesMenu extends PaginatedMenu {
         public String getName(Player player) {
             String left = TournamentSpectatorController.describeTeam(match.getTeams().get(0));
             String right = TournamentSpectatorController.describeTeam(match.getTeams().get(1));
-            return ChatColor.AQUA + left + ChatColor.YELLOW + " vs " + ChatColor.AQUA + right;
+            return ChatColor.AQUA + left + ChatColor.DARK_AQUA + " vs " + ChatColor.AQUA + right;
         }
 
         @Override

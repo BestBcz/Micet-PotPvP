@@ -39,13 +39,15 @@ public final class EmeraldGenerator {
         return remainingSeconds;
     }
 
+    static final double HOLOGRAM_Y_OFFSET = 1.85D;
+
     public void attachHologram(MatchHologramHelper holograms) {
         if (holograms == null) {
             return;
         }
-        String label = mid ? "&a&lMid Emerald" : "&aEmerald Generator";
+        String label = mid ? "&b&lMid Emerald" : "&bEmerald Generator";
         this.hologram = holograms.create(
-                dropLocation.clone().add(0.0D, 1.35D, 0.0D),
+                dropLocation.clone().add(0.0D, HOLOGRAM_Y_OFFSET, 0.0D),
                 label,
                 formatCountdown()
         );
@@ -84,7 +86,7 @@ public final class EmeraldGenerator {
         }
 
         ItemStack emerald = ItemBuilder.of(Material.EMERALD, 1)
-                .name(ChatColor.GREEN + "Emerald " + ChatColor.GRAY + "(Deposit At Base)")
+                .name(ChatColor.AQUA + "Emerald " + ChatColor.GRAY + "(Deposit At Base)")
                 .build();
         Item dropped = dropLocation.getWorld().dropItem(dropLocation, emerald);
         dropped.setVelocity(new Vector(0.0D, 0.08D, 0.0D));
@@ -98,6 +100,6 @@ public final class EmeraldGenerator {
     private String formatCountdown() {
         int mins = remainingSeconds / 60;
         int secs = remainingSeconds % 60;
-        return String.format("&fSpawning in &e%02d:%02d", mins, secs);
+        return String.format("&fSpawning in &b%02d:%02d", mins, secs);
     }
 }

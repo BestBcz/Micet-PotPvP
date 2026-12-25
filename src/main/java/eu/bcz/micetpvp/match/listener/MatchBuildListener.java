@@ -152,9 +152,7 @@ public final class MatchBuildListener implements Listener {
     }
 
     private boolean isWaitingForBedFightRespawn(Match match, Player player) {
-        return (match.getBedFightData() != null && match.getBedFightData().isRespawning(player))
-                || (match.getFireballFightData() != null && match.getFireballFightData().isRespawning(player))
-                || (match.getEmeraldRushData() != null && match.getEmeraldRushData().isRespawning(player));
+        return match.isRespawning(player);
     }
 
     private boolean isAboveBuildLimit(Match match, Player player, Block block) {

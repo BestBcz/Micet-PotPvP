@@ -60,9 +60,13 @@ public final class TournamentNpcManager implements Listener {
 
     private static final double SPAWN_RANGE_SQ = 48.0D * 48.0D;
     private static final double DESPAWN_RANGE_SQ = 64.0D * 64.0D;
+    private static final double TELEPORT_RESYNC_DIST_SQ = 16.0D * 16.0D;
     private static final long CLICK_COOLDOWN_NANOS = 250_000_000L;
+    private static final long JOIN_GRACE_NANOS = 1_000_000_000L;
+    private static final long JOIN_SYNC_DELAY_TICKS = 20L;
     private static final int ARMOR_STAND_TYPE_1_8 = 30;
     private static final double FALLBACK_LINE_SPACING = 0.25D;
+    private static final int FALLBACK_MAX_LINE_LENGTH = 64;
 
     private static final Field USE_ENTITY_ID = requireField(PacketPlayInUseEntity.class, "a");
     private static final Field LIVING_ID = requireField(PacketPlayOutSpawnEntityLiving.class, "a");
@@ -86,6 +90,7 @@ public final class TournamentNpcManager implements Listener {
 
     private final Set<UUID> visibleViewers = new HashSet<>();
     private final Map<UUID, Long> lastClickNanos = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> joinReadyAtNanos = new ConcurrentHashMap<>();
     private BukkitTask visibilityTask;
     private PacketListener useEntityListener;
     private boolean listenerRegistered;
@@ -135,6 +140,7 @@ public final class TournamentNpcManager implements Listener {
         despawnCurrent();
         unregisterHooks();
         lastClickNanos.clear();
+        joinReadyAtNanos.clear();
         hdBridge = null;
     }
 
@@ -357,21 +363,33 @@ public final class TournamentNpcManager implements Listener {
         if (activeNpc == null || player == null || !player.isOnline()) {
             return;
         }
+        UUID playerId = player.getUniqueId();
+        Long readyAt = joinReadyAtNanos.get(playerId);
+        if (readyAt != null) {
+            if (System.nanoTime() < readyAt) {
+                return;
+            }
+            joinReadyAtNanos.remove(playerId);
+        }
+        if (!PacketPlayerNpc.isReadyForPackets(player)) {
+            return;
+        }
+
         Location npcLoc = activeNpc.getLocation();
         Location playerLoc = player.getLocation();
         boolean sameWorld = npcLoc.getWorld() != null && npcLoc.getWorld().equals(playerLoc.getWorld());
         double distSq = sameWorld ? npcLoc.distanceSquared(playerLoc) : Double.MAX_VALUE;
-        boolean currentlyVisible = visibleViewers.contains(player.getUniqueId());
+        boolean currentlyVisible = visibleViewers.contains(playerId);
 
         if (!currentlyVisible && distSq <= SPAWN_RANGE_SQ) {
-            visibleViewers.add(player.getUniqueId());
+            visibleViewers.add(playerId);
             activeNpc.spawnFor(player, plugin, packetSender);
             if (hdBridge == null && !fallbackHoloIds.isEmpty() && PacketPlayerNpc.isModernClient(player)) {
                 Location top = npcLoc.clone().add(0.0D, eventManager.getConfig().getNpcHologramHeightOffset(), 0.0D);
                 spawnFallbackLines(player, top, lastRenderedLines);
             }
         } else if (currentlyVisible && distSq > DESPAWN_RANGE_SQ) {
-            visibleViewers.remove(player.getUniqueId());
+            visibleViewers.remove(playerId);
             activeNpc.destroyFor(player, packetSender);
             destroyFallbackFor(player);
         }
@@ -464,8 +482,11 @@ public final class TournamentNpcManager implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
+        UUID id = event.getPlayer().getUniqueId();
+        visibleViewers.remove(id);
+        joinReadyAtNanos.put(id, System.nanoTime() + JOIN_GRACE_NANOS);
         if (plugin != null && activeNpc != null) {
-            Bukkit.getScheduler().runTaskLater(plugin, () -> syncVisibility(event.getPlayer()), 5L);
+            Bukkit.getScheduler().runTaskLater(plugin, () -> syncVisibility(event.getPlayer()), JOIN_SYNC_DELAY_TICKS);
         }
     }
 
@@ -474,20 +495,32 @@ public final class TournamentNpcManager implements Listener {
         UUID id = event.getPlayer().getUniqueId();
         visibleViewers.remove(id);
         lastClickNanos.remove(id);
+        joinReadyAtNanos.remove(id);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onWorldChange(PlayerChangedWorldEvent event) {
         visibleViewers.remove(event.getPlayer().getUniqueId());
         if (plugin != null && activeNpc != null) {
-            Bukkit.getScheduler().runTaskLater(plugin, () -> syncVisibility(event.getPlayer()), 2L);
+            Bukkit.getScheduler().runTaskLater(plugin, () -> syncVisibility(event.getPlayer()), 5L);
         }
     }
 
-    @EventHandler(priority = EventPriority.MONITOR)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onTeleport(PlayerTeleportEvent event) {
-        if (plugin != null && activeNpc != null) {
-            Bukkit.getScheduler().runTaskLater(plugin, () -> syncVisibility(event.getPlayer()), 2L);
+        if (plugin == null || activeNpc == null) {
+            return;
+        }
+        Location from = event.getFrom();
+        Location to = event.getTo();
+        if (from == null || to == null) {
+            return;
+        }
+        if (from.getWorld() != to.getWorld()) {
+            visibleViewers.remove(event.getPlayer().getUniqueId());
+            Bukkit.getScheduler().runTaskLater(plugin, () -> syncVisibility(event.getPlayer()), 5L);
+        } else if (from.distanceSquared(to) > TELEPORT_RESYNC_DIST_SQ) {
+            Bukkit.getScheduler().runTaskLater(plugin, () -> syncVisibility(event.getPlayer()), 5L);
         }
     }
 
@@ -495,7 +528,7 @@ public final class TournamentNpcManager implements Listener {
     public void onRespawn(PlayerRespawnEvent event) {
         visibleViewers.remove(event.getPlayer().getUniqueId());
         if (plugin != null && activeNpc != null) {
-            Bukkit.getScheduler().runTaskLater(plugin, () -> syncVisibility(event.getPlayer()), 2L);
+            Bukkit.getScheduler().runTaskLater(plugin, () -> syncVisibility(event.getPlayer()), 5L);
         }
     }
 
@@ -517,9 +550,20 @@ public final class TournamentNpcManager implements Listener {
     private static DataWatcher createArmorStandWatcher(String text) {
         DataWatcher watcher = new DataWatcher((net.minecraft.server.v1_7_R4.Entity) null);
         watcher.a(0, (byte) 0x20); // invisible
-        watcher.a(2, text == null ? "" : text); // custom name
+        watcher.a(2, clampFallbackLine(text)); // custom name
         watcher.a(3, (byte) 1); // custom name visible
         return watcher;
+    }
+
+    private static String clampFallbackLine(String raw) {
+        if (raw == null || raw.isEmpty()) {
+            return "";
+        }
+        int end = Math.min(raw.length(), FALLBACK_MAX_LINE_LENGTH);
+        while (end > 0 && raw.charAt(end - 1) == '\u00A7') {
+            end--;
+        }
+        return raw.substring(0, end);
     }
 
     private static Field requireField(Class<?> type, String name) {

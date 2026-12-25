@@ -41,7 +41,7 @@ public final class HostEventMenu extends Menu {
     @Override
     public String getTitle(Player player) {
         String key = scope == EventScope.PARTY ? "menu.event-host-party-title" : "menu.event-host-public-title";
-        return ChatColor.DARK_PURPLE + MenuText.text(player, key);
+        return ChatColor.AQUA + MenuText.text(player, key);
     }
 
     @Override
@@ -65,7 +65,7 @@ public final class HostEventMenu extends Menu {
         @Override
         public String getName(Player player) {
             boolean permitted = scope == EventScope.PARTY || type.canHostPublic(player);
-            return (permitted ? ChatColor.GREEN : ChatColor.RED) + EventMenuText.name(player, type);
+            return (permitted ? ChatColor.AQUA : ChatColor.RED) + EventMenuText.name(player, type);
         }
 
         @Override

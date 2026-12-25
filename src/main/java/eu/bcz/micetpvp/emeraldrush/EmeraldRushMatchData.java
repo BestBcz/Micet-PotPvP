@@ -2,6 +2,7 @@ package eu.bcz.micetpvp.emeraldrush;
 
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.Micet.botduel.BotNavigationTask;
+import eu.bcz.micetpvp.event.npc.PacketPlayerNpc;
 import eu.bcz.micetpvp.kit.Kit;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchState;
@@ -17,6 +18,7 @@ import eu.bcz.micetpvp.util.PatchedPlayerUtils;
 import eu.bcz.micetpvp.util.VisibilityUtils;
 import eu.revils.revilspvp.kt.util.Cuboid;
 import eu.revils.revilspvp.kt.util.PlayerUtils;
+import net.minecraft.server.v1_7_R4.Packet;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.GameMode;
@@ -26,21 +28,17 @@ import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
-import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.Villager;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.metadata.FixedMetadataValue;
-import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.BlockVector;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -48,17 +46,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 
 /**
- * Runtime state for Minemen Club-style Emerald Rush (2 teams: Blue vs Red).
+ * Runtime state for Emerald Rush (2 teams: Blue vs Red).
  */
 public final class EmeraldRushMatchData {
 
-    public static final String SHOP_VILLAGER_META = "MicetEmeraldRushShop";
     private static final double MID_GENERATOR_MAX_DIST_SQ = 14.0D * 14.0D;
     private static final double SHOP_SCAN_MAX_DIST_SQ = 12.0D * 12.0D;
+    static final double SHOP_HOLOGRAM_Y_OFFSET = 2.85D;
+    static final double LIFE_BLOCK_HOLOGRAM_Y_OFFSET = 2.60D;
 
-    private static volatile boolean spawningShopVillager;
+    private static final BiConsumer<Player, Packet> PACKET_SENDER = PacketPlayerNpc::sendPacket;
 
     public enum ArmorTier {
         LEATHER,
@@ -74,7 +74,8 @@ public final class EmeraldRushMatchData {
     private final Map<MatchTeam, Long> lifeBlockRespawnAtMillis = new IdentityHashMap<>();
     private final Map<MatchTeam, MatchHologramHelper.Handle> lifeBlockHolograms = new IdentityHashMap<>();
     private final Map<MatchTeam, Location> shopLocations = new IdentityHashMap<>();
-    private final Map<MatchTeam, Villager> shopVillagers = new IdentityHashMap<>();
+    private final Map<MatchTeam, PacketPlayerNpc> shopNpcs = new IdentityHashMap<>();
+    private final Set<UUID> shopNpcViewers = new HashSet<>();
     private final List<EmeraldGenerator> generators = new ArrayList<>();
 
     private final Map<UUID, Kit> respawnKits = new HashMap<>();
@@ -100,8 +101,8 @@ public final class EmeraldRushMatchData {
         scanArenaFeatures();
     }
 
-    public static boolean isSpawningShopVillager() {
-        return spawningShopVillager;
+    public List<EmeraldGenerator> getGenerators() {
+        return Collections.unmodifiableList(generators);
     }
 
     public MatchHologramHelper getHolograms() {
@@ -178,7 +179,23 @@ public final class EmeraldRushMatchData {
     }
 
     public boolean isRespawning(Player player) {
-        return player != null && respawning.contains(player.getUniqueId());
+        return player != null && isRespawning(player.getUniqueId());
+    }
+
+    public boolean isRespawning(UUID playerUuid) {
+        return playerUuid != null && respawning != null && respawning.contains(playerUuid);
+    }
+
+    public void handlePlayerQuit(Player player) {
+        if (player == null) {
+            return;
+        }
+        UUID uuid = player.getUniqueId();
+        clearSpawnProtection(player);
+        respawning.remove(uuid);
+        pendingDeathDamageEvents.remove(uuid);
+        pendingDeathVelocities.remove(uuid);
+        shopNpcViewers.remove(uuid);
     }
 
     public boolean isSpawnProtected(Player player) {
@@ -322,14 +339,12 @@ public final class EmeraldRushMatchData {
             }
         }
 
-        spawnShopVillagers();
+        spawnShopNpcs();
         createLifeBlockHolograms();
         for (EmeraldGenerator generator : generators) {
             generator.attachHologram(holograms);
         }
         startMatchTickTask();
-        match.messageAll(ChatColor.GREEN + "Emerald Rush: " + ChatColor.WHITE
-                + "Collect emeralds for extra lives, upgrade at your shop, and drain the opponent's lives!");
     }
 
     /**
@@ -378,8 +393,8 @@ public final class EmeraldRushMatchData {
         updateLifeBlockHologram(team);
 
         player.playSound(player.getLocation(), Sound.LEVEL_UP, 1.0F, 1.4F);
-        player.sendMessage(ChatColor.GREEN + "+" + emeralds + (emeralds == 1 ? " Life" : " Lives")
-                + ChatColor.GRAY + " deposited! (" + ChatColor.WHITE + updated + " total" + ChatColor.GRAY + ")");
+        player.sendMessage(ChatColor.AQUA + "+" + emeralds + ChatColor.WHITE + (emeralds == 1 ? " Life" : " Lives")
+                + ChatColor.GRAY + " deposited (" + ChatColor.AQUA + updated + ChatColor.WHITE + " total" + ChatColor.GRAY + ").");
         return true;
     }
 
@@ -459,7 +474,7 @@ public final class EmeraldRushMatchData {
 
         item.grantTo(match, this, player);
         player.playSound(player.getLocation(), Sound.NOTE_PLING, 1.0F, 1.6F);
-        player.sendMessage(ChatColor.GREEN + "Purchased " + ChatColor.WHITE + item.getDisplayName());
+        player.sendMessage(ChatColor.AQUA + "Purchased " + ChatColor.WHITE + item.getDisplayName() + ChatColor.GRAY + ".");
         return true;
     }
 
@@ -526,12 +541,11 @@ public final class EmeraldRushMatchData {
                 : getTeamChatColor(match.getPreviousTeam(breaker.getUniqueId())).toString();
         String breakerName = breaker == null ? "Unknown" : breaker.getName();
         String suffix = updated > 0
-                ? ChatColor.GRAY + " (" + ChatColor.WHITE + updated + (updated == 1 ? " life" : " lives") + " left" + ChatColor.GRAY + ")"
-                : ChatColor.RED + " (NO LIVES LEFT!)";
+                ? ChatColor.GRAY + " (" + ChatColor.WHITE + updated + ChatColor.GRAY + " left)"
+                : ChatColor.RED + " (No lives left!)";
 
-        match.messageAll(ChatColor.WHITE + ChatColor.BOLD.toString() + "BLOCK DESTRUCTION > "
-                + ownerName + ChatColor.GRAY + " Life Block was destroyed by "
-                + breakerColor + breakerName + ChatColor.GRAY + "!" + suffix);
+        match.messageAll(ownerName + ChatColor.RED + "'s life block was destroyed by "
+                + breakerColor + breakerName + suffix);
 
         match.playSoundAll(Sound.ENDERDRAGON_GROWL, 1.0F);
         return true;
@@ -572,6 +586,13 @@ public final class EmeraldRushMatchData {
 
     public void handleDeath(PlayerDeathEvent event) {
         Player player = event.getEntity();
+        if (isRespawning(player)) {
+            event.setKeepInventory(true);
+            event.getDrops().clear();
+            event.setDroppedExp(0);
+            return;
+        }
+        player.closeInventory();
         MatchTeam team = match.getTeam(player.getUniqueId());
 
         PlayerUtils.animateDeath(player, true);
@@ -580,7 +601,7 @@ public final class EmeraldRushMatchData {
         if (consumeLifeForDeath(team)) {
             match.markDead(player);
             match.addSpectator(player, null, true);
-            player.teleport(player.getLocation().add(0, 2, 0));
+            teleportAfterDeath(player);
             return;
         }
 
@@ -655,36 +676,39 @@ public final class EmeraldRushMatchData {
     private void enterRespawnState(Player player) {
         clearSpawnProtection(player);
         match.getLastDamagers().remove(player.getUniqueId());
+        player.closeInventory();
 
-        // MMC Emerald Rush death policy: consumables & bought weapons are cleared;
-        // permanent armor upgrades (Iron/Diamond) are re-applied on respawn.
+        // Consumables & bought weapons are cleared; permanent armor upgrades
+        // (Iron/Diamond) are re-applied on respawn.
         player.getInventory().clear();
         player.getInventory().setArmorContents(null);
         player.updateInventory();
 
         match.addSpectator(player, null, true);
-        player.teleport(player.getLocation().add(0, 2, 0));
+        teleportAfterDeath(player);
         player.setAllowFlight(true);
         player.setFlying(true);
 
         int delayTicks = ModeConfig.emeraldRushRespawnDelayTicks();
         int seconds = Math.max(1, (int) Math.ceil(delayTicks / 20.0D));
-        for (int s = seconds; s >= 1; s--) {
-            final int display = s;
-            long runAt = (seconds - s) * 20L;
-            if (runAt < delayTicks) {
-                BukkitTask countdownTask = Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> {
-                    if (player.isOnline() && match.getState() == MatchState.IN_PROGRESS && isRespawning(player)) {
-                        player.sendMessage(ChatColor.YELLOW + "Respawning in " + ChatColor.RED + display + ChatColor.YELLOW + "...");
-                    }
-                }, runAt);
-                scheduledTasks.add(countdownTask);
-            }
-        }
+        player.sendMessage(ChatColor.WHITE + "You will respawn in " + seconds + (seconds == 1 ? " second." : " seconds."));
 
         BukkitTask respawnTask = Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(),
                 () -> respawn(player), delayTicks);
         scheduledTasks.add(respawnTask);
+    }
+
+    private void teleportAfterDeath(Player player) {
+        Location loc = player.getLocation();
+        boolean inVoid = loc != null
+                && (loc.getBlockY() <= getVoidY(player)
+                || (match.getArena() != null && match.getArena().getBounds() != null
+                && loc.getBlockY() < match.getArena().getBounds().getLowerY()));
+        if (inVoid && match.getArena() != null && match.getArena().getSpectatorSpawn() != null) {
+            player.teleport(match.getArena().getSpectatorSpawn());
+        } else if (loc != null) {
+            player.teleport(loc.add(0, 2, 0));
+        }
     }
 
     private void respawn(Player player) {
@@ -715,6 +739,7 @@ public final class EmeraldRushMatchData {
         player.setFlying(false);
         VisibilityUtils.updateVisibility(player);
         repairRespawnPosition(player);
+        respawnShopNpcsFor(player);
         player.sendMessage(ChatColor.AQUA + "You have respawned!");
         protectSpawn(player);
     }
@@ -730,7 +755,7 @@ public final class EmeraldRushMatchData {
     }
 
     public String getTeamDisplayName(MatchTeam team) {
-        return getTeamChatColor(team) + (match.getTeams().get(0) == team ? "Blue" : "Red");
+        return getTeamChatColor(team) + (match.getTeams().get(0) == team ? "Blue Team" : "Red Team");
     }
 
     public ChatColor getTeamChatColor(MatchTeam team) {
@@ -762,37 +787,84 @@ public final class EmeraldRushMatchData {
         }
     }
 
-    public boolean isShopVillager(Villager villager) {
-        return villager != null && shopVillagers.containsValue(villager);
-    }
-
-    private void spawnShopVillagers() {
-        MicetPvP plugin = MicetPvP.getInstance();
+    private void spawnShopNpcs() {
         for (Map.Entry<MatchTeam, Location> entry : shopLocations.entrySet()) {
             Location loc = entry.getValue();
             if (loc == null || loc.getWorld() == null) {
                 continue;
             }
-            Villager villager;
-            spawningShopVillager = true;
-            try {
-                villager = loc.getWorld().spawn(loc, Villager.class);
-            } finally {
-                spawningShopVillager = false;
+            PacketPlayerNpc npc = new PacketPlayerNpc(
+                    loc,
+                    ChatColor.AQUA.toString() + ChatColor.BOLD + "Item Shop",
+                    Material.EMERALD,
+                    "",
+                    ""
+            );
+            shopNpcs.put(entry.getKey(), npc);
+            EmeraldRushListener.registerShopNpc(npc.getEntityId(), match, this);
+            holograms.create(loc.clone().add(0.0D, SHOP_HOLOGRAM_Y_OFFSET, 0.0D),
+                    "&b&lItem Shop", "&7Right-Click to Open");
+        }
+        syncShopNpcsForMatch();
+    }
+
+    public void syncShopNpcsForMatch() {
+        if (shopNpcs.isEmpty() || Bukkit.getServer() == null) {
+            return;
+        }
+        for (MatchTeam team : match.getTeams()) {
+            for (UUID memberId : team.getAllMembers()) {
+                Player player = Bukkit.getPlayer(memberId);
+                if (player != null && player.isOnline()) {
+                    spawnShopNpcsFor(player);
+                }
             }
-            villager.setAdult();
-            villager.setProfession(Villager.Profession.LIBRARIAN);
-            villager.setCustomName(ChatColor.GREEN + ChatColor.BOLD.toString() + "ITEM SHOP");
-            villager.setCustomNameVisible(true);
-            villager.setCanPickupItems(false);
-            villager.setRemoveWhenFarAway(false);
-            villager.addPotionEffect(new PotionEffect(PotionEffectType.SLOW, Integer.MAX_VALUE, 127, true), true);
-            if (plugin != null) {
-                villager.setMetadata(SHOP_VILLAGER_META, new FixedMetadataValue(plugin, match.get_id()));
+        }
+        for (UUID spectatorId : match.getSpectators()) {
+            Player spectator = Bukkit.getPlayer(spectatorId);
+            if (spectator != null && spectator.isOnline()) {
+                spawnShopNpcsFor(spectator);
             }
-            shopVillagers.put(entry.getKey(), villager);
-            holograms.create(loc.clone().add(0.0D, 2.35D, 0.0D),
-                    "&a&lITEM SHOP", "&eRight-Click to Open");
+        }
+    }
+
+    public void spawnShopNpcsFor(Player viewer) {
+        if (viewer == null || !viewer.isOnline() || shopNpcs.isEmpty()) {
+            return;
+        }
+        if (!PacketPlayerNpc.isReadyForPackets(viewer)) {
+            return;
+        }
+        if (!shopNpcViewers.add(viewer.getUniqueId())) {
+            return;
+        }
+        MicetPvP plugin = MicetPvP.getInstance();
+        for (PacketPlayerNpc npc : shopNpcs.values()) {
+            npc.spawnFor(viewer, plugin, PACKET_SENDER);
+        }
+    }
+
+    private void respawnShopNpcsFor(Player viewer) {
+        if (viewer == null || !viewer.isOnline() || shopNpcs.isEmpty()) {
+            return;
+        }
+        shopNpcViewers.remove(viewer.getUniqueId());
+        for (PacketPlayerNpc npc : shopNpcs.values()) {
+            npc.destroyFor(viewer, PACKET_SENDER);
+        }
+        spawnShopNpcsFor(viewer);
+        MicetPvP plugin = MicetPvP.getInstance();
+        if (plugin != null && Bukkit.getScheduler() != null) {
+            BukkitTask task = Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (viewer.isOnline() && match.getState() == MatchState.IN_PROGRESS && !isRespawning(viewer)) {
+                    shopNpcViewers.remove(viewer.getUniqueId());
+                    for (PacketPlayerNpc npc : shopNpcs.values()) {
+                        npc.destroyFor(viewer, PACKET_SENDER);
+                    }
+                    spawnShopNpcsFor(viewer);
+                }
+            }, 3L);
+            scheduledTasks.add(task);
         }
     }
 
@@ -801,7 +873,8 @@ public final class EmeraldRushMatchData {
             MatchTeam team = entry.getKey();
             BlockVector vec = entry.getValue();
             World world = match.getArena().getBounds().getWorld();
-            Location holoLoc = new Location(world, vec.getBlockX() + 0.5D, vec.getBlockY() + 2.1D, vec.getBlockZ() + 0.5D);
+            Location holoLoc = new Location(world, vec.getBlockX() + 0.5D,
+                    vec.getBlockY() + LIFE_BLOCK_HOLOGRAM_Y_OFFSET, vec.getBlockZ() + 0.5D);
             MatchHologramHelper.Handle handle = holograms.create(
                     holoLoc,
                     getTeamDisplayName(team) + " &fLife Block",
@@ -821,12 +894,12 @@ public final class EmeraldRushMatchData {
     private String formatLivesLine(MatchTeam team) {
         int lives = getLives(team);
         if (lives <= 0) {
-            return "&c&lNO LIVES LEFT";
+            return "&c&lNo Lives Left";
         }
         if (isLifeBlockOnCooldown(team)) {
-            return "&eRespawning block... &7(&fLives: &a" + lives + "&7)";
+            return "&7Respawning... (&b" + lives + "&7)";
         }
-        return "&fLives: &a&l" + lives;
+        return "&fLives&7: &b&l" + lives;
     }
 
     private void startMatchTickTask() {
@@ -860,26 +933,16 @@ public final class EmeraldRushMatchData {
                     }
                 }
 
-                // Keep shop villagers pinned to their base positions on 1.7.10.
-                for (Map.Entry<MatchTeam, Villager> entry : shopVillagers.entrySet()) {
-                    Villager villager = entry.getValue();
-                    Location anchor = shopLocations.get(entry.getKey());
-                    if (villager != null && !villager.isDead() && anchor != null
-                            && villager.getLocation().distanceSquared(anchor) > 0.04D) {
-                        villager.teleport(anchor);
-                        villager.setVelocity(new Vector(0.0D, 0.0D, 0.0D));
-                    }
-                }
+                syncShopNpcsForMatch();
             }
         }.runTaskTimer(MicetPvP.getInstance(), 20L, 20L);
     }
 
-    private void scanArenaFeatures() {
+    void scanArenaFeatures() {
         Cuboid bounds = match.getArena().getBounds();
         World world = bounds.getWorld();
 
         List<Block> emeraldBlocks = new ArrayList<>();
-        List<Block> emeraldOres = new ArrayList<>();
         List<Block> goldBlocks = new ArrayList<>();
 
         for (int x = bounds.getLowerX(); x <= bounds.getUpperX(); x++) {
@@ -889,8 +952,6 @@ public final class EmeraldRushMatchData {
                     Material type = block.getType();
                     if (type == Material.EMERALD_BLOCK) {
                         emeraldBlocks.add(block);
-                    } else if (type == Material.EMERALD_ORE) {
-                        emeraldOres.add(block);
                     } else if (type == Material.GOLD_BLOCK) {
                         goldBlocks.add(block);
                     }
@@ -908,34 +969,29 @@ public final class EmeraldRushMatchData {
                 claimedLifeBlocks.add(vec);
                 teamLifeBlocks.put(team, vec);
                 lifeBlockOwners.put(vec, team);
-            } else {
+            } else if (MicetPvP.getInstance() != null) {
                 MicetPvP.getInstance().getLogger().warning("No EMERALD_BLOCK Life Block found for "
                         + getTeamDisplayName(team) + " in EmeraldRush arena " + match.getArena().getSchematic());
             }
         }
 
-        // 2) Remaining EMERALD_BLOCK and all EMERALD_ORE = Emerald Generators
+        // 2) Remaining EMERALD_BLOCK ONLY = Emerald Generators (ignore EMERALD_ORE decor blocks)
         double centerX = (bounds.getLowerX() + bounds.getUpperX()) * 0.5D;
         double centerZ = (bounds.getLowerZ() + bounds.getUpperZ()) * 0.5D;
         int midInterval = ModeConfig.emeraldRushMidGeneratorSeconds();
         int sideInterval = ModeConfig.emeraldRushSideGeneratorSeconds();
 
-        List<Block> genBlocks = new ArrayList<>();
-        for (Block block : emeraldBlocks) {
-            if (!claimedLifeBlocks.contains(vectorOf(block))) {
-                genBlocks.add(block);
+        for (Block genBlock : emeraldBlocks) {
+            if (claimedLifeBlocks.contains(vectorOf(genBlock))) {
+                continue;
             }
-        }
-        genBlocks.addAll(emeraldOres);
-
-        for (Block genBlock : genBlocks) {
             double dx = (genBlock.getX() + 0.5D) - centerX;
             double dz = (genBlock.getZ() + 0.5D) - centerZ;
             boolean isMid = (dx * dx + dz * dz) <= MID_GENERATOR_MAX_DIST_SQ;
             generators.add(new EmeraldGenerator(genBlock.getLocation(), isMid, isMid ? midInterval : sideInterval));
         }
 
-        // 3) Nearest GOLD_BLOCK within 12 blocks of team spawn = Shop Villager spot (or fallback beside spawn)
+        // 3) Nearest GOLD_BLOCK within 12 blocks of team spawn = Shop NPC spot (or fallback beside spawn)
         Set<BlockVector> claimedShops = new HashSet<>();
         for (MatchTeam team : match.getTeams()) {
             Location spawn = getTeamSpawn(team);
@@ -999,12 +1055,22 @@ public final class EmeraldRushMatchData {
         for (EmeraldGenerator generator : generators) {
             generator.cleanup();
         }
-        for (Villager villager : shopVillagers.values()) {
-            if (villager != null && !villager.isDead()) {
-                villager.remove();
+        for (PacketPlayerNpc npc : shopNpcs.values()) {
+            if (npc == null) {
+                continue;
+            }
+            EmeraldRushListener.unregisterShopNpc(npc.getEntityId());
+            if (Bukkit.getServer() != null) {
+                for (UUID viewerId : new ArrayList<>(shopNpcViewers)) {
+                    Player viewer = Bukkit.getPlayer(viewerId);
+                    if (viewer != null && viewer.isOnline()) {
+                        npc.destroyFor(viewer, PACKET_SENDER);
+                    }
+                }
             }
         }
-        shopVillagers.clear();
+        shopNpcs.clear();
+        shopNpcViewers.clear();
         ExplosiveCombatHelper.clearMatch(match);
         BridgeEggHelper.clearMatch(match);
         holograms.clearAll();

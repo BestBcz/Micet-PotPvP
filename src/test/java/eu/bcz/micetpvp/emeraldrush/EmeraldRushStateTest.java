@@ -1,10 +1,16 @@
 package eu.bcz.micetpvp.emeraldrush;
 
+import eu.bcz.micetpvp.arena.Arena;
+import eu.bcz.micetpvp.fireballfight.FireballFightMatchData;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchContext;
+import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.match.MatchTeam;
+import eu.bcz.micetpvp.match.MatchUtils;
 import eu.bcz.micetpvp.testutil.MatchFixtures;
+import eu.bcz.micetpvp.testutil.PostMatchFixture;
+import eu.revils.revilspvp.kt.util.Cuboid;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -20,6 +26,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -185,6 +192,112 @@ public class EmeraldRushStateTest {
         assertFalse(data.canExplosionBreak(lifeBlock));
         assertTrue(data.canExplosionBreak(placedWool));
         assertFalse(data.canExplosionBreak(nativeStone));
+    }
+
+    @Test
+    public void generatorScanUsesOnlyEmeraldBlocksAndIgnoresEmeraldOre() throws Exception {
+        Field instanceField = eu.bcz.micetpvp.MicetPvP.class.getDeclaredField("instance");
+        instanceField.setAccessible(true);
+        Object previousPlugin = instanceField.get(null);
+        try {
+            eu.bcz.micetpvp.MicetPvP plugin = allocate(eu.bcz.micetpvp.MicetPvP.class);
+            PostMatchFixture.field(org.bukkit.plugin.java.JavaPlugin.class, "server").set(plugin, Bukkit.getServer());
+            instanceField.set(null, plugin);
+
+            KitType kit = MatchFixtures.kit();
+            set(kit, "id", "EmeraldRush");
+            UUID a = UUID.randomUUID();
+            UUID b = UUID.randomUUID();
+            Match match = MatchFixtures.match(kit, MatchContext.GENERIC, false, -1,
+                    Collections.singletonList(a), Collections.singletonList(b));
+
+            World world = mock(World.class);
+            when(world.getName()).thenReturn("arena");
+            when(Bukkit.getServer().getWorld("arena")).thenReturn(world);
+            Block airBlock = mockBlock(Material.AIR, 0, 64, 0);
+            Block blueLife = mockBlock(Material.EMERALD_BLOCK, 0, 64, 0);
+            Block redLife = mockBlock(Material.EMERALD_BLOCK, 4, 64, 0);
+            Block midGen = mockBlock(Material.EMERALD_BLOCK, 2, 64, 0);
+            Block oreLeft = mockBlock(Material.EMERALD_ORE, 1, 64, 0);
+            Block oreRight = mockBlock(Material.EMERALD_ORE, 3, 64, 0);
+            Block blueShop = mockBlock(Material.GOLD_BLOCK, 0, 64, 1);
+            Block redShop = mockBlock(Material.GOLD_BLOCK, 4, 64, 1);
+            when(world.getBlockAt(anyInt(), anyInt(), anyInt())).thenReturn(airBlock);
+
+            // Two team life blocks + two shop gold blocks + one middle EMERALD_BLOCK generator + two EMERALD_ORE blocks
+            when(world.getBlockAt(0, 64, 0)).thenReturn(blueLife);
+            when(world.getBlockAt(4, 64, 0)).thenReturn(redLife);
+            when(world.getBlockAt(2, 64, 0)).thenReturn(midGen);
+            when(world.getBlockAt(1, 64, 0)).thenReturn(oreLeft);
+            when(world.getBlockAt(3, 64, 0)).thenReturn(oreRight);
+            when(world.getBlockAt(0, 64, 1)).thenReturn(blueShop);
+            when(world.getBlockAt(4, 64, 1)).thenReturn(redShop);
+
+            Cuboid bounds = new Cuboid(new Location(world, 0, 64, 0), new Location(world, 4, 64, 1));
+
+            Arena arena = new Arena();
+            set(arena, "bounds", bounds);
+            set(match, "arena", arena);
+
+            EmeraldRushMatchData data = allocateData(match, 8);
+            Map<MatchTeam, Location> spawns = new IdentityHashMap<>();
+            spawns.put(match.getTeams().get(0), new Location(world, 0.5, 64, 0.5));
+            spawns.put(match.getTeams().get(1), new Location(world, 4.5, 64, 0.5));
+            set(data, "teamSpawns", spawns);
+            set(data, "shopLocations", new IdentityHashMap<>());
+            set(data, "generators", new ArrayList<EmeraldGenerator>());
+
+            data.scanArenaFeatures();
+
+            assertEquals("Only the remaining EMERALD_BLOCK should become a generator; EMERALD_ORE must be ignored",
+                    1, data.getGenerators().size());
+            assertEquals(2.5D, data.getGenerators().get(0).getDropLocation().getX(), 1e-6);
+            assertEquals(2.85D, EmeraldRushMatchData.SHOP_HOLOGRAM_Y_OFFSET, 1e-6);
+            assertEquals(2.60D, EmeraldRushMatchData.LIFE_BLOCK_HOLOGRAM_Y_OFFSET, 1e-6);
+            assertEquals(1.85D, EmeraldGenerator.HOLOGRAM_Y_OFFSET, 1e-6);
+        } finally {
+            instanceField.set(null, previousPlugin);
+        }
+    }
+
+    @Test
+    public void respawningPlayersInFireballFightAndEmeraldRushNeverReceiveSpectatorItems() throws Exception {
+        try (PostMatchFixture f = new PostMatchFixture()) {
+            Player alice = f.player("Alice", 0);
+            Player bob = f.player("Bob", 0);
+
+            KitType fbfKit = MatchFixtures.kit();
+            set(fbfKit, "id", "FireballFight");
+            Match fbfMatch = MatchFixtures.match(fbfKit, MatchContext.GENERIC, false, -1,
+                    Collections.singletonList(alice.getUniqueId()),
+                    Collections.singletonList(bob.getUniqueId()));
+            set(fbfMatch, "state", MatchState.IN_PROGRESS);
+            FireballFightMatchData fbfData = allocate(FireballFightMatchData.class);
+            Set<UUID> fbfRespawning = new HashSet<>(Collections.singleton(alice.getUniqueId()));
+            set(fbfData, "respawning", fbfRespawning);
+            set(fbfMatch, "fireballFightData", fbfData);
+            f.spectating.put(alice.getUniqueId(), fbfMatch);
+
+            assertTrue(fbfMatch.isRespawning(alice));
+            MatchUtils.resetInventory(alice);
+            verify(alice.getInventory(), never()).setItem(anyInt(), any(ItemStack.class));
+
+            KitType erKit = MatchFixtures.kit();
+            set(erKit, "id", "EmeraldRush");
+            Match erMatch = MatchFixtures.match(erKit, MatchContext.GENERIC, false, -1,
+                    Collections.singletonList(alice.getUniqueId()),
+                    Collections.singletonList(bob.getUniqueId()));
+            set(erMatch, "state", MatchState.IN_PROGRESS);
+            EmeraldRushMatchData erData = allocateData(erMatch, 4);
+            Set<UUID> erRespawning = new HashSet<>(Collections.singleton(bob.getUniqueId()));
+            set(erData, "respawning", erRespawning);
+            set(erMatch, "emeraldRushData", erData);
+            f.spectating.put(bob.getUniqueId(), erMatch);
+
+            assertTrue(erMatch.isRespawning(bob));
+            MatchUtils.resetInventory(bob);
+            verify(bob.getInventory(), never()).setItem(anyInt(), any(ItemStack.class));
+        }
     }
 
     private static EmeraldRushMatchData allocateData(Match match, int lives) throws Exception {

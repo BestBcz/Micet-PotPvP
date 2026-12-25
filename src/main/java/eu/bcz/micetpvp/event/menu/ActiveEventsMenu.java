@@ -35,7 +35,7 @@ public final class ActiveEventsMenu extends Menu {
 
     @Override
     public String getTitle(Player player) {
-        return ChatColor.DARK_PURPLE + MenuText.text(player, "menu.event-active-title");
+        return ChatColor.AQUA + MenuText.text(player, "menu.event-active-title");
     }
 
     @Override

@@ -4,7 +4,9 @@ import com.comphenix.protocol.ProtocolLibrary;
 import net.minecraft.server.v1_7_R4.DataWatcher;
 import net.minecraft.server.v1_7_R4.Entity;
 import net.minecraft.server.v1_7_R4.EntityPlayer;
+import net.minecraft.server.v1_7_R4.EnumProtocol;
 import net.minecraft.server.v1_7_R4.MathHelper;
+import net.minecraft.server.v1_7_R4.NetworkManager;
 import net.minecraft.server.v1_7_R4.Packet;
 import net.minecraft.server.v1_7_R4.PacketPlayOutEntityDestroy;
 import net.minecraft.server.v1_7_R4.PacketPlayOutEntityEquipment;
@@ -13,6 +15,7 @@ import net.minecraft.server.v1_7_R4.PacketPlayOutNamedEntitySpawn;
 import net.minecraft.server.v1_7_R4.PacketPlayOutPlayerInfo;
 import net.minecraft.util.com.mojang.authlib.GameProfile;
 import net.minecraft.util.com.mojang.authlib.properties.Property;
+import net.minecraft.util.io.netty.channel.Channel;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -39,6 +42,7 @@ public final class PacketPlayerNpc {
 
     private static final AtomicInteger FALLBACK_ENTITY_IDS = new AtomicInteger(1_600_000_000);
     private static final Field ENTITY_COUNT_FIELD = findField(Entity.class, "entityCount");
+    private static final Field NETWORK_CHANNEL_FIELD = findField(NetworkManager.class, "m");
 
     private static final Field SPAWN_ID = requireField(PacketPlayOutNamedEntitySpawn.class, "a");
     private static final Field SPAWN_PROFILE = requireField(PacketPlayOutNamedEntitySpawn.class, "b");
@@ -70,10 +74,11 @@ public final class PacketPlayerNpc {
         this.location = location.clone();
         this.heldItem = heldItem;
         this.profile = new GameProfile(UUID.randomUUID(), clampName(displayName));
-        if (skinTexture != null && !skinTexture.trim().isEmpty()) {
+        String cleanTexture = sanitizeSkinField(skinTexture);
+        String cleanSignature = sanitizeSkinField(skinSignature);
+        if (!cleanTexture.isEmpty() && !cleanSignature.isEmpty()) {
             this.profile.getProperties().put("textures",
-                    new Property("textures", skinTexture.trim(),
-                            skinSignature == null ? "" : skinSignature.trim()));
+                    new Property("textures", cleanTexture, cleanSignature));
         }
     }
 
@@ -101,7 +106,7 @@ public final class PacketPlayerNpc {
             sender.accept(viewer, buildPlayerInfoPacket(0));
         }
 
-        sender.accept(viewer, buildNamedEntitySpawnPacket());
+        sender.accept(viewer, buildNamedEntitySpawnPacket(modern));
         sender.accept(viewer, buildHeadRotationPacket());
 
         if (heldItem != null && heldItem != Material.AIR) {
@@ -118,7 +123,7 @@ public final class PacketPlayerNpc {
                 }
             };
             if (plugin != null && Bukkit.getScheduler() != null) {
-                Bukkit.getScheduler().runTaskLater(plugin, removeInfo, 10L);
+                Bukkit.getScheduler().runTaskLater(plugin, removeInfo, 20L);
             } else {
                 removeInfo.run();
             }
@@ -133,6 +138,10 @@ public final class PacketPlayerNpc {
     }
 
     public PacketPlayOutNamedEntitySpawn buildNamedEntitySpawnPacket() {
+        return buildNamedEntitySpawnPacket(true);
+    }
+
+    public PacketPlayOutNamedEntitySpawn buildNamedEntitySpawnPacket(boolean modern) {
         PacketPlayOutNamedEntitySpawn packet = new PacketPlayOutNamedEntitySpawn();
         try {
             SPAWN_ID.setInt(packet, entityId);
@@ -144,9 +153,21 @@ public final class PacketPlayerNpc {
             SPAWN_PITCH.setByte(packet, toAngleByte(location.getPitch()));
             SPAWN_ITEM.setInt(packet, heldItem == null ? 0 : heldItem.getId());
 
+            // Match native mSpigot EntityHuman DataWatcher layout. Index 10 is
+            // strictly 1.8+ (mSpigot hides it from 1.7 via ProtocolData.HiddenByte)
+            // and must never be sent to 1.7 clients.
             DataWatcher watcher = new DataWatcher((Entity) null);
             watcher.a(0, (byte) 0);
-            watcher.a(10, (byte) 0x7F); // Show all 1.8 skin overlay layers
+            watcher.a(6, 20.0F);
+            watcher.a(7, 0);
+            watcher.a(8, (byte) 0);
+            watcher.a(9, (byte) 0);
+            watcher.a(16, (byte) 0);
+            watcher.a(17, 0.0F);
+            watcher.a(18, 0);
+            if (modern) {
+                watcher.a(10, (byte) 0x7F); // Show all 1.8 skin overlay layers
+            }
             SPAWN_WATCHER.set(packet, watcher);
         } catch (IllegalAccessException ex) {
             throw new IllegalStateException("Failed to build PacketPlayOutNamedEntitySpawn", ex);
@@ -191,8 +212,43 @@ public final class PacketPlayerNpc {
         }
     }
 
+    public static boolean isReadyForPackets(Player viewer) {
+        if (viewer == null || !viewer.isOnline()) {
+            return false;
+        }
+        if (!(viewer instanceof CraftPlayer)) {
+            return true;
+        }
+        EntityPlayer handle = ((CraftPlayer) viewer).getHandle();
+        if (handle == null || handle.joining || handle.playerConnection == null
+                || handle.playerConnection.isDisconnected()) {
+            return false;
+        }
+        NetworkManager nm = handle.playerConnection.networkManager;
+        if (nm == null || !nm.isConnected()) {
+            return false;
+        }
+        if (NETWORK_CHANNEL_FIELD != null) {
+            try {
+                Object rawChannel = NETWORK_CHANNEL_FIELD.get(nm);
+                if (rawChannel instanceof Channel) {
+                    Channel channel = (Channel) rawChannel;
+                    if (!channel.isOpen()) {
+                        return false;
+                    }
+                    Object protocol = channel.attr(NetworkManager.d).get();
+                    if (protocol != null && protocol != EnumProtocol.PLAY) {
+                        return false;
+                    }
+                }
+            } catch (IllegalAccessException | RuntimeException ignored) {
+            }
+        }
+        return true;
+    }
+
     public static void sendPacket(Player viewer, Packet packet) {
-        if (!(viewer instanceof CraftPlayer) || packet == null) {
+        if (!(viewer instanceof CraftPlayer) || packet == null || !isReadyForPackets(viewer)) {
             return;
         }
         EntityPlayer handle = ((CraftPlayer) viewer).getHandle();
@@ -221,27 +277,33 @@ public final class PacketPlayerNpc {
         return (byte) ((int) (degrees * 256.0F / 360.0F));
     }
 
+    static String sanitizeSkinField(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        return raw.replaceAll("\\s+", "");
+    }
+
     static String clampName(String raw) {
         if (raw == null || raw.isEmpty()) {
             return "Tournament";
         }
-        if (raw.length() <= 16) {
-            return raw;
-        }
-        int end = 16;
-        if (raw.charAt(end - 1) == '\u00A7') {
+        int end = Math.min(raw.length(), 16);
+        while (end > 1 && raw.charAt(end - 1) == '\u00A7') {
             end--;
         }
-        return raw.substring(0, Math.max(1, end));
+        return raw.substring(0, end);
     }
 
     private static int allocateEntityId() {
         if (ENTITY_COUNT_FIELD != null) {
             try {
                 synchronized (Entity.class) {
-                    int next = ENTITY_COUNT_FIELD.getInt(null);
-                    ENTITY_COUNT_FIELD.setInt(null, next + 1);
-                    return next;
+                    int next = ENTITY_COUNT_FIELD.getInt(null) + 1;
+                    if (next > 0) {
+                        ENTITY_COUNT_FIELD.setInt(null, next);
+                        return next;
+                    }
                 }
             } catch (IllegalAccessException ignored) {
             }

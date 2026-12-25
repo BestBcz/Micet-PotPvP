@@ -4,11 +4,16 @@ import eu.bcz.micetpvp.event.mode.TournamentMode;
 import eu.bcz.micetpvp.event.npc.PacketPlayerNpc;
 import eu.bcz.micetpvp.event.npc.TournamentNpcManager;
 import eu.bcz.micetpvp.testutil.PostMatchFixture;
+import net.minecraft.server.v1_7_R4.DataWatcher;
 import net.minecraft.server.v1_7_R4.Packet;
+import net.minecraft.server.v1_7_R4.PacketDataSerializer;
 import net.minecraft.server.v1_7_R4.PacketPlayOutEntityDestroy;
 import net.minecraft.server.v1_7_R4.PacketPlayOutEntityHeadRotation;
 import net.minecraft.server.v1_7_R4.PacketPlayOutNamedEntitySpawn;
 import net.minecraft.server.v1_7_R4.PacketPlayOutPlayerInfo;
+import net.minecraft.server.v1_7_R4.WatchableObject;
+import net.minecraft.util.io.netty.buffer.Unpooled;
+import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -17,6 +22,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -67,6 +73,63 @@ public class TournamentNpcPacketTest {
         npc.destroyFor(modernViewer, (p, pkt) -> destroyPackets.add(pkt));
         assertEquals(1, destroyPackets.size());
         assertTrue(destroyPackets.get(0) instanceof PacketPlayOutEntityDestroy);
+    }
+
+    @Test
+    public void legacy17OmitsIndex10AndRoundTripsSignedSkinAcross17And18Serializers() throws Exception {
+        World world = mock(World.class);
+        Location loc = new Location(world, 0.5D, 65.0D, 0.5D, 90F, 0F);
+        String texture = "ewogICJ0aW1lc3RhbXAiIDogMTYxNTY4NTUwMTM3NCwKICAicHJvZmlsZUlkIiA6ICI5MWYwNGZlOTBmMzY0M2I1OGYyMGUzMzc1Zjg2ZDM5ZSIsCiAgInByb2ZpbGVOYW1lIiA6ICJTdG9ybVN0b3JteSIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS9kYTUwMTQ0ZWNlZDAwMWI5MDg2ZTg3NjI4NTkyYTUyY2E0ODIwZTMxY2ZkMGI0NjNjMzhhY2U4OWZhZmRlYjc3IgogICAgfQogIH0KfQ==";
+        String signature = "t4SKNMvqg9bxkm3zuJy0P+vKpHM+C9mvPcJlnyo492CjuW7p8S4LOuUtJ88/Ps+E4irtLkyzIOTa7VGbmzjV50vKhF9K9cRP6FytTqskFMO/udy71DORR4j72pXQ00RrjwOyMAgbRIUplkBPXu9+352C6lcIdEcUC3CYBMy21z35JzgHWeKnrmm7uAmExEjPNwjh/kipmhWo8oE/ozkT/kfD7YJtn/9N3oMhQDDKGfa+hkkkhhSFjGiQiLh+jCou/TZ9Qob7oo2WKwxdM8FrdpquEHlaGjAdukXEyeUDU74CQrwogguG1hJxf0o+F5lYTa3hhK5pbaFJh5BcynmC4JhftFlpCiR+xYKEcVV1eLse8SFIOIvsWnyN+J95S5HHlaFkLBhE4qYErZyJtyJUYSDp9dwm6Pxo/Roq8ZWtCHn8OJyVj7+smtIANEBoAjT8taQIcVMElMp+QxGJgN3AKmG0U7YQSMOTvtCPLIUYeREwhLoXI2tI7unya1DFcn5C/bcmgbKPzlANhMnAdVWjYZ2xxcqfRlr7qTSW1h+wwlVdwqkfeiU1Yh3lRVCAg+LHlRE+OKXZMyjZgx6Or6wWzIxZv3dRV3fI76NO7X92MqXBnFw2F2DTA8AYtnPvyadfFzOz0jyi7amG6Tw0Wm+J+hBNWwPJ2zlDlEQm7IsZdq0=";
+
+        PacketPlayerNpc npc = new PacketPlayerNpc(
+                loc,
+                ChatColor.translateAlternateColorCodes('&', "&b&lEvent"),
+                Material.DIAMOND_SWORD,
+                texture,
+                signature);
+        assertTrue("Entity ID must be strictly positive", npc.getEntityId() > 0);
+        assertTrue(npc.getProfile().getName().length() <= 16);
+        assertEquals(1, npc.getProfile().getProperties().get("textures").size());
+
+        // 1.7.10 (protocol 5): must NOT contain DataWatcher index 10 and must round-trip cleanly
+        PacketPlayOutNamedEntitySpawn spawn17 = npc.buildNamedEntitySpawnPacket(false);
+        Field watcherField = PacketPlayOutNamedEntitySpawn.class.getDeclaredField("i");
+        watcherField.setAccessible(true);
+        DataWatcher watcher17 = (DataWatcher) watcherField.get(spawn17);
+        @SuppressWarnings("unchecked")
+        List<WatchableObject> objects17 = watcher17.c();
+        for (WatchableObject obj : objects17) {
+            assertNotEquals("1.7 spawn packet must never include 1.8 skin overlay index 10", 10, obj.a());
+        }
+
+        PacketDataSerializer buf17 = new PacketDataSerializer(Unpooled.buffer(), 5);
+        spawn17.b(buf17);
+        PacketPlayOutNamedEntitySpawn decoded17 = new PacketPlayOutNamedEntitySpawn();
+        decoded17.a(new PacketDataSerializer(buf17, 5));
+        assertEquals("No trailing unread bytes in 1.7 spawn packet", 0, buf17.readableBytes());
+
+        // 1.8.9 (protocol 47): must contain index 10 = 0x7F and PlayerInfo + Spawn serialize cleanly
+        PacketPlayOutNamedEntitySpawn spawn18 = npc.buildNamedEntitySpawnPacket(true);
+        DataWatcher watcher18 = (DataWatcher) watcherField.get(spawn18);
+        assertEquals((byte) 0x7F, watcher18.getByte(10));
+
+        PacketDataSerializer infoBuf18 = new PacketDataSerializer(Unpooled.buffer(), 47);
+        npc.buildPlayerInfoPacket(0).b(infoBuf18);
+        assertTrue(infoBuf18.readableBytes() > 0);
+
+        PacketDataSerializer spawnBuf18 = new PacketDataSerializer(Unpooled.buffer(), 47);
+        spawn18.b(spawnBuf18);
+        assertTrue(spawnBuf18.readableBytes() > 0);
+
+        // Missing signature must not attach an unsigned texture property
+        PacketPlayerNpc unsignedNpc = new PacketPlayerNpc(loc, "&b&lVeryLongNpcDisplayName12345",
+                Material.EMERALD, texture, "");
+        assertTrue(unsignedNpc.getProfile().getName().length() <= 16);
+        assertTrue(unsignedNpc.getProfile().getProperties().isEmpty());
+
+        // Default Tournament NPC hologram height shifted up +0.5 blocks (2.85 -> 3.35)
+        assertEquals(3.35D, EventConfig.loadBundledDefault().getNpcHologramHeightOffset(), 1e-6);
     }
 
     @Test

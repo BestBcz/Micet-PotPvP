@@ -319,6 +319,7 @@ public final class MicetPvP extends JavaPlugin {
     public void onDisable() {
         if (automaticRestartHandler != null) automaticRestartHandler.stop();
         if (eventManager != null) eventManager.shutdown();
+        eu.bcz.micetpvp.emeraldrush.EmeraldRushListener.shutdown();
         if (postMatchItemController != null) postMatchItemController.clear();
         if (tablistHandler != null) tablistHandler.shutdown();
         eu.bcz.micetpvp.Micet.botduel.BotIdentityBridge.shutdown();

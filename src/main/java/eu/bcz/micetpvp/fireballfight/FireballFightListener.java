@@ -58,7 +58,7 @@ public final class FireballFightListener implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         Match match = MicetPvP.getInstance().getMatchHandler().getMatchPlayingOrSpectating(event.getPlayer());
         if (match != null && match.getFireballFightData() != null) {
-            match.getFireballFightData().clearSpawnProtection(event.getPlayer());
+            match.getFireballFightData().handlePlayerQuit(event.getPlayer());
         }
     }
 

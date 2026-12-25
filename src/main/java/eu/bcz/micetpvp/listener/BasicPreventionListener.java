@@ -78,10 +78,6 @@ public final class BasicPreventionListener implements Listener {
 
     @EventHandler
     public void onCreatureSpawn(CreatureSpawnEvent event) {
-        if (event.getSpawnReason() == CreatureSpawnEvent.SpawnReason.CUSTOM
-                && eu.bcz.micetpvp.emeraldrush.EmeraldRushMatchData.isSpawningShopVillager()) {
-            return;
-        }
         event.setCancelled(true);
     }
 

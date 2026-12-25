@@ -72,7 +72,7 @@ public final class HostTournamentMenu extends Menu {
 
     @Override
     public String getTitle(Player player) {
-        return ChatColor.DARK_PURPLE + MenuText.text(player, "menu.event-tournament-title");
+        return ChatColor.AQUA + MenuText.text(player, "menu.event-tournament-title");
     }
 
     @Override
@@ -151,7 +151,7 @@ public final class HostTournamentMenu extends Menu {
     private final class TeamSizeButton extends Button {
         @Override
         public String getName(Player player) {
-            return ChatColor.DARK_PURPLE + MenuText.text(player, "menu.team-size");
+            return ChatColor.AQUA + MenuText.text(player, "menu.team-size");
         }
 
         @Override
@@ -159,8 +159,8 @@ public final class HostTournamentMenu extends Menu {
             List<String> lines = new ArrayList<>();
             for (int i = 0; i < teamSizeOptions.size(); i++) {
                 int size = teamSizeOptions.get(i);
-                String prefix = i == teamSizeIndex ? ChatColor.GREEN + "» " : "";
-                lines.add(prefix + ChatColor.GRAY + size + "v" + size);
+                String prefix = i == teamSizeIndex ? ChatColor.AQUA + "» " + ChatColor.WHITE : ChatColor.GRAY.toString();
+                lines.add(prefix + size + "v" + size);
             }
             lines.add("");
             lines.add(MenuText.text(player, "menu.event-tournament-click-cycle"));
@@ -186,7 +186,7 @@ public final class HostTournamentMenu extends Menu {
     private final class RequiredTeamsButton extends Button {
         @Override
         public String getName(Player player) {
-            return ChatColor.DARK_PURPLE + MenuText.text(player, "menu.event-required-teams");
+            return ChatColor.AQUA + MenuText.text(player, "menu.event-required-teams");
         }
 
         @Override
@@ -194,8 +194,8 @@ public final class HostTournamentMenu extends Menu {
             List<String> lines = new ArrayList<>();
             for (int i = 0; i < requiredTeamOptions.size(); i++) {
                 int count = requiredTeamOptions.get(i);
-                String prefix = i == requiredTeamsIndex ? ChatColor.GREEN + "» " : "";
-                lines.add(prefix + ChatColor.GRAY + count);
+                String prefix = i == requiredTeamsIndex ? ChatColor.AQUA + "» " + ChatColor.WHITE : ChatColor.GRAY.toString();
+                lines.add(prefix + count);
             }
             lines.add("");
             lines.add(MenuText.text(player, "menu.event-tournament-click-cycle"));

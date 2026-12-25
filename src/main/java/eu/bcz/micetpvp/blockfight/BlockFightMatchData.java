@@ -11,6 +11,7 @@ import eu.bcz.micetpvp.match.TeamKitColorUtils;
 import eu.bcz.micetpvp.mode.shared.ModeConfig;
 import eu.bcz.micetpvp.util.EntitySyncUtils;
 import eu.bcz.micetpvp.util.PatchedPlayerUtils;
+import eu.revils.revilspvp.kt.util.PlayerUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.GameMode;
@@ -18,6 +19,7 @@ import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
@@ -172,6 +174,16 @@ public final class BlockFightMatchData {
         }
     }
 
+    public void handlePlayerQuit(Player player) {
+        if (player == null) {
+            return;
+        }
+        UUID uuid = player.getUniqueId();
+        spawnProtectionDeadlines.remove(uuid);
+        voidRespawnGuards.remove(uuid);
+        weaponWarningAt.remove(uuid);
+    }
+
     public boolean isSpawnBuildProtected(Block block) {
         for (Location spawn : teamSpawns.values()) {
             if (spawn == null || spawn.getWorld() != block.getWorld()) {
@@ -222,8 +234,6 @@ public final class BlockFightMatchData {
             }
         }
         syncExperienceBars();
-        match.messageAll(ChatColor.AQUA + "Practice Block Placement PvP on a middle island! First to "
-                + getHitLimit() + " hits wins!");
     }
 
     public void syncExperienceBars() {
@@ -303,9 +313,121 @@ public final class BlockFightMatchData {
         boolean won = addTeamHits(attackerTeam, 1);
         syncExperienceBars();
         if (won) {
-            match.finishWithWinner(attackerTeam, MatchEndReason.ENEMIES_ELIMINATED);
+            eliminateLosingTeams(attackerTeam, victim, attacker.getUniqueId());
         }
         return won;
+    }
+
+    public void handleDeath(PlayerDeathEvent event) {
+        Player player = event.getEntity();
+        event.setKeepInventory(true);
+        event.getDrops().clear();
+        event.setDroppedExp(0);
+
+        PlayerUtils.animateDeath(player, true);
+        match.markDead(player);
+        clearLoserInventory(player);
+        match.addSpectator(player, null, true);
+
+        Location target = isBelowArena(player)
+                ? match.getArena().getSpectatorSpawn()
+                : player.getLocation().add(0, 2, 0);
+        if (target != null) {
+            player.teleport(target);
+        }
+    }
+
+    private static void clearLoserInventory(Player player) {
+        player.getInventory().clear();
+        player.getInventory().setArmorContents(null);
+        player.updateInventory();
+    }
+
+    public Player resolveKiller(Player victim, Player suggestedKiller) {
+        if (isOpponent(victim, suggestedKiller)) {
+            return suggestedKiller;
+        }
+        UUID lastDamagerUuid = match.getLastDamagers().get(victim.getUniqueId());
+        Player lastDamager = lastDamagerUuid == null ? null : Bukkit.getPlayer(lastDamagerUuid);
+        return isOpponent(victim, lastDamager) ? lastDamager : null;
+    }
+
+    private boolean isOpponent(Player victim, Player candidate) {
+        if (candidate == null || candidate.equals(victim)) {
+            return false;
+        }
+        MatchTeam victimTeam = match.getPreviousTeam(victim.getUniqueId());
+        MatchTeam candidateTeam = match.getPreviousTeam(candidate.getUniqueId());
+        return victimTeam != null && candidateTeam != null && victimTeam != candidateTeam;
+    }
+
+    private boolean isBelowArena(Player player) {
+        if (player == null || player.getLocation() == null) {
+            return false;
+        }
+        int y = player.getLocation().getBlockY();
+        if (y <= getVoidY(player)) {
+            return true;
+        }
+        return match.getArena() != null
+                && match.getArena().getBounds() != null
+                && y < match.getArena().getBounds().getLowerY();
+    }
+
+    /**
+     * Routes all losing team members through the standard player death/defeat
+     * path (death event, kill effect, death message, markDead, spectator switch,
+     * and inventory clear) just like Boxing/BedFight/FireballFight.
+     */
+    void eliminateLosingTeams(MatchTeam winningTeam, Player primaryVictim, UUID killerUuid) {
+        if (winningTeam == null || match.getState() != MatchState.IN_PROGRESS) {
+            return;
+        }
+
+        List<UUID> losers = new ArrayList<>();
+        UUID primaryId = primaryVictim != null ? primaryVictim.getUniqueId() : null;
+        if (primaryId != null) {
+            MatchTeam primaryTeam = match.getTeam(primaryId);
+            if (primaryTeam != null && primaryTeam != winningTeam && primaryTeam.isAlive(primaryId)) {
+                losers.add(primaryId);
+            }
+        }
+        for (MatchTeam team : match.getTeams()) {
+            if (team == winningTeam) {
+                continue;
+            }
+            for (UUID memberUuid : new ArrayList<>(team.getAliveMembers())) {
+                if (!losers.contains(memberUuid)) {
+                    losers.add(memberUuid);
+                }
+            }
+        }
+
+        for (UUID loserUuid : losers) {
+            MatchTeam loserTeam = match.getTeam(loserUuid);
+            if (loserTeam == null || !loserTeam.isAlive(loserUuid)) {
+                continue;
+            }
+            if (killerUuid != null && winningTeam.getAllMembers().contains(killerUuid)) {
+                match.getLastDamagers().put(loserUuid, killerUuid);
+            }
+            Player loser = Bukkit.getPlayer(loserUuid);
+            if (loser != null && loser.isOnline() && !match.isSpectator(loserUuid)) {
+                loser.setHealth(0.0D);
+                // Fallback if PlayerDeathEvent did not fire (e.g. unit test mocks)
+                if (loserTeam.isAlive(loserUuid)) {
+                    match.markDead(loser);
+                    clearLoserInventory(loser);
+                    match.addSpectator(loser, null, true);
+                }
+            } else {
+                match.markOfflineDead(loserUuid);
+            }
+        }
+
+        if (match.getState() == MatchState.IN_PROGRESS) {
+            match.finishWithWinner(winningTeam, MatchEndReason.ENEMIES_ELIMINATED);
+        }
     }
 
     public void handleVoidFall(Player victim) {
@@ -356,11 +478,13 @@ public final class BlockFightMatchData {
             String scorerName = scorerMember != null
                     ? MicetPvP.getInstance().getUuidCache().name(scorerMember)
                     : "Opponent";
-            match.messageAll(ChatColor.AQUA + victim.getName() + ChatColor.GRAY + " fell into the void! "
-                    + ChatColor.YELLOW + "(+" + penalty + " hits to " + scorerName + ")");
+            match.messageAll(ChatColor.AQUA + victim.getName() + ChatColor.GRAY + " fell into the void "
+                    + ChatColor.GRAY + "(" + ChatColor.AQUA + "+" + penalty + ChatColor.WHITE + " hits to "
+                    + ChatColor.AQUA + scorerName + ChatColor.GRAY + ").");
         } else if (!scorers.isEmpty()) {
-            match.messageAll(ChatColor.AQUA + victim.getName() + ChatColor.GRAY + " fell into the void! "
-                    + ChatColor.YELLOW + "(+" + penalty + " hits to opponents)");
+            match.messageAll(ChatColor.AQUA + victim.getName() + ChatColor.GRAY + " fell into the void "
+                    + ChatColor.GRAY + "(" + ChatColor.AQUA + "+" + penalty + ChatColor.WHITE + " hits"
+                    + ChatColor.GRAY + ").");
         }
 
         match.playSoundAll(Sound.ORB_PICKUP, 1.2F);
@@ -368,7 +492,10 @@ public final class BlockFightMatchData {
         eu.bcz.micetpvp.match.listener.MatchHealthDisplayListener.refreshMatch(match);
 
         if (winner != null) {
-            match.finishWithWinner(winner, MatchEndReason.ENEMIES_ELIMINATED);
+            UUID killerUuid = (lastDamagerUuid != null && winner.getAllMembers().contains(lastDamagerUuid))
+                    ? lastDamagerUuid
+                    : winner.getFirstMember();
+            eliminateLosingTeams(winner, victim, killerUuid);
             return;
         }
 

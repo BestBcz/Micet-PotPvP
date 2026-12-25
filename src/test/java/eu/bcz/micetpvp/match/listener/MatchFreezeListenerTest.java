@@ -42,8 +42,11 @@ public class MatchFreezeListenerTest {
     }
 
     @Test
-    public void topFightSumoCaveUhcAndBedFightFreezeDuringCountdownAndUnfreezeOnStart() throws Exception {
-        for (String kitId : new String[] { "TopFight", "TOP_FIGHT", "SUMO", "CAVEUHC", "BedFight" }) {
+    public void topFightSumoCaveUhcBedFightAndNewModesFreezeDuringCountdownAndUnfreezeOnStart() throws Exception {
+        for (String kitId : new String[] {
+                "TopFight", "TOP_FIGHT", "SUMO", "CAVEUHC", "BedFight",
+                "PLACEMENT", "BlockFight", "SkyWars", "EmeraldRush", "FireballFight", "FBF"
+        }) {
             Player alice = f.player("Alice-" + kitId, 0);
             Player bob = f.player("Bob-" + kitId, 0);
             when(alice.getWalkSpeed()).thenReturn(0.2F);

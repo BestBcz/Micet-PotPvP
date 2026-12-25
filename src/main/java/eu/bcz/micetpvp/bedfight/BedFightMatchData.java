@@ -92,7 +92,23 @@ public final class BedFightMatchData {
     }
 
     public boolean isRespawning(Player player) {
-        return respawning.contains(player.getUniqueId());
+        return player != null && isRespawning(player.getUniqueId());
+    }
+
+    public boolean isRespawning(UUID playerUuid) {
+        return playerUuid != null && respawning != null && respawning.contains(playerUuid);
+    }
+
+    public void handlePlayerQuit(Player player) {
+        if (player == null) {
+            return;
+        }
+        UUID uuid = player.getUniqueId();
+        clearSpawnProtection(player);
+        respawning.remove(uuid);
+        respawnDeadlines.remove(uuid);
+        pendingDeathDamageEvents.remove(uuid);
+        pendingDeathVelocities.remove(uuid);
     }
 
     public Set<BlockVector> getBedBlocks(MatchTeam team) {
@@ -207,6 +223,12 @@ public final class BedFightMatchData {
 
     public void handleDeath(PlayerDeathEvent event) {
         Player player = event.getEntity();
+        if (isRespawning(player)) {
+            event.setKeepInventory(true);
+            event.getDrops().clear();
+            event.setDroppedExp(0);
+            return;
+        }
         MatchTeam team = match.getTeam(player.getUniqueId());
 
         PlayerUtils.animateDeath(player, true);

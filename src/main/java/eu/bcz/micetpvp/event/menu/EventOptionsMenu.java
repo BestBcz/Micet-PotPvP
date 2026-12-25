@@ -65,7 +65,7 @@ public final class EventOptionsMenu extends Menu {
 
     @Override
     public String getTitle(Player player) {
-        return ChatColor.DARK_PURPLE + MenuText.text(player, "menu.event-options-title",
+        return ChatColor.AQUA + MenuText.text(player, "menu.event-options-title",
                 EventMenuText.name(player, type));
     }
 
@@ -89,14 +89,14 @@ public final class EventOptionsMenu extends Menu {
     private final class TeamSizeButton extends Button {
         @Override
         public String getName(Player player) {
-            return ChatColor.DARK_PURPLE + MenuText.text(player, "menu.team-size");
+            return ChatColor.AQUA + MenuText.text(player, "menu.team-size");
         }
 
         @Override
         public List<String> getDescription(Player player) {
             List<String> lines = new ArrayList<>();
-            lines.add((teamSizeIndex == 0 ? ChatColor.GREEN + "» " : "") + ChatColor.GRAY + "1v1");
-            lines.add((teamSizeIndex == 1 ? ChatColor.GREEN + "» " : "") + ChatColor.GRAY + "2v2");
+            lines.add((teamSizeIndex == 0 ? ChatColor.AQUA + "» " + ChatColor.WHITE : ChatColor.GRAY.toString()) + "1v1");
+            lines.add((teamSizeIndex == 1 ? ChatColor.AQUA + "» " + ChatColor.WHITE : ChatColor.GRAY.toString()) + "2v2");
             lines.add("");
             lines.add(MenuText.text(player, "menu.event-tournament-click-cycle"));
             return lines;
@@ -121,7 +121,7 @@ public final class EventOptionsMenu extends Menu {
     private final class KitOptionButton extends Button {
         @Override
         public String getName(Player player) {
-            return ChatColor.DARK_PURPLE + MenuText.text(player, "menu.event-kit");
+            return ChatColor.AQUA + MenuText.text(player, "menu.event-kit");
         }
 
         @Override
@@ -132,8 +132,8 @@ public final class EventOptionsMenu extends Menu {
                 return lines;
             }
             for (int i = 0; i < validKits.size(); i++) {
-                String prefix = i == kitIndex ? ChatColor.GREEN + "» " : "";
-                lines.add(prefix + ChatColor.GRAY + validKits.get(i).getMenuDisplayName());
+                String prefix = i == kitIndex ? ChatColor.AQUA + "» " + ChatColor.WHITE : ChatColor.GRAY.toString();
+                lines.add(prefix + validKits.get(i).getMenuDisplayName());
             }
             lines.add("");
             lines.add(MenuText.text(player, "menu.event-tournament-click-cycle"));
@@ -167,15 +167,15 @@ public final class EventOptionsMenu extends Menu {
     private final class SkywarsTypeButton extends Button {
         @Override
         public String getName(Player player) {
-            return ChatColor.DARK_PURPLE + MenuText.text(player, "menu.event-type");
+            return ChatColor.AQUA + MenuText.text(player, "menu.event-type");
         }
 
         @Override
         public List<String> getDescription(Player player) {
             List<String> lines = new ArrayList<>();
             for (int i = 0; i < skywarsTypes.size(); i++) {
-                String prefix = i == skywarsTypeIndex ? ChatColor.GREEN + "» " : "";
-                lines.add(prefix + ChatColor.GRAY
+                String prefix = i == skywarsTypeIndex ? ChatColor.AQUA + "» " + ChatColor.WHITE : ChatColor.GRAY.toString();
+                lines.add(prefix
                         + EventMenuText.skywarsTypeName(player, skywarsTypes.get(i).getName()));
             }
             lines.add("");
@@ -211,7 +211,7 @@ public final class EventOptionsMenu extends Menu {
     private final class StartButton extends Button {
         @Override
         public String getName(Player player) {
-            return ChatColor.GREEN + MenuText.text(player, "ui.start")
+            return ChatColor.AQUA + ChatColor.BOLD.toString() + MenuText.text(player, "ui.start")
                     + EventMenuText.name(player, type) + MenuText.text(player, "ui.event-2");
         }
 
