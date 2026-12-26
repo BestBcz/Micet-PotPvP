@@ -62,8 +62,8 @@ public final class TournamentNpcManager implements Listener {
     private static final double DESPAWN_RANGE_SQ = 64.0D * 64.0D;
     private static final double TELEPORT_RESYNC_DIST_SQ = 16.0D * 16.0D;
     private static final long CLICK_COOLDOWN_NANOS = 250_000_000L;
-    private static final long JOIN_GRACE_NANOS = 1_000_000_000L;
-    private static final long JOIN_SYNC_DELAY_TICKS = 20L;
+    private static final long JOIN_GRACE_NANOS = 400_000_000L;
+    private static final long JOIN_SYNC_DELAY_TICKS = 10L;
     private static final int ARMOR_STAND_TYPE_1_8 = 30;
     private static final double FALLBACK_LINE_SPACING = 0.25D;
     private static final int FALLBACK_MAX_LINE_LENGTH = 64;
@@ -520,6 +520,11 @@ public final class TournamentNpcManager implements Listener {
             visibleViewers.remove(event.getPlayer().getUniqueId());
             Bukkit.getScheduler().runTaskLater(plugin, () -> syncVisibility(event.getPlayer()), 5L);
         } else if (from.distanceSquared(to) > TELEPORT_RESYNC_DIST_SQ) {
+            UUID playerId = event.getPlayer().getUniqueId();
+            if (visibleViewers.remove(playerId)) {
+                activeNpc.destroyFor(event.getPlayer(), packetSender);
+                destroyFallbackFor(event.getPlayer());
+            }
             Bukkit.getScheduler().runTaskLater(plugin, () -> syncVisibility(event.getPlayer()), 5L);
         }
     }

@@ -133,6 +133,35 @@ public class TournamentNpcPacketTest {
     }
 
     @Test
+    public void allocateEntityIdAdvancesNmsEntityCountPastReturnedIdToAvoidHologramCollision() throws Exception {
+        World world = mock(World.class);
+        Location loc = new Location(world, 0.5D, 65.0D, 0.5D, 90F, 0F);
+        Field entityCountField = net.minecraft.server.v1_7_R4.Entity.class.getDeclaredField("entityCount");
+        entityCountField.setAccessible(true);
+        int previous = entityCountField.getInt(null);
+        try {
+            // Normal server state: NMS Entity.<init> does `this.id = entityCount++`.
+            entityCountField.setInt(null, 50);
+            PacketPlayerNpc npc1 = new PacketPlayerNpc(loc, "&b&lEvent", Material.DIAMOND_SWORD, "", "");
+            assertEquals("NPC must claim current entityCount", 50, npc1.getEntityId());
+            assertEquals("Next NMS Entity / Hologram must get 51, never colliding with NPC id 50",
+                    51, entityCountField.getInt(null));
+
+            PacketPlayerNpc npc2 = new PacketPlayerNpc(loc, "&b&lItem Shop", Material.EMERALD, "", "");
+            assertEquals(51, npc2.getEntityId());
+            assertEquals(52, entityCountField.getInt(null));
+
+            // Fresh JVM state (entityCount == 0): never return id 0 and still advance past it.
+            entityCountField.setInt(null, 0);
+            PacketPlayerNpc npc3 = new PacketPlayerNpc(loc, "&b&lEvent", Material.DIAMOND_SWORD, "", "");
+            assertEquals(1, npc3.getEntityId());
+            assertEquals(2, entityCountField.getInt(null));
+        } finally {
+            entityCountField.setInt(null, previous);
+        }
+    }
+
+    @Test
     public void npcHologramReflectsIdleRecruitingCountdownAndCancellingStates() throws Exception {
         Player admin = f.player("Admin", 0);
         when(admin.hasPermission(EventType.ADMIN_PERMISSION)).thenReturn(true);

@@ -852,19 +852,16 @@ public final class EmeraldRushMatchData {
         for (PacketPlayerNpc npc : shopNpcs.values()) {
             npc.destroyFor(viewer, PACKET_SENDER);
         }
-        spawnShopNpcsFor(viewer);
         MicetPvP plugin = MicetPvP.getInstance();
         if (plugin != null && Bukkit.getScheduler() != null) {
             BukkitTask task = Bukkit.getScheduler().runTaskLater(plugin, () -> {
                 if (viewer.isOnline() && match.getState() == MatchState.IN_PROGRESS && !isRespawning(viewer)) {
-                    shopNpcViewers.remove(viewer.getUniqueId());
-                    for (PacketPlayerNpc npc : shopNpcs.values()) {
-                        npc.destroyFor(viewer, PACKET_SENDER);
-                    }
                     spawnShopNpcsFor(viewer);
                 }
-            }, 3L);
+            }, 2L);
             scheduledTasks.add(task);
+        } else {
+            spawnShopNpcsFor(viewer);
         }
     }
 

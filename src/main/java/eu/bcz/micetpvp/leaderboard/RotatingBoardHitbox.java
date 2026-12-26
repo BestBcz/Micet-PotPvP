@@ -329,12 +329,16 @@ final class RotatingBoardHitbox {
 
     private static int nextEntityId() {
         if (ENTITY_COUNT_FIELD != null) {
-            synchronized (RotatingBoardHitbox.class) {
+            synchronized (Entity.class) {
                 try {
-                    int next = ENTITY_COUNT_FIELD.getInt(null) + 1;
+                    int current = ENTITY_COUNT_FIELD.getInt(null);
+                    if (current <= 0) {
+                        current = 1;
+                    }
+                    int next = current + 1;
                     if (next > 0) {
                         ENTITY_COUNT_FIELD.setInt(null, next);
-                        return next;
+                        return current;
                     }
                 } catch (IllegalAccessException ignored) {
                 }

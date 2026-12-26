@@ -299,10 +299,17 @@ public final class PacketPlayerNpc {
         if (ENTITY_COUNT_FIELD != null) {
             try {
                 synchronized (Entity.class) {
-                    int next = ENTITY_COUNT_FIELD.getInt(null) + 1;
+                    // Match NMS Entity.<init> post-increment (this.id = entityCount++):
+                    // consume the current value and advance entityCount past it so the very next
+                    // spawned entity (e.g. HolographicDisplays hologram lines) never collides with this NPC.
+                    int current = ENTITY_COUNT_FIELD.getInt(null);
+                    if (current <= 0) {
+                        current = 1;
+                    }
+                    int next = current + 1;
                     if (next > 0) {
                         ENTITY_COUNT_FIELD.setInt(null, next);
-                        return next;
+                        return current;
                     }
                 }
             } catch (IllegalAccessException ignored) {
