@@ -252,9 +252,10 @@ public class EmeraldRushStateTest {
             assertEquals("Only the remaining EMERALD_BLOCK should become a generator; EMERALD_ORE must be ignored",
                     1, data.getGenerators().size());
             assertEquals(2.5D, data.getGenerators().get(0).getDropLocation().getX(), 1e-6);
+            assertEquals(65.15D, data.getGenerators().get(0).getDropLocation().getY(), 1e-6);
             assertEquals(2.85D, EmeraldRushMatchData.SHOP_HOLOGRAM_Y_OFFSET, 1e-6);
             assertEquals(2.60D, EmeraldRushMatchData.LIFE_BLOCK_HOLOGRAM_Y_OFFSET, 1e-6);
-            assertEquals(1.85D, EmeraldGenerator.HOLOGRAM_Y_OFFSET, 1e-6);
+            assertEquals(2.85D, EmeraldGenerator.HOLOGRAM_Y_OFFSET, 1e-6);
         } finally {
             instanceField.set(null, previousPlugin);
         }

@@ -39,7 +39,7 @@ public final class EmeraldGenerator {
         return remainingSeconds;
     }
 
-    static final double HOLOGRAM_Y_OFFSET = 1.85D;
+    static final double HOLOGRAM_Y_OFFSET = 2.85D;
 
     public void attachHologram(MatchHologramHelper holograms) {
         if (holograms == null) {
