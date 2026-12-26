@@ -28,7 +28,14 @@ public final class EmeraldRushShopMenu extends Menu {
         this.match = match;
         this.data = data;
         setAutoUpdate(true);
-        setUpdateAfterClick(true);
+        // Never close/reopen the inventory on click (which resets the client cursor to center);
+        // ShopItemButton refreshes the open container in place immediately after each purchase.
+        setUpdateAfterClick(false);
+    }
+
+    @Override
+    public boolean acceptsShiftClickedItem(Player player, org.bukkit.inventory.ItemStack itemStack) {
+        return false;
     }
 
     @Override
@@ -151,6 +158,7 @@ public final class EmeraldRushShopMenu extends Menu {
         @Override
         public void clicked(Player player, int slot, ClickType clickType, InventoryView view) {
             data.purchaseItem(player, item);
+            refreshInPlace(player);
         }
     }
 }

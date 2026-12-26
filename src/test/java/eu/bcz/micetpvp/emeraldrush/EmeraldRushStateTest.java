@@ -300,6 +300,70 @@ public class EmeraldRushStateTest {
         }
     }
 
+    @Test
+    public void shopMenuRefreshesInPlaceWithoutClosingWindowAndBlocksShiftClickDeposit() throws Exception {
+        KitType kit = MatchFixtures.kit();
+        set(kit, "id", "EmeraldRush");
+        UUID blueId = UUID.randomUUID();
+        UUID redId = UUID.randomUUID();
+        Match match = MatchFixtures.match(kit, MatchContext.GENERIC, false, -1,
+                Collections.singletonList(blueId), Collections.singletonList(redId));
+        set(match, "state", MatchState.IN_PROGRESS);
+
+        EmeraldRushMatchData data = allocateData(match, 4);
+        data.setMatchStartMillis(System.currentTimeMillis() - 60_000L);
+
+        ItemStack[] contents = new ItemStack[36];
+        contents[0] = new ItemStack(Material.EMERALD, 5);
+        PlayerInventory playerInv = mock(PlayerInventory.class);
+        when(playerInv.getContents()).thenReturn(contents);
+
+        org.bukkit.inventory.Inventory topInv = mock(org.bukkit.inventory.Inventory.class);
+        when(topInv.getSize()).thenReturn(54);
+        org.bukkit.inventory.Inventory freshInv = mock(org.bukkit.inventory.Inventory.class);
+        when(freshInv.getSize()).thenReturn(54);
+        ItemStack[] freshContents = new ItemStack[54];
+        when(freshInv.getContents()).thenReturn(freshContents);
+        when(Bukkit.getServer().getItemFactory()).thenReturn(
+                org.bukkit.craftbukkit.v1_7_R4.inventory.CraftItemFactory.instance());
+        when(Bukkit.getServer().createInventory(any(), eq(54), anyString())).thenReturn(freshInv);
+
+        org.bukkit.inventory.InventoryView view = mock(org.bukkit.inventory.InventoryView.class);
+        when(view.getTopInventory()).thenReturn(topInv);
+
+        Player alice = mock(Player.class);
+        when(alice.getUniqueId()).thenReturn(blueId);
+        when(alice.getName()).thenReturn("ShopTester");
+        when(alice.isOnline()).thenReturn(true);
+        when(alice.getInventory()).thenReturn(playerInv);
+        when(alice.getOpenInventory()).thenReturn(view);
+        when(alice.getLocation()).thenReturn(new Location(mock(World.class), 0, 64, 0));
+
+        EmeraldRushShopMenu menu = new EmeraldRushShopMenu(match, data);
+        assertTrue(menu.getAutoUpdate());
+        assertFalse("Must not reopen menu via ButtonListeners updateAfterClick (resets mouse cursor)",
+                menu.getUpdateAfterClick());
+        assertFalse("Must block shift-clicking player items into shop top inventory",
+                menu.acceptsShiftClickedItem(alice, new ItemStack(Material.DIAMOND_SWORD)));
+
+        eu.revils.revilspvp.kt.menu.Menu.getCurrentlyOpenedMenus().put(alice.getName(), menu);
+        try {
+            Map<Integer, eu.revils.revilspvp.kt.menu.Button> buttons = menu.getButtons(alice);
+            eu.revils.revilspvp.kt.menu.Button gappleButton = buttons.get(EmeraldRushShopItem.GOLDEN_APPLE.getSlot());
+            assertNotNull(gappleButton);
+
+            gappleButton.clicked(alice, EmeraldRushShopItem.GOLDEN_APPLE.getSlot(),
+                    org.bukkit.event.inventory.ClickType.LEFT, view);
+
+            assertEquals("Purchase must deduct emerald cost", 4, data.countInventoryEmeralds(alice));
+            verify(alice, never()).closeInventory();
+            verify(topInv).setContents(freshContents);
+            verify(alice, atLeastOnce()).updateInventory();
+        } finally {
+            eu.revils.revilspvp.kt.menu.Menu.getCurrentlyOpenedMenus().remove(alice.getName());
+        }
+    }
+
     private static EmeraldRushMatchData allocateData(Match match, int lives) throws Exception {
         EmeraldRushMatchData data = allocate(EmeraldRushMatchData.class);
         set(data, "match", match);

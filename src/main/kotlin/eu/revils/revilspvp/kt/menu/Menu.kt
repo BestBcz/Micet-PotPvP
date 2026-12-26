@@ -157,10 +157,15 @@ abstract class Menu {
                 if (!player.isOnline) {
                     cancelCheck(player)
                     currentlyOpenedMenus.remove(player.name)
+                    return
                 }
 
                 if (this@Menu.autoUpdate) {
-                    player.openInventory.topInventory.contents = this@Menu.createInventory(player).contents
+                    val top = player.openInventory?.topInventory ?: return
+                    val fresh = this@Menu.createInventory(player)
+                    if (top.size == fresh.size) {
+                        top.contents = fresh.contents
+                    }
                 }
             }
         }
@@ -168,6 +173,24 @@ abstract class Menu {
         runnable.runTaskTimer(MicetPvP.getInstance(), 6L, 6L)
 
         checkTasks[player.name] = runnable
+    }
+
+    /**
+     * Updates the currently open top inventory contents in place without closing or
+     * reopening the container window, so the client's mouse cursor stays where it is.
+     */
+    fun refreshInPlace(player: Player) {
+        if (!player.isOnline) {
+            return
+        }
+        val top = player.openInventory?.topInventory
+        val fresh = createInventory(player)
+        if (currentlyOpenedMenus[player.name] === this && top != null && top.size == fresh.size) {
+            top.contents = fresh.contents
+            player.updateInventory()
+        } else {
+            openMenu(player)
+        }
     }
 
     open fun size(buttons: Map<Int, Button>): Int {
