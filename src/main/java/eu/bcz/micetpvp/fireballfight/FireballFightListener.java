@@ -11,6 +11,7 @@ import eu.bcz.micetpvp.match.event.MatchTerminateEvent;
 import eu.bcz.micetpvp.mode.shared.ExplosiveCombatHelper;
 import eu.bcz.micetpvp.mode.shared.ModeConfig;
 import eu.revils.revilspvp.kt.util.PlayerUtils;
+import net.hylist.HylistSpigot;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -26,10 +27,37 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.player.PlayerVelocityEvent;
+import org.bukkit.event.server.PluginDisableEvent;
 
 public final class FireballFightListener implements Listener {
+    private final FireballLookSync lookSync = new FireballLookSync();
+
+    public FireballFightListener() {
+        HylistSpigot.INSTANCE.addPacketHandler(lookSync);
+    }
+
+    @EventHandler
+    public void onDisable(PluginDisableEvent event) {
+        if (event.getPlugin() == MicetPvP.getInstance()) {
+            HylistSpigot.INSTANCE.getPacketHandlers().remove(lookSync);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTeleport(PlayerTeleportEvent event) {
+        lookSync.cancel(event.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onSlotChange(PlayerItemHeldEvent event) {
+        if (event.getPreviousSlot() != event.getNewSlot()) {
+            lookSync.cancel(event.getPlayer());
+        }
+    }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onCombatProtection(EntityDamageEvent event) {
@@ -56,6 +84,7 @@ public final class FireballFightListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onQuit(PlayerQuitEvent event) {
+        lookSync.cancel(event.getPlayer());
         Match match = MicetPvP.getInstance().getMatchHandler().getMatchPlayingOrSpectating(event.getPlayer());
         if (match != null && match.getFireballFightData() != null) {
             match.getFireballFightData().handlePlayerQuit(event.getPlayer());
@@ -99,13 +128,18 @@ public final class FireballFightListener implements Listener {
             return;
         }
 
-        ExplosiveCombatHelper.launchFireball(
-                match,
-                player,
-                data.getFireballCooldowns(),
-                ModeConfig.fireballCooldownTicks(),
-                ExplosiveCombatHelper.ExplosiveProfile.fireball()
-        );
+        int cooldown = ModeConfig.fireballCooldownTicks();
+        if (ExplosiveCombatHelper.isOnFireballCooldown(data.getFireballCooldowns(), player.getUniqueId(),
+                cooldown, System.currentTimeMillis())) {
+            return;
+        }
+        lookSync.queue(player, eye -> {
+            if (match.getState() == MatchState.IN_PROGRESS && !data.isRespawning(player)
+                    && MicetPvP.getInstance().getMatchHandler().getMatchPlaying(player) == match) {
+                ExplosiveCombatHelper.launchFireball(match, player, data.getFireballCooldowns(),
+                        cooldown, ExplosiveCombatHelper.ExplosiveProfile.fireball(), eye);
+            }
+        });
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)

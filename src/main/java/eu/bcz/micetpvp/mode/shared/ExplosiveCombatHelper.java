@@ -4,16 +4,23 @@ import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.match.MatchTeam;
+import eu.revils.revilspvp.kt.util.Cuboid;
+import net.minecraft.server.v1_7_R4.EntityLargeFireball;
+import net.minecraft.server.v1_7_R4.EntityTrackerEntry;
+import net.minecraft.server.v1_7_R4.PacketPlayOutEntityVelocity;
+import net.minecraft.server.v1_7_R4.WorldServer;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
+import org.bukkit.craftbukkit.v1_7_R4.CraftWorld;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Fireball;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TNTPrimed;
+import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.inventory.ItemStack;
@@ -36,6 +43,7 @@ import java.util.function.Predicate;
 public final class ExplosiveCombatHelper {
 
     private static final Map<UUID, TrackedExplosive> TRACKED = new ConcurrentHashMap<>();
+    private static final double FIGHT_TNT_HOLOGRAM_OFFSET = 2.20D;
 
     private ExplosiveCombatHelper() {
     }
@@ -154,6 +162,11 @@ public final class ExplosiveCombatHelper {
 
     public static boolean launchFireball(Match match, Player shooter, Map<UUID, Long> cooldowns,
                                          int cooldownTicks, ExplosiveProfile profile) {
+        return launchFireball(match, shooter, cooldowns, cooldownTicks, profile, shooter.getEyeLocation());
+    }
+
+    public static boolean launchFireball(Match match, Player shooter, Map<UUID, Long> cooldowns,
+                                         int cooldownTicks, ExplosiveProfile profile, Location eye) {
         long now = System.currentTimeMillis();
         if (isOnFireballCooldown(cooldowns, shooter.getUniqueId(), cooldownTicks, now)) {
             return false;
@@ -164,6 +177,32 @@ public final class ExplosiveCombatHelper {
             return false;
         }
 
+        Vector dir = eye.getDirection().normalize();
+        Vector cruise = dir.clone().multiply(profile.speed);
+        Location spawnLoc = eye.clone().add(dir.clone().multiply(0.8D));
+        EntityLargeFireball handle;
+        Fireball fireball;
+        if (match.getFireballFightData() != null) {
+            // World.spawn would start tracking with a null shooter. On 1.7 the spawn
+            // packet then omits the three direction components needed by the client.
+            handle = new EntityLargeFireball(((CraftWorld) spawnLoc.getWorld()).getHandle());
+            handle.setPositionRotation(spawnLoc.getX(), spawnLoc.getY(), spawnLoc.getZ(),
+                    spawnLoc.getYaw(), spawnLoc.getPitch());
+            fireball = (Fireball) handle.getBukkitEntity();
+        } else {
+            handle = null;
+            fireball = shooter.getWorld().spawn(spawnLoc, Fireball.class);
+        }
+        fireball.setShooter(shooter);
+        fireball.setYield(profile.yield);
+        fireball.setIsIncendiary(false);
+        fireball.setDirection(cruise);
+        fireball.setVelocity(cruise);
+        if (handle != null && !handle.world.addEntity(handle, SpawnReason.CUSTOM)) {
+            return false;
+        }
+
+        EntityTrackerEntry tracker = handle == null ? null : trackFlight(handle, match.getArena().getBounds());
         cooldowns.put(shooter.getUniqueId(), now);
 
         if (hand.getAmount() <= 1) {
@@ -174,20 +213,10 @@ public final class ExplosiveCombatHelper {
         }
         shooter.updateInventory();
 
-        Vector dir = shooter.getEyeLocation().getDirection().normalize();
-        Location spawnLoc = shooter.getEyeLocation().clone().add(dir.clone().multiply(0.8D));
-        Fireball fireball = shooter.getWorld().spawn(spawnLoc, Fireball.class);
-        fireball.setShooter(shooter);
-        fireball.setYield(profile.yield);
-        fireball.setIsIncendiary(false);
-        fireball.setDirection(dir.clone().multiply(profile.speed));
-        fireball.setVelocity(dir.clone().multiply(profile.speed));
-
         TrackedExplosive tracked = new TrackedExplosive(match, shooter.getUniqueId(), profile, true, fireball);
         TRACKED.put(fireball.getUniqueId(), tracked);
 
         // Keep straight-line motion and cap flight lifetime so missed shots never linger.
-        final Vector cruise = dir.clone().multiply(profile.speed);
         tracked.task = new BukkitRunnable() {
             int ticks = 0;
 
@@ -201,6 +230,9 @@ public final class ExplosiveCombatHelper {
                     return;
                 }
                 fireball.setVelocity(cruise);
+                if (tracker != null) {
+                    tracker.broadcast(new PacketPlayOutEntityVelocity(handle));
+                }
             }
         }.runTaskTimer(MicetPvP.getInstance(), 2L, 2L);
 
@@ -208,9 +240,30 @@ public final class ExplosiveCombatHelper {
         return true;
     }
 
+    private static EntityTrackerEntry trackFlight(EntityLargeFireball fireball, Cuboid bounds) {
+        WorldServer world = (WorldServer) fireball.world;
+        EntityTrackerEntry entry = (EntityTrackerEntry) world.tracker.trackedEntities.get(fireball.getId());
+        if (entry != null) {
+            // Range is horizontal and square. Respect MicetSpigot's 128-block tracker cap.
+            int range = Math.min(128, Math.max(bounds.getSizeX(), bounds.getSizeZ()));
+            if (entry.b < range) {
+                entry.b = range;
+                entry.addNearPlayers();
+            }
+            entry.c = 4; // Position updates every four ticks instead of ten.
+            // MicetSpigot only broadcasts velocityChanged for arrows and EntityProjectile.
+            // EntityFireball extends Entity directly, so send its initial velocity explicitly.
+            entry.broadcast(new PacketPlayOutEntityVelocity(fireball));
+        }
+        return entry;
+    }
+
     public static TNTPrimed primeTnt(Match match, Player placer, Block block, ExplosiveProfile profile,
                                      MatchHologramHelper holograms) {
-        Location center = block.getLocation().clone().add(0.5D, 0.0D, 0.5D);
+        boolean fight = match.getFireballFightData() != null;
+        // MicetSpigot uses the TNT center in 1.7, as in BlockTNT. The 1.8
+        // protocol encoder already subtracts half a block for the client.
+        Location center = block.getLocation().clone().add(0.5D, fight ? 0.5D : 0.0D, 0.5D);
         block.setType(Material.AIR);
 
         TNTPrimed tnt = center.getWorld().spawn(center, TNTPrimed.class);
@@ -222,8 +275,9 @@ public final class ExplosiveCombatHelper {
         TRACKED.put(tnt.getUniqueId(), tracked);
 
         if (holograms != null) {
+            double offset = fight ? FIGHT_TNT_HOLOGRAM_OFFSET : 1.85D;
             tracked.hologram = holograms.create(
-                    tnt.getLocation().clone().add(0.0D, 1.85D, 0.0D),
+                    tnt.getLocation().clone().add(0.0D, offset, 0.0D),
                     formatFuse(profile.fuseTicks)
             );
             tracked.task = new BukkitRunnable() {
@@ -245,7 +299,7 @@ public final class ExplosiveCombatHelper {
                     }
                     int remaining = Math.max(0, tnt.getFuseTicks());
                     if (tracked.hologram != null) {
-                        tracked.hologram.teleport(tnt.getLocation().clone().add(0.0D, 1.85D, 0.0D));
+                        tracked.hologram.teleport(tnt.getLocation().clone().add(0.0D, offset, 0.0D));
                         tracked.hologram.setLine(0, formatFuse(remaining));
                     }
                 }
