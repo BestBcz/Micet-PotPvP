@@ -17,6 +17,7 @@ import eu.bcz.micetpvp.match.event.MatchStartEvent;
 import eu.bcz.micetpvp.match.event.MatchTerminateEvent;
 import eu.bcz.micetpvp.mode.shared.BridgeEggHelper;
 import eu.bcz.micetpvp.mode.shared.ExplosiveCombatHelper;
+import eu.bcz.micetpvp.mode.shared.FireballLookSync;
 import eu.bcz.micetpvp.mode.shared.ModeConfig;
 import eu.revils.revilspvp.kt.util.PlayerUtils;
 import net.minecraft.server.v1_7_R4.PacketPlayInUseEntity;
@@ -55,6 +56,11 @@ public final class EmeraldRushListener implements Listener {
     private static final ConcurrentMap<Integer, ShopNpcTarget> SHOP_NPCS = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> LAST_SHOP_CLICK_NANOS = new ConcurrentHashMap<>();
     private static volatile PacketListener useEntityListener;
+    private final FireballLookSync lookSync;
+
+    public EmeraldRushListener(FireballLookSync lookSync) {
+        this.lookSync = lookSync;
+    }
 
     private static final class ShopNpcTarget {
         final Match match;
@@ -260,18 +266,7 @@ public final class EmeraldRushListener implements Listener {
         }
 
         event.setCancelled(true);
-        if (match.getState() != MatchState.IN_PROGRESS || data.isRespawning(player)) {
-            player.updateInventory();
-            return;
-        }
-
-        ExplosiveCombatHelper.launchFireball(
-                match,
-                player,
-                data.getFireballCooldowns(),
-                ModeConfig.fireballCooldownTicks(),
-                ExplosiveCombatHelper.ExplosiveProfile.fireball()
-        );
+        lookSync.requestLaunch(match, player, data.getFireballCooldowns());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
