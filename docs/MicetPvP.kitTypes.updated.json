@@ -4057,7 +4057,7 @@
   },
   {
     "_id": "SkyWars",
-    "botDuelEnabled": false,
+    "botDuelEnabled": true,
     "buildingAllowed": true,
     "defaultArmor": [
       {
@@ -4104,8 +4104,8 @@
       },
       {
         "id": 373,
-        "data": 16453,
-        "count": 1
+        "data": 16389,
+        "count": 7
       },
       {
         "id": 45,
@@ -4120,7 +4120,7 @@
       {
         "id": 30,
         "data": 0,
-        "count": 1
+        "count": 12
       },
       {
         "id": 346,
@@ -4230,10 +4230,11 @@
       "data": 0
     },
     "knockbackProfile": "builduhc",
-    "noHunger": false,
-    "pearlDamage": true,
+    "noHunger": true,
+    "pearlDamage": false,
     "sort": 50,
-    "supportsRanked": false
+    "supportsRanked": false,
+    "beta": true
   },
   {
     "_id": "FinalUHC",
