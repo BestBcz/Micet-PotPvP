@@ -1,7 +1,7 @@
 package eu.bcz.micetpvp.pvpclasses.pvpclasses;
 
 import eu.bcz.micetpvp.MicetPvP;
-import kotlin.Pair;
+import lombok.Value;
 import lombok.Getter;
 import eu.revils.revilspvp.kt.util.TimeUtils;
 import eu.bcz.micetpvp.match.MatchTeam;
@@ -37,7 +37,13 @@ public class ArcherClass extends PvPClass {
     private static Map<String, Long> lastJumpUsage = new HashMap<>();
     @Getter private static Map<String, Long> markedPlayers = new ConcurrentHashMap<>();
 
-    @Getter private static Map<String, Set<Pair<String, Long>>> markedBy = new HashMap<>();
+    @Getter private static Map<String, Set<ArcherMark>> markedBy = new HashMap<>();
+
+    @Value
+    public static class ArcherMark {
+        String target;
+        long expiresAt;
+    }
 
     public ArcherClass() {
         super("Archer", 15, "LEATHER_", Arrays.asList(Material.SUGAR, Material.FEATHER));
@@ -132,7 +138,7 @@ public class ArcherClass extends PvPClass {
                 getMarkedPlayers().put(player.getName(), System.currentTimeMillis() + (MARK_SECONDS * 1000));
 
                 getMarkedBy().putIfAbsent(shooter.getName(), new HashSet<>());
-                getMarkedBy().get(shooter.getName()).add(new Pair<>(player.getName(), System.currentTimeMillis() + (MARK_SECONDS * 1000)));
+                getMarkedBy().get(shooter.getName()).add(new ArcherMark(player.getName(), System.currentTimeMillis() + (MARK_SECONDS * 1000)));
 
                 FrozenNametagHandler.reloadPlayer(player);
 
@@ -238,8 +244,8 @@ public class ArcherClass extends PvPClass {
         }
 
         if (markedBy.containsKey(player.getName())) {
-            for (Pair<String, Long> pair : markedBy.get(player.getName())) {
-                if (victim.getName().equals(pair.getFirst()) && pair.getSecond() > System.currentTimeMillis()) {
+            for (ArcherMark mark : markedBy.get(player.getName())) {
+                if (victim.getName().equals(mark.getTarget()) && mark.getExpiresAt() > System.currentTimeMillis()) {
                     return false;
                 }
             }

@@ -13,7 +13,6 @@ import eu.revils.revilspvp.kt.menu.pagination.PaginatedMenu;
 
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -82,7 +81,7 @@ public final class SpectateMenu extends PaginatedMenu {
     // the menu with 8 entries, then it grows to 11 [and onto the second row]
     // - this breaks things)
     @Override
-    public int size(@NotNull Map<Integer, ? extends Button> buttons) {
+    public int size(Map<Integer, ? extends Button> buttons) {
         return 9 * 6;
     }
     

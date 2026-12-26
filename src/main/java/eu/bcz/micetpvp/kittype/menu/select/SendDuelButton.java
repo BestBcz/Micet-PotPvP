@@ -17,7 +17,6 @@ import lombok.AllArgsConstructor;
 import eu.revils.revilspvp.kt.menu.Button;
 import eu.revils.revilspvp.kt.util.Callback;
 import org.bukkit.inventory.InventoryView;
-import org.jetbrains.annotations.NotNull;
 
 @AllArgsConstructor
 public class SendDuelButton extends Button {

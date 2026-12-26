@@ -42,7 +42,7 @@ public class StatsResetCommands {
             new ConfirmMenu("menu.stats-reset", (reset) -> {
                 if (!reset) {
                     sender.sendMessage(ChatColor.RED + "Stats reset aborted.");
-                    return null;
+                    return;
                 }
 
                 Bukkit.getScheduler().runTaskAsynchronously(MicetPvP.getInstance(), () -> {
@@ -50,8 +50,6 @@ public class StatsResetCommands {
                     removeTokens(sender.getUniqueId(), 1);
                     sender.sendMessage(ChatColor.GREEN + "Reset your stats! Used one token. " + tokens + " token" + (tokens == 1 ? "" : "s") + " left.");
                 });
-
-                return null;
             }).openMenu(sender);
         });
     }
