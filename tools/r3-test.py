@@ -351,6 +351,14 @@ def practice(port, players, lines, command, healthy):
             assert max(rise) > 0 and min(rise) < 0, (client.protocol, steps)
             print('PASS corpse physics', client.protocol, 'dx', dx, 'vertical', rise, flush=True)
 
+        for client in players:
+            client.corpses.clear()
+        run('farbody')
+        distant = next(c for c in players if c.protocol == 4)
+        assert not distant.corpses and not legacy.corpses and len(modern.corpses) == 1, (
+            distant.corpses, legacy.corpses, modern.corpses)
+        print('PASS corpse visibility at 2 and 40 blocks with view distance 3', flush=True)
+
         for mode in ('bed', 'fireball', 'emerald', 'block', 'sky'):
             modern.flight_flags.clear()
             run(mode)

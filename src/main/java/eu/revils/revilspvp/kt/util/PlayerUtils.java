@@ -113,7 +113,8 @@ public final class PlayerUtils {
         Location start = player.getLocation().clone();
         Integer fireId = player.getFireTicks() > 0 || handle.isBurning() ? EntityUtils.fakeEntityId() : null;
 
-        double radius = Bukkit.getViewDistance() * 16;
+        // R4 used the server's furthest viewable block, one chunk inside the view distance.
+        double radius = MinecraftServer.getServer().getPlayerList().d();
         Set<Player> viewers = new HashSet<>();
         var packets = PacketEvents.getAPI().getPlayerManager();
         for (Entity nearby : player.getNearbyEntities(radius, radius, radius)) {

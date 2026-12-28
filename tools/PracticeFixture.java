@@ -183,7 +183,7 @@ public final class PracticeFixture extends JavaPlugin implements Listener {
                             || first.getLocation().distanceSquared(arena.getTeam2Spawn()) < 4, "arena spawn");
                     marker.setType(Material.GOLD_BLOCK, false);
                     check(marker.getType() == Material.GOLD_BLOCK, "arena marker");
-                    if (phase.equals("corpse")) {
+                    if (phase.equals("corpse") || phase.equals("farbody")) {
                         // Use the real damage/death path, not setHealth(0) or a simulated velocity.
                         // Allow the spectator's world change and viewer tracking to finish.
                         // This client reports onGround, so use the arena's ground-level spectator spawn.
@@ -194,6 +194,13 @@ public final class PracticeFixture extends JavaPlugin implements Listener {
                         var point = first.getLocation();
                         int sign = point.getX() < 87.5 ? 1 : -1;
                         check(second.teleport(point.add(sign * 2, 0, 0)), "corpse target");
+                        if (phase.equals("farbody")) {
+                            // The smoke world uses a view distance of 3. R4 sends at 32, not 48 blocks.
+                            check(Bukkit.getViewDistance() == 3, "unexpected smoke view distance");
+                            check(viewer.teleport(second.getLocation().add(40, 0, 0)), "distant spectator");
+                            check(viewer.canSee(second) && second.getNearbyEntities(48, 48, 48).contains(viewer)
+                                    && !second.getNearbyEntities(32, 32, 32).contains(viewer), "spectator range");
+                        }
                         var victim = ((CraftPlayer) second).getHandle();
                         second.setHealth(1.0);
                         victim.noDamageTicks = victim.invulnerableTicks = 0;
