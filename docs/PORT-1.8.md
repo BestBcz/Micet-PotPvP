@@ -37,6 +37,15 @@ python -B tools/r3-test.py --core $core --eula-agreed --lunar
 python -B tools/r3-test.py --core $core --eula-agreed --velocity "$core/reference-1.8/plugins/velocity.jar" --proxy-java "$env:JAVA21_HOME/bin/java.exe"
 ```
 
-测试脚本在回环地址使用三个独立的临时端口，分别运行内存 MongoDB 和两套内存 Redis。MicetPvP 使用固定库名 `MicetPvP`，只改 `Mongo.Database` 无法隔离数据。AquaCore 使用临时平面文件并关闭 Redis，qLib 使用测试模式。脚本还生成本次进程专用的转发密钥。整个目录位于核心的 `target/r3-smoke`，请勿复制到生产。
+脚本在回环地址运行内存 MongoDB 和三套临时 Redis，分别供 LocalRedis、BackboneRedis 和 AquaCore 使用。MicetPvP 使用固定库名 `MicetPvP`，只改 `Mongo.Database` 无法隔离数据。AquaCore 账号使用临时平面文件，qLib 使用测试模式。脚本为转发和机器人准入生成本次进程专用的密钥。整个目录位于核心的 `target/r3-smoke`，请勿复制到生产。
 
-本轮验证覆盖 312 个单元测试、4 个成品测试、三种协议同时登录与客户端实际收到的列表内容。未加载 HolographicDisplays，排行榜的交互路径使用自动化测试验证。临时内存服务不覆盖真实数据库的持久化、重启恢复、故障重试或历史数据清理。模拟客户端的正常登录不能证明反作弊误判率。
+在相邻项目 MineralBot-Velocity 的 port/1.8 分支用 Java 21 执行 `./gradlew :bot-velocity:shadowJar`。回到本项目，Java 17 启动后端并指定 Java 21 启动代理。
+
+```powershell
+$bot = "../MineralBot-Velocity/bot-velocity/build/libs/bot-velocity-6.7-SNAPSHOT-all.jar"
+python -B tools/r3-test.py --core $core --eula-agreed --velocity "$core/reference-1.8/plugins/velocity.jar" --proxy-java "$env:JAVA21_HOME/bin/java.exe" --lunar --bot $bot
+```
+
+`--bot` 自动开启 `--practice`，先通过机器人接口请求 NODEBUFF 并检查协议 5 机器人入场和清理。仅用 `--practice` 会跳过机器人场。两种方式都会让协议 4 的旁观者重新加入，安排协议 5 和 47 的玩家进入 NODEBUFF，完成死亡与重生，再复用同一场地进行 CLASSIC。选 Kit 和重生来自协议客户端，匹配、旁观、死亡和认输由临时插件驱动。每轮都修改地形，核对房间释放与快照还原，并读取上局持有的 Block 验证旧引用。
+
+本轮通过 312 个单元测试、5 个成品测试、三种协议同时登录与列表内容检查、机器人场和连续两场跨版本对局。未加载 HolographicDisplays，排行榜交互路径只使用自动化测试验证。临时内存服务不覆盖真实数据库的持久化、重启恢复、故障重试或历史数据清理。模拟客户端的正常登录不能证明反作弊准确率。

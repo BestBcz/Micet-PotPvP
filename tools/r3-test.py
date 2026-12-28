@@ -2,8 +2,13 @@
 import argparse
 from contextlib import contextmanager
 import io
+import json
+import shutil
+import tempfile
+import threading
 import os
 from pathlib import Path
+import struct
 import subprocess
 import sys
 import time
@@ -17,9 +22,15 @@ parser.add_argument('--plugins', type=Path, default=MP.parent)
 parser.add_argument('--dependencies', type=Path, default=HERE/'stores/target/dependency')
 parser.add_argument('--lunar', action='store_true')
 parser.add_argument('--velocity', type=Path)
+parser.add_argument('--practice', action='store_true', help='Include practice rounds and a reconnect')
+parser.add_argument('--bot', type=Path, help='Optional MineralBot Velocity all.jar for live practice checks')
 parser.add_argument('--proxy-java', type=Path, default=Path(os.environ['JAVA_HOME'])/'bin/java')
 parser.add_argument('--eula-agreed', action='store_true', required=True)
 args = parser.parse_args()
+if args.bot:
+    args.practice = True
+if args.bot and (not args.velocity or not args.bot.is_file()):
+    parser.error('--bot requires an existing all.jar and --velocity')
 sys.path.insert(0, str(args.core.resolve()/'tools/r3'))
 from disguise_test import Viewer
 from smoke import JAR, ROOT, backend, run_proxy, text, string, validate_jar
@@ -36,10 +47,10 @@ def stores():
                              HERE/'stores/TestStores.java'], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     try:
         answer = proc.stdout.readline().split()
-        if len(answer) != 4 or answer[0] != b'PORTS':
+        if len(answer) != 5 or answer[0] != b'PORTS':
             raise RuntimeError('Failed to start the three isolated stores')
         ports = list(map(int, answer[1:]))
-        if len(set(ports)) != 3 or min(ports) <= 0:
+        if len(set(ports)) != 4 or min(ports) <= 0:
             raise RuntimeError('Invalid ephemeral ports')
         yield ports
     finally:
@@ -53,6 +64,8 @@ def stores():
 
 
 def configure(plugins, ports):
+    if args.practice:
+        prepare_practice(plugins)
     (plugins.parent/'forwarding.secret').write_text(os.urandom(32).hex(), encoding='ascii')
     if args.lunar:
         lunar = plugins/'LunarClientAPI'
@@ -61,13 +74,14 @@ def configure(plugins, ports):
     folder = plugins/'MicetPvP'
     folder.mkdir()
     (folder/'config.yml').write_text(
+        'ServerName: lobby\n'
         f'Mongo:\n  Host: 127.0.0.1\n  Port: {ports[0]}\n  Auth:\n    Enabled: false\n'
         f'LocalRedis:\n  Host: 127.0.0.1\n  Port: {ports[1]}\n'
         f'BackboneRedis:\n  Host: 127.0.0.1\n  Port: {ports[2]}\n', encoding='utf-8')
     folder = plugins/'AquaCore'
     folder.mkdir()
     (folder/'database.yml').write_text(
-        'DATABASE-TYPE: FLAT_FILE\nREDIS:\n  ENABLED: false\n  HOST: 127.0.0.2\n  PORT: 1\n  PASSWORD: ""\n')
+        f'DATABASE-TYPE: FLAT_FILE\nREDIS:\n  ENABLED: true\n  HOST: 127.0.0.1\n  PORT: {ports[3]}\n  PASSWORD: ""\n')
     (folder/'discord.yml').write_text('discord_web_hook:\n  enabled: false\n')
     with zipfile.ZipFile(AQUA) as jar:
         config = jar.read('settings.yml').decode('utf-8').replace('\r\n', '\n')
@@ -88,6 +102,8 @@ class TabViewer(Viewer):
         self.rows = {}
         self.headers = []
         self.slots = None
+        self.awaiting_respawn = False
+        self.respawns = 0
         super().__init__(port, protocol)
 
     def receive(self):
@@ -95,6 +111,12 @@ class TabViewer(Viewer):
         data = pkt.getvalue()[pkt.tell():]
         if k == 1:
             self.slots = data[7]
+        if k == 6 and struct.unpack('>f', data[:4])[0] <= 0 and not self.awaiting_respawn:
+            self.awaiting_respawn = True
+            self.send(0x16, b'\0')
+        if k == 7 and self.awaiting_respawn:
+            self.awaiting_respawn = False
+            self.respawns += 1
         if k == 0x47:
             self.headers.append(data)
         if k == 0x38 and self.protocol != 47:
@@ -105,6 +127,100 @@ class TabViewer(Viewer):
             else:
                 self.rows.pop(name, None)
         return k, pkt
+
+
+def prepare_practice(plugins):
+    world = plugins.parent/'world'
+    world.mkdir()
+    (world/'schematics.json').write_text(json.dumps([dict(name='TestGrid', enabled=True, gridIndex=1)]))
+
+    def spawn(x, yaw):
+        return dict(world='world', x=x, y=4, z=87.5, yaw=yaw, pitch=0)
+
+    bounds = dict(worldName='world', lowerX=80, lowerY=0, lowerZ=80, upperX=95, upperY=16, upperZ=95)
+    arena = dict(schematic='TestGrid', copy=1, bounds=bounds, team1Spawn=spawn(83.5, -90),
+                 team2Spawn=spawn(92.5, 90), spectatorSpawn=spawn(87.5, 0), eventSpawns=[])
+    (world/'arenaInstances.json').write_text(json.dumps([arena]))
+    with tempfile.TemporaryDirectory() as tmp:
+        directory = Path(tmp)
+        cp = os.pathsep.join(str(p) for p in [JAR, *args.plugin])
+        subprocess.run([Path(os.environ['JAVA_HOME'])/'bin/javac', '--release', '17', '-proc:none',
+                        '-classpath', cp, '-d', directory, HERE/'PracticeFixture.java'], check=True)
+        with zipfile.ZipFile(plugins/'PracticeFixture.jar', 'w') as plugin:
+            plugin.writestr('plugin.yml', 'name: PracticeFixture\nmain: PracticeFixture\nversion: 1\n'
+                            'depend: [MicetPvP, packetevents]\ncommands:\n  practiceprobe: {}\n')
+            for cls in directory.glob('PracticeFixture*.class'):
+                plugin.write(cls, cls.name)
+
+
+def configure_proxy(proxy):
+    # Only the random secret of this disposable server is shared with this proxy.
+    shutil.copyfile(proxy.parent/'forwarding.secret', proxy/'forwarding.secret')
+    plugin = proxy/'plugins/bot-velocity'
+    plugin.mkdir(parents=True)
+    shutil.copyfile(args.bot, plugin.parent/'bot-velocity.jar')
+    (plugin/'config.properties').write_text(
+        'bungeeguard-secret-file=../../forwarding.secret\nbot-forwarded-ip=127.0.0.1\n', encoding='ascii')
+
+
+def practice(port, players, lines, command, healthy):
+    # The three-slot fixture allows two normal players while the actual bot connects.
+    players.pop(0).close()
+    failures = []
+    stop = threading.Event()
+
+    def pump(client):
+        try:
+            while not stop.is_set():
+                started = time.monotonic()
+                client.wait_for(set(), lambda: stop.is_set() or time.monotonic() - started > 2)
+        except Exception as exc:
+            if not stop.is_set():
+                failures.append(exc)
+
+    def run(phase):
+        command('practiceprobe ' + phase)
+        selected = False
+        deadline = time.monotonic() + 38
+        while time.monotonic() < deadline:
+            healthy()
+            if not selected and any(('SELECT_KIT ' + phase).encode() in line for line in lines):
+                selected = True
+                for client in players:
+                    if client.protocol == 47 or (phase != 'bot' and client.protocol == 5):
+                        # Select the first kit with the normal held slot / use-item packets.
+                        client.send(9, b'\x00\x00')
+                        pos = b'\xff' * (8 if client.protocol == 47 else 9)
+                        tag = b'\0' if client.protocol == 47 else b'\xff\xff'
+                        client.send(8, pos + b'\xff' + struct.pack('>hbh', 403, 1, 0) + tag + bytes(3))
+            if failures:
+                raise failures[0]
+            if any(b'AssertionError' in line or b'generated an exception' in line for line in lines):
+                raise RuntimeError('Practice fixture error, see disposable console.log')
+            if any(('PRACTICE_OK ' + phase + ' ').encode() in line for line in lines):
+                print('PASS practice', phase, flush=True)
+                return
+            time.sleep(.2)
+        raise TimeoutError(phase)
+
+    try:
+        for player in players:
+            threading.Thread(target=pump, args=(player,), daemon=True).start()
+        time.sleep(1.2)
+        if args.bot:
+            run('bot')
+            assert any(b'PRACTICE_BOT_JOIN protocol=5' in line for line in lines)
+        else:
+            time.sleep(4.2)
+        players.append(TabViewer(port, 4))
+        threading.Thread(target=pump, args=(players[-1],), daemon=True).start()
+        time.sleep(2)
+        run('mixed')
+        legacy = next(c for c in players if c.protocol == 5)
+        assert legacy.respawns == 1 and not legacy.awaiting_respawn, 'missing legacy respawn'
+        run('replay')
+    finally:
+        stop.set()
 
 
 def main():
@@ -132,13 +248,17 @@ def main():
         players = []
 
         def healthy():
-            if any(b'ERROR]' in ln or b'Exception:' in ln or b'WARN]: java.' in ln or
+            if proxy is not None and b'ERROR]' in (folder/'velocity/console.log').read_bytes():
+                raise RuntimeError('Check the disposable velocity/console.log')
+            if any(b'Match win migration failed' in ln or b'LinkageError' in ln or b'NoSuchMethodError' in ln
+                   or b'ERROR]' in ln or b'Exception:' in ln or b'WARN]: java.' in ln or
                    b'[MicetPvP] Disabling' in ln for ln in lines):
                 raise RuntimeError('Check the disposable console.log')
 
         try:
             if args.velocity:
-                proxy, port = run_proxy(folder, args, port, None)
+                proxy, port = run_proxy(folder, args, port, None,
+                                        configure_proxy=configure_proxy if args.bot else None)
             time.sleep(1)
             healthy()
             for protocol in (4, 5, 47):
@@ -148,6 +268,7 @@ def main():
                 print('joined', protocol, flush=True)
                 healthy()
             time.sleep(2.5)
+            assert any(b'[AquaCore] Redis: Enabled' in line for line in lines)
             assert any(b'[MicetPvP] Unified bot cleanup registered' in line for line in lines)
             assert any(b'Bot admission protocol=2 secret-loaded=true' in line for line in lines)
             assert not any(b'lost connection:' in line for line in lines)
@@ -165,7 +286,9 @@ def main():
                 else:
                     assert viewer.slots == 60
                     assert set(viewer.rows) == {f'§0§0§0§0§0§{i // 16:x}§{i % 16:x}§r' for i in range(60)}
-            print('PASS mixed R3 tab with ViaRewind, Grim, PacketEvents and practice plugins')
+            print('PASS mixed R3 tab with ViaRewind, Grim, PacketEvents and practice plugins', flush=True)
+            if args.practice:
+                practice(port, players, lines, command, healthy)
         finally:
             for viewer in players:
                 viewer.close()
