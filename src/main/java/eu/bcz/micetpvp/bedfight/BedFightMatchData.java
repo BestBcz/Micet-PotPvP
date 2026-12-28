@@ -237,7 +237,7 @@ public final class BedFightMatchData {
         if (team == null || !isBedAlive(team)) {
             match.markDead(player);
             match.addSpectator(player, null, true);
-            player.teleport(player.getLocation().add(0, 2, 0));
+            match.teleportAfterDeath(player, match.isVoidFall(player, getVoidY(player)));
             return;
         }
 
@@ -336,7 +336,7 @@ public final class BedFightMatchData {
         player.updateInventory();
 
         match.addSpectator(player, null, true);
-        player.teleport(player.getLocation().add(0, 2, 0));
+        match.teleportAfterDeath(player, match.isVoidFall(player, getVoidY(player)));
         player.setAllowFlight(true);
         player.setFlying(true);
         player.sendMessage(ChatColor.WHITE + "You will respawn in 3 seconds.");

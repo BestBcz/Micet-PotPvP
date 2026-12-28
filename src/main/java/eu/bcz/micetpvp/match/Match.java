@@ -93,6 +93,7 @@ public final class Match {
     private final List<MatchTeam> teams; // immutable so @Getter is ok
     private final Map<UUID, PostMatchPlayer> postMatchPlayers = new HashMap<>();
     private final Set<UUID> spectators = new HashSet<>();
+    private transient UUID fallingPlayer;
     private final transient Set<UUID> returnedToLobbyEarly = new HashSet<>();
 
     @Getter
@@ -291,13 +292,8 @@ public final class Match {
 
                 Location spawn = getSpawnLocation(team);
 
-                if (isSpectator(playerUuid)) {
-                    player.setAllowFlight(true);
-                    player.setFlying(true);
-                } else {
-                    player.setAllowFlight(false);
-                    player.setFlying(false);
-                }
+                player.setAllowFlight(false);
+                player.setFlying(false);
 
                 player.teleport(spawn);
                 player.getInventory().setHeldItemSlot(0);
@@ -722,8 +718,12 @@ public final class Match {
             InventoryUtils.resetInventoryDelayed(player);
         }
         
-        player.setAllowFlight(true);
-        player.setFlying(true); // called after PlayerUtils reset, make sure they don't fall out of the sky
+        // resetInventory grounded the player. The three respawn modes enable
+        // flight themselves when entering their countdown, never on elimination.
+        if (!fromMatch) {
+            player.setAllowFlight(true);
+            player.setFlying(true);
+        }
         
         // Only add cooldown if not in ENDING state - allows immediate use of rematch/requeue items
         if (state != MatchState.ENDING) {
@@ -784,6 +784,44 @@ public final class Match {
                 online.sendMessage(message);
             }
         }
+    }
+
+    // PlayerMoveEvent still exposes the previous position through getLocation().
+    // Carry the threshold crossing through the synchronous death event. In
+    // BlockFight the same penalty can also eliminate teammates on solid ground.
+    public void handleVoidFall(Player player) {
+        UUID previous = fallingPlayer;
+        fallingPlayer = player.getUniqueId();
+        try {
+            if (blockFightData != null) {
+                blockFightData.handleVoidFall(player);
+            } else {
+                player.setHealth(0.0D);
+            }
+        } finally {
+            fallingPlayer = previous;
+        }
+    }
+
+    public boolean isVoidFall(Player player, int voidY) {
+        if (player.getUniqueId().equals(fallingPlayer)) return true;
+        int y = player.getLocation().getBlockY();
+        return y <= voidY || y < arena.getBounds().getLowerY();
+    }
+
+    public Location getSpectatorReturn(Player player) {
+        UUID uuid = player.getUniqueId();
+        MatchTeam team = getPreviousTeam(uuid);
+        if (team != null && isSpectator(uuid) && !isRespawning(uuid)) {
+            // The spectator spawn can be suspended over the void.
+            return getSpawnLocation(team);
+        }
+        return arena.getSpectatorSpawn();
+    }
+
+    public void teleportAfterDeath(Player player, boolean inVoid) {
+        Location target = inVoid ? getSpectatorReturn(player) : player.getLocation().add(0, 2, 0);
+        if (target != null) player.teleport(target);
     }
 
     public void markDead(Player player) {

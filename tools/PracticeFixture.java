@@ -10,6 +10,13 @@ import eu.bcz.micetpvp.match.MatchTeam;
 import java.util.List;
 import java.util.UUID;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -22,9 +29,43 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 
 /** Only packaged by tools/r3-test.py in a fresh server with disposable stores. */
-public final class PracticeFixture extends JavaPlugin {
+public final class PracticeFixture extends JavaPlugin implements Listener {
     private Arena arena;
     private Match previous;
+    private Player eliminated;
+    private int lobbyTrips;
+    private int arenaReturns;
+
+    @Override public void onEnable() {
+        Bukkit.getPluginManager().registerEvents(this, this);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTeleport(PlayerTeleportEvent event) {
+        if (event.getPlayer() != eliminated) return;
+        if (!arena.getBounds().contains(event.getTo())) lobbyTrips++;
+        else if (lobbyTrips > 0) arenaReturns++;
+    }
+
+    private void fall(Player player, int voidY, boolean lastLife) {
+        // R3 fires PlayerMoveEvent while getLocation() still reports the previous position.
+        Location edge = player.getLocation();
+        edge.setY(voidY + 1);
+        check(player.teleport(edge), "cannot stage void fall");
+        if (lastLife) {
+            eliminated = player;
+            lobbyTrips = arenaReturns = 0;
+        }
+        Bukkit.getPluginManager().callEvent(new PlayerMoveEvent(player, edge, edge.clone().subtract(0, 1, 0)));
+    }
+
+    private void checkElimination(Match round, Player player) {
+        check(round.getState() == MatchState.ENDING && round.isSpectator(player.getUniqueId()), "missing elimination");
+        check(player.getHealth() > 0 && !player.isDead(), "match player really died");
+        check(!player.getAllowFlight() && !player.isFlying(), "eliminated player can fly");
+        check(arena.getBounds().contains(player.getLocation()), "elimination outside arena " + player.getLocation());
+    }
+
     private final BotDuelHandler bots = BotDuelHandler.getInstance();
 
     private static void check(boolean pass, String detail) {
@@ -70,7 +111,34 @@ public final class PracticeFixture extends JavaPlugin {
         Block marker = arenas.getArenaWorld().getBlockAt(82, 4, 82);
         check(marker.getType() == Material.AIR, "arena not reset");
         check(plugin.getMatchWinService().isReady(), "Match wins service unavailable");
-        KitType selected = kit(replay ? "CLASSIC" : "NODEBUFF");
+        boolean bed = phase.equals("bed");
+        boolean fireball = phase.equals("fireball");
+        boolean emerald = phase.equals("emerald");
+        boolean block = phase.equals("block");
+        boolean sky = phase.equals("sky");
+        boolean respawnMode = bed || fireball || emerald;
+        boolean voidMode = respawnMode || block || sky;
+        var schematic = arenas.getSchematic("TestGrid");
+        schematic.setBedFightOnly(bed);
+        schematic.setFireballFightOnly(fireball);
+        schematic.setEmeraldRushOnly(emerald);
+        schematic.setBlockFightOnly(block);
+        schematic.setSkyWarsOnly(sky);
+        if (respawnMode) {
+            for (int x : new int[]{84, 91}) {
+                arenas.getArenaWorld().getBlockAt(x, 4, 86).setType(emerald ? Material.EMERALD_BLOCK : Material.BED_BLOCK, false);
+            }
+        }
+        KitType selected = kit(switch (phase) {
+            case "bed" -> "BEDFIGHT";
+            case "fireball" -> "FIREBALLFIGHT";
+            case "emerald" -> "EMERALDRUSH";
+            case "block" -> "BLOCKFIGHT";
+            case "sky" -> "SKYWARS";
+            case "replay" -> "CLASSIC";
+            default -> "NODEBUFF";
+        });
+        selected.setHealthShown(!bot);
         if (bot) {
             check(bots.requestBotDuel(first, selected, BotDifficulty.NORMAL) != null, "bot request");
         } else {
@@ -83,6 +151,9 @@ public final class PracticeFixture extends JavaPlugin {
             private Match round;
             private UUID botId;
             private boolean played;
+            private int activeTicks;
+            private boolean waitingForRespawn;
+            private int voidY;
 
             @Override public void run() {
                 ticks++;
@@ -102,6 +173,7 @@ public final class PracticeFixture extends JavaPlugin {
                     }
                 }
                 if (!played && round.getState() == MatchState.IN_PROGRESS) {
+                    if (++activeTicks < 5) return; // allow the delayed below-name objective to initialize
                     check(selected.getId().toLowerCase(java.util.Locale.ROOT).equals(first.getMisplaceKit()), "active combat kit");
                     check(first.getInventory().getItem(0).getType() == selected.getDefaultInventory()[0].getType(),
                             "kit inventory " + first.getInventory().getItem(0));
@@ -112,20 +184,55 @@ public final class PracticeFixture extends JavaPlugin {
                     marker.setType(Material.GOLD_BLOCK, false);
                     check(marker.getType() == Material.GOLD_BLOCK, "arena marker");
                     if (!bot) {
+                        first.setHealth(13.5);
+                        ((CraftPlayer) first).getHandle().setAbsorptionHearts(2F);
                         round.addSpectator(viewer, first);
                         check(matches.getMatchSpectating(viewer) == round && round.isSpectator(viewer.getUniqueId()),
                                 "spectator join");
+                        check(viewer.getAllowFlight() && viewer.isFlying(), "external spectator lost flight");
                         round.removeSpectator(viewer);
+                        ((CraftPlayer) first).getHandle().setAbsorptionHearts(0F);
+                        first.setHealth(first.getMaxHealth());
                         check(matches.getMatchSpectating(viewer) == null, "spectator cleanup");
                     }
                     played = true;
-                    if (bot || replay) {
+                    if (respawnMode) {
+                        voidY = bed ? round.getBedFightData().getVoidY(first)
+                                : fireball ? round.getFireballFightData().getVoidY(first)
+                                : round.getEmeraldRushData().getVoidY(first);
+                        fall(first, voidY, false);
+                        check(round.isRespawning(first) && first.getAllowFlight() && first.isFlying(), "no respawn flight");
+                        waitingForRespawn = true;
+                    } else if (block || sky) {
+                        if (block) {
+                            var data = round.getBlockFightData();
+                            int hits = data.getHitLimit() - data.getVoidPenaltyHits();
+                            for (int i = 0; i < hits; i++) check(!data.recordValidHit(second, first), "early win");
+                            check(data.getHitsRemaining(first.getUniqueId()) == data.getVoidPenaltyHits(), "penalty threshold");
+                        }
+                        fall(first, block ? round.getBlockFightData().getVoidY(first) : round.getSkyWarsData().getVoidY(first), true);
+                        checkElimination(round, first);
+                    } else if (bot || replay) {
                         check(round.forfeit(first), "forfeit failed");
                         if (!round.returnPostMatchPlayerToLobby(first)) plugin.getLobbyHandler().returnToLobby(first);
                     } else {
                         second.setHealth(0.0);
+                        checkElimination(round, second);
                     }
                     return;
+                }
+                if (waitingForRespawn && !round.isRespawning(first)) {
+                    waitingForRespawn = false;
+                    check(!first.getAllowFlight() && !first.isFlying(), "flight after respawn");
+                    MatchTeam team = round.getTeam(first.getUniqueId());
+                    if (bed) round.getBedFightData().destroyBed(second, team);
+                    if (fireball) round.getFireballFightData().destroyBed(second, team);
+                    if (emerald) check(round.getEmeraldRushData().isFinalLife(team), "expected last life");
+                    fall(first, voidY, true);
+                    checkElimination(round, first);
+                }
+                if (played && round.getState() == MatchState.ENDING && !bot && !replay) {
+                    checkElimination(round, voidMode ? first : second);
                 }
                 if (round.getState() == MatchState.TERMINATED && (!bot || Bukkit.getPlayer(botId) == null)) {
                     check(played && round.getWinner() != null, "winner missing");
@@ -134,6 +241,12 @@ public final class PracticeFixture extends JavaPlugin {
                     check(restored == Material.AIR, "snapshot failed " + restored);
                     check(marker.getType() == Material.AIR, "stale block after reload " + marker.getType());
                     check(!bot || bots.getBotMatch(botId) == null, "stale bot match");
+                    if (voidMode) {
+                        check(round.getWinner().getAllMembers().contains(second.getUniqueId()), "wrong winner");
+                        check(!waitingForRespawn && lobbyTrips == 1 && arenaReturns == 0,
+                                "void teleport sequence " + lobbyTrips + "/" + arenaReturns);
+                        eliminated = null;
+                    }
                     previous = round;
                     getLogger().info("PRACTICE_OK " + phase + " " + selected.getId());
                     cancel();

@@ -601,7 +601,7 @@ public final class EmeraldRushMatchData {
         if (consumeLifeForDeath(team)) {
             match.markDead(player);
             match.addSpectator(player, null, true);
-            teleportAfterDeath(player);
+            match.teleportAfterDeath(player, match.isVoidFall(player, getVoidY(player)));
             return;
         }
 
@@ -685,7 +685,7 @@ public final class EmeraldRushMatchData {
         player.updateInventory();
 
         match.addSpectator(player, null, true);
-        teleportAfterDeath(player);
+        match.teleportAfterDeath(player, match.isVoidFall(player, getVoidY(player)));
         player.setAllowFlight(true);
         player.setFlying(true);
 
@@ -696,19 +696,6 @@ public final class EmeraldRushMatchData {
         BukkitTask respawnTask = Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(),
                 () -> respawn(player), delayTicks);
         scheduledTasks.add(respawnTask);
-    }
-
-    private void teleportAfterDeath(Player player) {
-        Location loc = player.getLocation();
-        boolean inVoid = loc != null
-                && (loc.getBlockY() <= getVoidY(player)
-                || (match.getArena() != null && match.getArena().getBounds() != null
-                && loc.getBlockY() < match.getArena().getBounds().getLowerY()));
-        if (inVoid && match.getArena() != null && match.getArena().getSpectatorSpawn() != null) {
-            player.teleport(match.getArena().getSpectatorSpawn());
-        } else if (loc != null) {
-            player.teleport(loc.add(0, 2, 0));
-        }
     }
 
     private void respawn(Player player) {

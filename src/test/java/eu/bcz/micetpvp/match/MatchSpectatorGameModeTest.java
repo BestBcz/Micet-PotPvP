@@ -158,15 +158,17 @@ public class MatchSpectatorGameModeTest {
     }
 
     @Test
-    public void inMatchDeathSpectatorStaysInSurvivalWithFlight() {
+    public void eliminatedPlayerStaysInSurvivalWithoutFlight() {
         Player player = mockPlayer(GameMode.SURVIVAL);
 
         match.addSpectator(player, null, true);
 
         verify(player, never()).setGameMode(GameMode.CREATIVE);
         verify(player, never()).setGameMode(GameMode.SURVIVAL); // already SURVIVAL -> no gameMode packet!
-        verify(player).setAllowFlight(true);
-        verify(player).setFlying(true);
+        verify(player).setAllowFlight(false);
+        verify(player).setFlying(false);
+        verify(player, never()).setAllowFlight(true);
+        verify(player, never()).setFlying(true);
     }
 
     @Test

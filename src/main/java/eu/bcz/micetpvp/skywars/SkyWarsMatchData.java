@@ -91,11 +91,7 @@ public final class SkyWarsMatchData {
 
     public void handleDeath(PlayerDeathEvent event) {
         Player player = event.getEntity();
-        Location loc = player.getLocation();
-        boolean inVoid = loc != null
-                && (loc.getBlockY() <= getVoidY(player)
-                || (match.getArena() != null && match.getArena().getBounds() != null
-                && loc.getBlockY() < match.getArena().getBounds().getLowerY()));
+        boolean inVoid = match.isVoidFall(player, getVoidY(player));
 
         if (inVoid) {
             event.setKeepInventory(true);
@@ -112,11 +108,7 @@ public final class SkyWarsMatchData {
         }
         match.addSpectator(player, null, true);
 
-        if (inVoid && match.getArena() != null && match.getArena().getSpectatorSpawn() != null) {
-            player.teleport(match.getArena().getSpectatorSpawn());
-        } else if (loc != null) {
-            player.teleport(loc.add(0, 2, 0));
-        }
+        match.teleportAfterDeath(player, inVoid);
 
         if (match.getState() == MatchState.ENDING) {
             event.getDrops().removeIf(i -> i.getType() == Material.POTION || i.getType() == Material.GLASS_BOTTLE

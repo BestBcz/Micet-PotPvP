@@ -10,7 +10,10 @@ import eu.bcz.micetpvp.match.event.MatchSpectatorJoinEvent;
 import eu.bcz.micetpvp.match.event.MatchSpectatorLeaveEvent;
 import eu.bcz.micetpvp.match.event.MatchStartEvent;
 import eu.bcz.micetpvp.match.event.MatchTerminateEvent;
+import net.minecraft.server.v1_8_R3.IScoreboardCriteria;
 import net.minecraft.server.v1_8_R3.PacketPlayOutScoreboardScore;
+import net.minecraft.server.v1_8_R3.ScoreboardObjective;
+import net.minecraft.server.v1_8_R3.ScoreboardScore;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer;
@@ -25,7 +28,6 @@ import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Scoreboard;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -40,6 +42,10 @@ import java.util.UUID;
 public final class MatchHealthDisplayListener implements Listener {
 
     private static final String OBJECTIVE_NAME = "HealthDisplay";
+    // This board only supplies the typed R3 packet constructors. Never add the
+    // scores to a shared Bukkit board, where other matches could see them.
+    private final net.minecraft.server.v1_8_R3.Scoreboard packetBoard = new net.minecraft.server.v1_8_R3.Scoreboard();
+    private final ScoreboardObjective packetObjective = packetBoard.registerObjective(OBJECTIVE_NAME, IScoreboardCriteria.b);
     private static MatchHealthDisplayListener instance;
     private final Map<UUID, Match> objectiveOwners = new HashMap<>();
 
@@ -104,9 +110,7 @@ public final class MatchHealthDisplayListener implements Listener {
 
         // remove the dead player's scores
         if (usesHealthDisplay(match)) {
-            for (Player viewer : getRecipients(match)) {
-                clear(viewer, player);
-            }
+            sendScore(match, new PacketPlayOutScoreboardScore(player.getDisguisedName(), packetObjective));
         }
     }
 
@@ -183,36 +187,25 @@ public final class MatchHealthDisplayListener implements Listener {
         }
 
         for (Player target : getPlayers(match)) {
-            try {
-                PacketPlayOutScoreboardScore packet = new PacketPlayOutScoreboardScore();
-                aField.set(packet, target.getDisguisedName());
-                bField.set(packet, OBJECTIVE_NAME);
-                cField.set(packet, getDisplayScore(target, match));
-                dField.set(packet, 0);
-
-                ((CraftPlayer) viewer).getHandle().playerConnection.sendPacket(packet);
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
+            ((CraftPlayer) viewer).getHandle().playerConnection.sendPacket(scorePacket(target, match));
         }
     }
 
-    private void sendToAll(Player target, Match match) {
-        try {
-            PacketPlayOutScoreboardScore packet = new PacketPlayOutScoreboardScore();
-            aField.set(packet, target.getDisguisedName());
-            bField.set(packet, OBJECTIVE_NAME);
-            cField.set(packet, getDisplayScore(target, match));
-            dField.set(packet, 0);
+    private PacketPlayOutScoreboardScore scorePacket(Player target, Match match) {
+        ScoreboardScore score = new ScoreboardScore(packetBoard, packetObjective, target.getDisguisedName());
+        score.setScore(getDisplayScore(target, match));
+        return new PacketPlayOutScoreboardScore(score);
+    }
 
-            for (Player viewer : getRecipients(match)) {
-                if (objectiveOwners.get(viewer.getUniqueId()) != match) {
-                    continue;
-                }
+    private void sendToAll(Player target, Match match) {
+        sendScore(match, scorePacket(target, match));
+    }
+
+    private void sendScore(Match match, PacketPlayOutScoreboardScore packet) {
+        for (Player viewer : getRecipients(match)) {
+            if (objectiveOwners.get(viewer.getUniqueId()) == match) {
                 ((CraftPlayer) viewer).getHandle().playerConnection.sendPacket(packet);
             }
-        } catch (Exception e) {
-            e.printStackTrace();
         }
     }
 
@@ -284,10 +277,6 @@ public final class MatchHealthDisplayListener implements Listener {
         return false;
     }
 
-    private void clear(Player viewer, Player target) {
-        viewer.getScoreboard().resetScores(target.getDisguisedName());
-    }
-
     private List<Player> getRecipients(Match match) {
         List<Player> recipients = new ArrayList<>();
         recipients.addAll(getPlayers(match));
@@ -337,28 +326,4 @@ public final class MatchHealthDisplayListener implements Listener {
     private boolean usesHealthDisplay(Match match) {
         return BoxingRules.isBoxing(match) || match.getBlockFightData() != null || match.getKitType().isHealthShown();
     }
-
-    private static Field aField = null;
-    private static Field bField = null;
-    private static Field cField = null;
-    private static Field dField = null;
-
-    static {
-        try {
-            aField = PacketPlayOutScoreboardScore.class.getDeclaredField("a");
-            aField.setAccessible(true);
-
-            bField = PacketPlayOutScoreboardScore.class.getDeclaredField("b");
-            bField.setAccessible(true);
-
-            cField = PacketPlayOutScoreboardScore.class.getDeclaredField("c");
-            cField.setAccessible(true);
-
-            dField = PacketPlayOutScoreboardScore.class.getDeclaredField("d");
-            dField.setAccessible(true);
-        } catch (NoSuchFieldException e) {
-            e.printStackTrace();
-        }
-    }
-
 }

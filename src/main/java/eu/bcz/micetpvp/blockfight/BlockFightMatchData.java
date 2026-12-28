@@ -329,12 +329,7 @@ public final class BlockFightMatchData {
         clearLoserInventory(player);
         match.addSpectator(player, null, true);
 
-        Location target = isBelowArena(player)
-                ? match.getArena().getSpectatorSpawn()
-                : player.getLocation().add(0, 2, 0);
-        if (target != null) {
-            player.teleport(target);
-        }
+        match.teleportAfterDeath(player, match.isVoidFall(player, getVoidY(player)));
     }
 
     private static void clearLoserInventory(Player player) {
@@ -359,19 +354,6 @@ public final class BlockFightMatchData {
         MatchTeam victimTeam = match.getPreviousTeam(victim.getUniqueId());
         MatchTeam candidateTeam = match.getPreviousTeam(candidate.getUniqueId());
         return victimTeam != null && candidateTeam != null && victimTeam != candidateTeam;
-    }
-
-    private boolean isBelowArena(Player player) {
-        if (player == null || player.getLocation() == null) {
-            return false;
-        }
-        int y = player.getLocation().getBlockY();
-        if (y <= getVoidY(player)) {
-            return true;
-        }
-        return match.getArena() != null
-                && match.getArena().getBounds() != null
-                && y < match.getArena().getBounds().getLowerY();
     }
 
     /**

@@ -34,7 +34,7 @@ if args.bot and (not args.velocity or not args.bot.is_file()):
     parser.error('--bot requires an existing all.jar and --velocity')
 sys.path.insert(0, str(args.core.resolve()/'tools/r3'))
 from disguise_test import Viewer
-from smoke import JAR, ROOT, backend, run_proxy, text, string, validate_jar
+from smoke import JAR, ROOT, backend, run_proxy, text, string, number, validate_jar
 from packet_stack import PROVIDER, TARGET, LITE, verify
 
 AQUA = args.plugins/'AquaCore/release/AquaCore.jar'
@@ -80,6 +80,7 @@ def configure(plugins, ports):
     folder.mkdir()
     (folder/'config.yml').write_text(
         'ServerName: lobby\n'
+        'Modes:\n  EmeraldRush:\n    StartingLives: 2\n'
         f'Mongo:\n  Host: 127.0.0.1\n  Port: {ports[0]}\n  Auth:\n    Enabled: false\n'
         f'LocalRedis:\n  Host: 127.0.0.1\n  Port: {ports[1]}\n'
         f'BackboneRedis:\n  Host: 127.0.0.1\n  Port: {ports[2]}\n', encoding='utf-8')
@@ -110,6 +111,10 @@ class TabViewer(Viewer):
         self.slots = None
         self.awaiting_respawn = False
         self.respawns = 0
+        self.respawn_packets = 0
+        self.health_scores = []
+        self.below_name = False
+        self.flight_flags = []
         super().__init__(port, protocol)
 
     def receive(self):
@@ -122,9 +127,21 @@ class TabViewer(Viewer):
         if k == 6 and struct.unpack('>f', data[:4])[0] <= 0 and not self.awaiting_respawn:
             self.awaiting_respawn = True
             self.send(0x16, b'\0')
+        if k == 7:
+            self.respawn_packets += 1
         if k == 7 and self.awaiting_respawn:
             self.awaiting_respawn = False
             self.respawns += 1
+        if k == 0x39:
+            self.flight_flags.append(data[0] & 6)
+        if k == 0x3d and data[:1] == b'\x02' and text(io.BytesIO(data[1:])) == 'HealthDisplay':
+            self.below_name = True
+        if k == 0x3c and b'HealthDisplay' in data:
+            score = io.BytesIO(data)
+            target = text(score)
+            if score.read(1) == b'\0' and text(score) == 'HealthDisplay':
+                value = number(score) if self.protocol == 47 else int.from_bytes(score.read(4), 'big')
+                self.health_scores.append((target, value))
         if k == 0x47:
             self.headers.append(data)
         if k == 0x38 and self.protocol != 47:
@@ -273,9 +290,29 @@ def practice(port, players, lines, command, healthy):
         players.append(TabViewer(port, 4))
         threading.Thread(target=pump, args=(players[-1],), daemon=True).start()
         time.sleep(2)
-        run('mixed')
+        modern = next(c for c in players if c.protocol == 47)
         legacy = next(c for c in players if c.protocol == 5)
-        assert legacy.respawns == 1 and not legacy.awaiting_respawn, 'missing legacy respawn'
+        legacy.flight_flags.clear()
+        before = [client.respawn_packets for client in (legacy, modern)]
+        run('mixed')
+        for client in players:
+            assert client.below_name and ('Test47', 16) in client.health_scores, (client.protocol, client.health_scores)
+            if client.protocol != 4:
+                for score in (20, 14):
+                    assert ('Test47', score) in client.health_scores, (client.protocol, client.health_scores)
+        assert not any(legacy.flight_flags), legacy.flight_flags
+        print('PASS below-name scores and grounded elimination', flush=True)
+        for mode in ('bed', 'fireball', 'emerald', 'block', 'sky'):
+            modern.flight_flags.clear()
+            run(mode)
+            if mode in ('bed', 'fireball', 'emerald'):
+                assert 6 in modern.flight_flags and modern.flight_flags[-1] == 0, (mode, modern.flight_flags)
+            else:
+                assert not any(modern.flight_flags), (mode, modern.flight_flags)
+        for client, baseline in zip((legacy, modern), before):
+            assert client.respawns == 0 and not client.awaiting_respawn, ('death screen', client.protocol)
+            assert client.respawn_packets == baseline, ('unexpected respawn', client.protocol, baseline, client.respawn_packets)
+        print('PASS respawn flight, void defeat without death screen and single lobby return', flush=True)
         run('replay')
     finally:
         stop.set()
