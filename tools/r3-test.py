@@ -104,6 +104,7 @@ def configure(plugins, ports):
 
 class TabViewer(Viewer):
     def __init__(self, port, protocol):
+        self.first_inventory = None
         self.rows = {}
         self.headers = []
         self.slots = None
@@ -114,6 +115,8 @@ class TabViewer(Viewer):
     def receive(self):
         k, pkt = super().receive()
         data = pkt.getvalue()[pkt.tell():]
+        if k == 0x30 and data[:1] == b'\0' and self.first_inventory is None:
+            self.first_inventory = data
         if k == 1:
             self.slots = data[7]
         if k == 6 and struct.unpack('>f', data[:4])[0] <= 0 and not self.awaiting_respawn:
@@ -135,6 +138,12 @@ class TabViewer(Viewer):
 
 
 def check_menus(client):
+    # A later SetSlot or WindowItems must not mask an empty first login snapshot.
+    first_inventory = client.first_inventory
+    assert first_inventory and first_inventory[:3] == b'\x00\x00\x2d', client.protocol
+    for item in (267, 276, 345, 340):  # Queue swords, compass and settings book
+        assert struct.pack('>hbh', item, 1, 0) in first_inventory, (client.protocol, item)
+
     def opened(expected_size):
         packet = io.BytesIO(client.wait_for({0x2d}))
         window = packet.read(1)
@@ -175,7 +184,7 @@ def check_menus(client):
     assert book != child and preferences != settings
     client.send(0x0d, child)
     client.send(9, b'\0\0')
-    print('PASS', client.protocol, 'command, compass, settings and preferences windows', flush=True)
+    print('PASS', client.protocol, 'first hotbar, command, compass, settings and preferences windows', flush=True)
 
 
 def prepare_practice(plugins):

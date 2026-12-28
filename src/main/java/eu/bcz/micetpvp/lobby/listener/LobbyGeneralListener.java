@@ -44,7 +44,7 @@ public final class LobbyGeneralListener implements Listener {
 
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
-        lobbyHandler.returnToLobby(event.getPlayer());
+        lobbyHandler.joinLobby(event.getPlayer());
     }
 
     @EventHandler

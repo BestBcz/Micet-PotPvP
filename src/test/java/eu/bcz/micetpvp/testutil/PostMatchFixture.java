@@ -213,8 +213,13 @@ public final class PostMatchFixture implements AutoCloseable {
             doAnswer(call -> { contents[(Integer) call.getArguments()[0]] = (ItemStack) call.getArguments()[1]; return null; })
                     .when(bukkit).setItem(anyInt(), any(ItemStack.class));
             doAnswer(call -> { clears++; Arrays.fill(contents, null); return null; }).when(bukkit).clear();
-            doAnswer(call -> { armorChanges++; armor = (ItemStack[]) call.getArguments()[0]; return null; })
-                    .when(bukkit).setArmorContents(any(ItemStack[].class));
+            doAnswer(call -> {
+                armorChanges++;
+                ItemStack[] next = (ItemStack[]) call.getArguments()[0];
+                // CraftInventoryPlayer treats setArmorContents(null) as clearing four slots.
+                armor = next == null ? new ItemStack[4] : next;
+                return null;
+            }).when(bukkit).setArmorContents(any(ItemStack[].class));
         }
     }
 

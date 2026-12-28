@@ -27,6 +27,13 @@ mvn -N org.apache.maven.plugins:maven-install-plugin:3.1.2:install-file "-Dfile=
 - 1.7 的 60 格列表只在客户端协议一侧拦截真实名字行。原生玩家资料保留给 ViaRewind 填充实体名称和纹理。1.8 仅同步原生列表中的显示名及页眉页脚。实体隐藏仍保留列表项，完全隐身时不恢复该项。
 - 玩家交互、假人、全息点击区、尸体、方块破坏进度和火球朝向同步通过 PacketEvents 处理。只有修改过的包需要显式请求重编码。背包与延迟事件由 qLib 统一分发。
 
+## 登录与菜单排查
+
+- 登录时在 `PlayerJoinEvent` 内发放大厅物品，使 R3 第一份背包数据就包含两把排队剑、指南针和设置书。20 tick 后只对仍在大厅、存活且未打开菜单的同一生存玩家检查一次。背包和装备全空才重新发放，否则只同步当前内容。对局结束回大厅仍延迟两刻处理。
+- Practice 菜单通过 Bukkit 的 `openInventory` 打开。测试检查客户端实际收到的窗口类型、格数、物品和按钮跳转。协议 4 和 5 的箱子窗口类型应为 0，旧插件发出的 `minecraft:generic_9xN` 经 ViaRewind 转换后类型为 255，导致 1.7 玩家打不开菜单。
+- 隔离测试中，Velocity 3.5.1 build 615 单独加载 LimboAPI 1.1.27-SNAPSHOT（b845d00）会使协议 47 在收到压缩设置后等待至超时。若其他插件需要该组件，请在隔离代理验证兼容组合，保留正式认证流程。代理端 PacketEvents 2.11.2 在协议 4 出现 UUID 解析失败，当前 MineralBot-Velocity 不依赖该组件。后端的 PacketEvents 仍为必需。
+- 如果移除不兼容的代理组件后仍停在登录阶段，可在测试代理把 SkinsRestorer 15.11.0 的 `advanced.disableOnJoinSkins` 临时设为 `true`，对照登录耗时。此项会停用进服自动应用皮肤。正式代理的皮肤服务连通性需要单独检查。
+
 ## 本机隔离联测
 
 先在相邻目录构建 qLib、AquaCore、Killeffect 的迁移分支。核心目录需有对应的 Via 系列、PacketEvents、Grim Lite 和可选的 Velocity。以下命令适用于已接受 Minecraft EULA 的测试环境。
@@ -48,4 +55,4 @@ python -B tools/r3-test.py --core $core --eula-agreed --velocity "$core/referenc
 
 `--bot` 自动开启 `--practice`，先通过机器人接口请求 NODEBUFF 并检查协议 5 机器人入场和清理。可加 `--bridge ../MicetSiteBridge/build/MicetSiteBridge.jar` 验证桥接插件加载，测试时关闭网站同步。仅用 `--practice` 会跳过机器人场。两种方式都会让协议 4 的旁观者重新加入，安排协议 5 和 47 的玩家进入 NODEBUFF，完成死亡与重生，再复用同一场地进行 CLASSIC。选 Kit 和重生来自协议客户端，匹配、旁观、死亡和认输由临时插件驱动。每轮都修改地形，核对房间释放与快照还原，并读取上局持有的 Block 验证旧引用。
 
-本轮通过 312 个单元测试、5 个成品测试、三种协议同时登录与列表内容检查、机器人场和连续两场跨版本对局。未加载 HolographicDisplays，排行榜交互路径只使用自动化测试验证。临时内存服务不覆盖真实数据库的持久化、重启恢复、故障重试或历史数据清理。模拟客户端的正常登录不能证明反作弊准确率。
+本轮通过 317 个单元测试、5 个成品测试、三种协议同时登录、首份大厅背包、列表、菜单、机器人场和连续两场跨版本对局检查。未加载 HolographicDisplays，排行榜交互路径只使用自动化测试验证。临时内存服务不覆盖真实数据库的持久化、重启恢复、故障重试或历史数据清理。模拟客户端的正常登录不能证明反作弊准确率。

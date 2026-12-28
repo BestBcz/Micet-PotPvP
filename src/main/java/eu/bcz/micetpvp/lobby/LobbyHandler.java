@@ -54,6 +54,18 @@ public final class LobbyHandler {
     }
 
     private void returnToLobbySkipItemSlot(Player player) {
+        prepareLobby(player);
+        // Match teardown can still own the inventory until the next ticks.
+        InventoryUtils.resetInventoryDelayed(player);
+    }
+
+    public void joinLobby(Player player) {
+        prepareLobby(player);
+        LobbyUtils.initializeHotbar(player);
+        player.getInventory().setHeldItemSlot(0);
+    }
+
+    private void prepareLobby(Player player) {
         if (MicetPvP.getInstance().getPostMatchItemController() != null)
             MicetPvP.getInstance().getPostMatchItemController().forget(player);
         player.setMisplaceKit(null);
@@ -73,14 +85,6 @@ public final class LobbyHandler {
 
         VisibilityUtils.updateVisibility(player);
         PatchedPlayerUtils.resetInventory(player, GameMode.SURVIVAL, true);
-        InventoryUtils.resetInventoryDelayed(player);
-
-        // Removed manual Requeue item setting as it conflicts with LobbyUtils (which
-        // puts it in slot 2)
-        // and overrides Rematch items (which are in slot 3).
-        // InventoryUtils.resetInventoryDelayed(player) will handle rendering Lobby
-        // items correctly.
-
         player.setGameMode(GameMode.SURVIVAL);
         player.setMaximumNoDamageTicks(20);
         PatchedPlayerUtils.setKnockbackProfile(player, null);

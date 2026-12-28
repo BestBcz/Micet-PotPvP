@@ -14,6 +14,8 @@ import eu.revils.revilspvp.kt.menu.Menu;
 
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
+import org.bukkit.Material;
+import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -22,6 +24,36 @@ import lombok.experimental.UtilityClass;
 
 @UtilityClass
 public final class LobbyUtils {
+
+    // R3 takes its first inventory snapshot immediately after PlayerJoinEvent.
+    static void initializeHotbar(Player player) {
+        MicetPvP plugin = MicetPvP.getInstance();
+        LobbyHandler lobby = plugin.getLobbyHandler();
+        if (!lobby.isInLobby(player)) return;
+        resetInventory(player);
+
+        // A late join handler can clear the inventory or refresh the client world.
+        // Only repair an empty inventory in the same live lobby session.
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (Bukkit.getPlayer(player.getUniqueId()) != player || !player.isOnline() || player.isDead()
+                    || !lobby.isInLobby(player) || player.getGameMode() != GameMode.SURVIVAL
+                    || player.hasMetadata("Build") || Menu.getCurrentlyOpenedMenus().containsKey(player.getName())
+                    || player.getOpenInventory().getType() != InventoryType.CRAFTING) return;
+            PlayerInventory inventory = player.getInventory();
+            if (empty(inventory.getContents()) && empty(inventory.getArmorContents())) {
+                resetInventory(player);
+            } else {
+                player.updateInventory();
+            }
+        }, 20L);
+    }
+
+    private static boolean empty(ItemStack[] items) {
+        for (ItemStack item : items) {
+            if (item != null && item.getType() != Material.AIR) return false;
+        }
+        return true;
+    }
 
     public static void resetInventory(Player player) {
         // prevents players with the kit editor from having their
