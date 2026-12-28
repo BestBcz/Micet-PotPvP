@@ -315,6 +315,13 @@ def main():
                 assert b'ERROR]' not in (folder/'velocity/console.log').read_bytes()
             if sys.exc_info()[0] is None:
                 healthy()
+                if args.bot:
+                    log = (folder/'velocity/console.log').read_bytes()
+                    assert log.count(b'Bot duel started:') == 1
+                    assert log.count(b'Direct bot connection:') == 1
+                    assert b'disconnected before backend acceptance' not in log, 'unexpected bot retry'
+                    assert b'Stopping 0 bot sessions before proxy shutdown' in log, 'bot session leak'
+                    print('PASS proxy bot accepted, no retry and no sessions left', flush=True)
 
 
 if __name__ == '__main__':
