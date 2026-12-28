@@ -186,8 +186,8 @@ public final class PlayerUtils {
                     cancel();
                     return;
                 }
-                // EntityLiving supplies gravity, fluids, ladders, collision and block friction.
-                physics.e(0F, 0F);
+                // R4 travel e(strafe, forward) is g in R3. R3 e handles fall damage.
+                physics.g(0F, 0F);
                 int dx = packetPosition(physics.locX) - x;
                 int dy = packetPosition(physics.locY) - y;
                 int dz = packetPosition(physics.locZ) - z;

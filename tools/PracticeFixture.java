@@ -183,6 +183,26 @@ public final class PracticeFixture extends JavaPlugin implements Listener {
                             || first.getLocation().distanceSquared(arena.getTeam2Spawn()) < 4, "arena spawn");
                     marker.setType(Material.GOLD_BLOCK, false);
                     check(marker.getType() == Material.GOLD_BLOCK, "arena marker");
+                    if (phase.equals("corpse")) {
+                        // Use the real damage/death path, not setHealth(0) or a simulated velocity.
+                        // Allow the spectator's world change and viewer tracking to finish.
+                        // This client reports onGround, so use the arena's ground-level spectator spawn.
+                        if (activeTicks == 5) round.addSpectator(viewer, null);
+                        if (activeTicks < 15) return;
+                        check(viewer.canSee(second) && second.getNearbyEntities(32, 32, 32).contains(viewer),
+                                "corpse spectator not tracking victim");
+                        var point = first.getLocation();
+                        int sign = point.getX() < 87.5 ? 1 : -1;
+                        check(second.teleport(point.add(sign * 2, 0, 0)), "corpse target");
+                        var victim = ((CraftPlayer) second).getHandle();
+                        second.setHealth(1.0);
+                        victim.noDamageTicks = victim.invulnerableTicks = 0;
+                        ((CraftPlayer) first).getHandle().attack(victim);
+                        checkElimination(round, second);
+                        getLogger().info("CORPSE_DIRECTION " + sign);
+                        played = true;
+                        return;
+                    }
                     if (!bot) {
                         first.setHealth(13.5);
                         ((CraftPlayer) first).getHandle().setAbsorptionHearts(2F);

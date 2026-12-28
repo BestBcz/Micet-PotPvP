@@ -116,11 +116,22 @@ class TabViewer(Viewer):
         self.below_name = False
         self.flight_flags = []
         self.orb_sounds = 0
+        self.corpses = {}
         super().__init__(port, protocol)
 
     def receive(self):
         k, pkt = super().receive()
         data = pkt.getvalue()[pkt.tell():]
+        if k == 0x1a and data[4:] == bytes([3]):
+            # Entity Status uses a fixed-width ID even on protocol 47.
+            entity = int.from_bytes(data[:4], 'big')
+            if entity >= 0x80000000:
+                self.corpses[entity] = []
+        if k == 0x17 and self.corpses:
+            move = io.BytesIO(data)
+            entity = number(move) if self.protocol == 47 else int.from_bytes(move.read(4), 'big')
+            if entity in self.corpses:
+                self.corpses[entity].append(struct.unpack('>bbb', move.read(3)))
         if k == 0x30 and data[:1] == b'\0' and self.first_inventory is None:
             self.first_inventory = data
         if k == 1:
@@ -325,6 +336,21 @@ def practice(port, players, lines, command, healthy):
                     assert ('Test47', score) in client.health_scores, (client.protocol, client.health_scores)
         assert not any(legacy.flight_flags), legacy.flight_flags
         print('PASS below-name scores and grounded elimination', flush=True)
+        for client in players:
+            client.corpses.clear()
+        run('corpse')
+        sign = next(int(line.split(b'CORPSE_DIRECTION ')[1]) for line in lines if b'CORPSE_DIRECTION ' in line)
+        assert not legacy.corpses, legacy.corpses
+        for client in (modern, next(c for c in players if c.protocol == 4)):
+            assert len(client.corpses) == 1, (client.protocol, client.corpses, client.spawn[-8:], client.destroy[-8:])
+            entity, steps = next(iter(client.corpses.items()))
+            assert entity in client.spawn and entity in client.destroy, (client.protocol, entity)
+            dx = sum(x for x, _, _ in steps)
+            rise = [y for _, y, _ in steps]
+            assert len(steps) == 18 and dx * sign > 0, (client.protocol, steps)
+            assert max(rise) > 0 and min(rise) < 0, (client.protocol, steps)
+            print('PASS corpse physics', client.protocol, 'dx', dx, 'vertical', rise, flush=True)
+
         for mode in ('bed', 'fireball', 'emerald', 'block', 'sky'):
             modern.flight_flags.clear()
             run(mode)
