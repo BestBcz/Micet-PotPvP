@@ -1,8 +1,8 @@
 package eu.bcz.micetpvp.Micet.botduel;
 
-import net.minecraft.util.com.mojang.authlib.GameProfile;
-import net.minecraft.util.com.mojang.authlib.properties.Property;
-import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer;
+import com.mojang.authlib.GameProfile;
+import com.mojang.authlib.properties.Property;
+import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer;
 import org.bukkit.entity.Player;
 
 enum BotSkin {

@@ -21,7 +21,7 @@ public final class Reflections {
     @Getter private final Class<?> WORLD_SERVER_CLASS = getNMSClass("WorldServer");
     @Getter private final Class<?> MINECRAFT_SERVER_CLASS = getNMSClass("MinecraftServer");
     @Getter private final Class<?> PLAYER_INTERACT_MANAGER_CLASS = getNMSClass("PlayerInteractManager");
-    private final Class<?> legacyProfile = getClass("net.minecraft.util.com.mojang.authlib.GameProfile");
+    private final Class<?> legacyProfile = getClass("com.mojang.authlib.GameProfile");
     private final Class<?> profile = getClass("com.mojang.authlib.GameProfile");
 
     private Reflections() {}

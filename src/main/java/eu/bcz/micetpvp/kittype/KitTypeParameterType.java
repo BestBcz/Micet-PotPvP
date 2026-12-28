@@ -1,7 +1,7 @@
 package eu.bcz.micetpvp.kittype;
 
 import eu.revils.revilspvp.kt.command.data.parameter.ParameterType;
-import net.minecraft.util.org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 
 import org.bukkit.ChatColor;
 import org.bukkit.command.CommandSender;

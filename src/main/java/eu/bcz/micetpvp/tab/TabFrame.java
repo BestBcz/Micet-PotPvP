@@ -1,6 +1,6 @@
 package eu.bcz.micetpvp.tab;
 
-import net.minecraft.util.com.mojang.authlib.GameProfile;
+import com.mojang.authlib.GameProfile;
 
 import java.util.Arrays;
 import java.util.Collections;

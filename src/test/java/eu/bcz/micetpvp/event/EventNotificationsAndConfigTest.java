@@ -11,7 +11,7 @@ import net.md_5.bungee.api.chat.ClickEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.craftbukkit.v1_7_R4.CraftServer;
+import org.bukkit.craftbukkit.v1_8_R3.CraftServer;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -57,7 +57,7 @@ public class EventNotificationsAndConfigTest {
                 });
         CraftServer server = (CraftServer) Bukkit.getServer();
         Object mcServer = PostMatchFixture.field(CraftServer.class, "console").get(server);
-        PostMatchFixture.field(net.minecraft.server.v1_7_R4.MinecraftServer.class, "console").set(mcServer, console);
+        PostMatchFixture.field(net.minecraft.server.v1_8_R3.MinecraftServer.class, "console").set(mcServer, console);
     }
 
     @After

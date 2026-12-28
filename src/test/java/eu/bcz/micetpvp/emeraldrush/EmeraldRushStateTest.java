@@ -326,7 +326,7 @@ public class EmeraldRushStateTest {
         ItemStack[] freshContents = new ItemStack[54];
         when(freshInv.getContents()).thenReturn(freshContents);
         when(Bukkit.getServer().getItemFactory()).thenReturn(
-                org.bukkit.craftbukkit.v1_7_R4.inventory.CraftItemFactory.instance());
+                org.bukkit.craftbukkit.v1_8_R3.inventory.CraftItemFactory.instance());
         when(Bukkit.getServer().createInventory(any(), eq(54), anyString())).thenReturn(freshInv);
 
         org.bukkit.inventory.InventoryView view = mock(org.bukkit.inventory.InventoryView.class);

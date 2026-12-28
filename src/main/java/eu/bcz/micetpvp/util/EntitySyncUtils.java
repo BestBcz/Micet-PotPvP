@@ -3,14 +3,14 @@ package eu.bcz.micetpvp.util;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchHandler;
-import net.minecraft.server.v1_7_R4.EntityTracker;
-import net.minecraft.server.v1_7_R4.EntityTrackerEntry;
-import net.minecraft.server.v1_7_R4.EntityPlayer;
-import net.minecraft.server.v1_7_R4.PacketPlayOutEntityTeleport;
-import net.minecraft.server.v1_7_R4.PacketPlayOutPlayerInfo;
-import net.minecraft.server.v1_7_R4.WorldServer;
+import net.minecraft.server.v1_8_R3.EntityTracker;
+import net.minecraft.server.v1_8_R3.EntityTrackerEntry;
+import net.minecraft.server.v1_8_R3.EntityPlayer;
+import net.minecraft.server.v1_8_R3.PacketPlayOutEntityTeleport;
+import net.minecraft.server.v1_8_R3.MicetPlayerInfo;
+import net.minecraft.server.v1_8_R3.WorldServer;
 import org.bukkit.Bukkit;
-import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer;
+import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer;
 import org.bukkit.entity.Player;
 
 import java.util.List;
@@ -110,8 +110,7 @@ public final class EntitySyncUtils {
         }
 
         entry.clear(viewerHandle);
-        viewerHandle.playerConnection.sendPacket(PacketPlayOutPlayerInfo.addPlayer(targetHandle));
-        viewerHandle.playerConnection.sendPacket(PacketPlayOutPlayerInfo.updateDisplayName(targetHandle));
+        viewerHandle.playerConnection.sendPacket(MicetPlayerInfo.add(targetHandle));
         entry.updatePlayer(viewerHandle);
         viewerHandle.playerConnection.sendPacket(new PacketPlayOutEntityTeleport(targetHandle));
     }

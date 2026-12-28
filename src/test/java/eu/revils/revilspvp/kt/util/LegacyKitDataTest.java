@@ -2,7 +2,7 @@ package eu.revils.revilspvp.kt.util;
 
 import eu.revils.revilspvp.kt.util.serialization.VectorAdapter;
 import org.bukkit.Material;
-import org.bukkit.craftbukkit.libs.com.google.gson.JsonNull;
+import com.google.gson.JsonNull;
 import org.bukkit.util.Vector;
 import org.junit.Test;
 

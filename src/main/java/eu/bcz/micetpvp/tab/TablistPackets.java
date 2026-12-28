@@ -1,48 +1,74 @@
 package eu.bcz.micetpvp.tab;
 
-import com.comphenix.protocol.PacketType;
-import com.comphenix.protocol.ProtocolLibrary;
-import com.comphenix.protocol.events.ListenerPriority;
-import com.comphenix.protocol.events.PacketAdapter;
-import com.comphenix.protocol.events.PacketContainer;
-import com.comphenix.protocol.events.PacketEvent;
-import net.minecraft.server.v1_7_R4.Packet;
-import net.minecraft.server.v1_7_R4.PacketPlayOutLogin;
-import net.minecraft.server.v1_7_R4.PacketPlayOutPlayerInfo;
-import net.minecraft.server.v1_7_R4.PacketPlayOutScoreboardTeam;
-import net.minecraft.server.v1_7_R4.Scoreboard;
-import net.minecraft.server.v1_7_R4.ScoreboardTeam;
-import net.minecraft.util.com.mojang.authlib.GameProfile;
+import com.github.retrooper.packetevents.PacketEvents;
+import com.github.retrooper.packetevents.event.PacketListenerAbstract;
+import com.github.retrooper.packetevents.event.PacketListenerPriority;
+import com.github.retrooper.packetevents.event.PacketSendEvent;
+import com.github.retrooper.packetevents.event.UserDisconnectEvent;
+import com.github.retrooper.packetevents.protocol.player.User;
+import com.github.retrooper.packetevents.protocol.packettype.PacketType;
+import com.github.retrooper.packetevents.protocol.player.GameMode;
+import com.github.retrooper.packetevents.protocol.player.TextureProperty;
+import com.github.retrooper.packetevents.protocol.player.UserProfile;
+import com.github.retrooper.packetevents.protocol.util.LegacyComponent;
+import com.github.retrooper.packetevents.wrapper.PacketWrapper;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerJoinGame;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerPlayerInfo;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerPlayerInfo.Action;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerPlayerInfo.PlayerData;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerPlayerListHeaderAndFooter;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams.*;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import com.mojang.authlib.GameProfile;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
-import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer;
+import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
-import org.spigotmc.ProtocolInjector;
 
-import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 
 /** Owns the 1.7 grid and 1.8 header/footer. Native 1.8 profiles belong to the server. */
-final class TablistPackets extends PacketAdapter {
-    private static final Field ACTION = field("action");
-    private static final Field PROFILE = field("player");
-    private static final Field NAME = field("username");
-    private static final Field PING = field("ping");
-    private static final Field LOGIN_CAPACITY = field(PacketPlayOutLogin.class, "f");
+final class TablistPackets extends PacketListenerAbstract {
     private final Map<UUID, Session> sessions = new ConcurrentHashMap<>();
-    private final BiConsumer<Player, Packet> sender;
+    private final Map<UUID, User> joiningLegacy = new ConcurrentHashMap<>();
+    private final BiConsumer<Player, PacketWrapper<?>> sender;
+
+    // This PE fork exposes the client side of Via as preVia in both directions.
+    // Only filter the translated 1.7 rows. ViaRewind still needs every native
+    // ADD_PLAYER to resolve names and signed properties on future spawns.
+    private final PacketListenerAbstract legacyRows = new PacketListenerAbstract(PacketListenerPriority.HIGHEST) {
+        @Override public boolean isPreVia() { return true; }
+
+        @Override public void onPacketSend(PacketSendEvent event) {
+            if (event.isCancelled() || event.getPacketType() != PacketType.Play.Server.PLAYER_INFO
+                    || !legacy(event)) return;
+            UUID viewer = event.getUser().getUUID();
+            if (viewer == null) return;
+            Session session = sessions.get(viewer);
+            if (session == null ? joiningLegacy.get(viewer) != event.getUser() : session.modern) return;
+            var packet = new WrapperPlayServerPlayerInfo(event);
+            if (packet.getAction() == Action.REMOVE_PLAYER) return;
+            Component display = packet.getPlayerDataList().get(0).getDisplayName();
+            if (display instanceof TextComponent row && !isGridRow(row.content())) event.setCancelled(true);
+        }
+    };
 
     TablistPackets(Plugin plugin) {
         this(plugin, TablistPackets::send);
-        ProtocolLibrary.getProtocolManager().addPacketListener(this);
+        var api = PacketEvents.getAPI();
+        api.getSettings().preViaInjection(true);
+        api.getEventManager().registerListener(this);
+        api.getEventManager().registerListener(legacyRows);
     }
 
-    TablistPackets(Plugin plugin, BiConsumer<Player, Packet> sender) {
-        super(plugin, ListenerPriority.HIGHEST, PacketType.Play.Server.LOGIN, PacketType.Play.Server.PLAYER_INFO);
+    TablistPackets(Plugin plugin, BiConsumer<Player, PacketWrapper<?>> sender) {
+        super(PacketListenerPriority.HIGHEST);
         this.sender = sender;
     }
 
@@ -51,12 +77,7 @@ final class TablistPackets extends PacketAdapter {
         if (session == null) {
             session = new Session(viewer, frame.modern);
             sessions.put(viewer.getUniqueId(), session);
-            // 1.7 carries profiles in entity spawns; only its display list can be filtered.
-            if (!frame.modern) {
-                for (Player target : Bukkit.getOnlinePlayers()) {
-                    sender.accept(viewer, PacketPlayOutPlayerInfo.removePlayer(((CraftPlayer) target).getHandle()));
-                }
-            }
+            joiningLegacy.remove(viewer.getUniqueId());
         }
         if (frame.modern) {
             if (!frame.header.equals(session.header) || !frame.footer.equals(session.footer)) {
@@ -95,68 +116,72 @@ final class TablistPackets extends PacketAdapter {
         }
     }
 
-    @Override public void onPacketSending(PacketEvent event) {
+    static boolean legacy(PacketSendEvent event) {
+        var version = event.getClientVersion();
+        if (version == null) return false;
+        int protocol = version.getProtocolVersion();
+        return protocol == 4 || protocol == 5;
+    }
+
+    static boolean isGridRow(String name) {
+        return GRID_NAMES.contains(name);
+    }
+
+    @Override public void onPacketSend(PacketSendEvent event) {
         if (event.isCancelled()) return;
-        Player viewer = event.getPlayer();
-        if (viewer == null) return;
-        Object handle = event.getPacket().getHandle();
-        if (handle instanceof PacketPlayOutLogin) {
-            // Netty may still expose a TemporaryPlayer here. Its connection has a
-            // protocol version, but it is neither a CraftPlayer nor UUID-addressable.
-            int version = viewer instanceof CraftPlayer
-                    ? ((CraftPlayer) viewer).getHandle().playerConnection.networkManager.getVersion()
-                    : ProtocolLibrary.getProtocolManager().getProtocolVersion(viewer);
-            // Only known 1.7 protocols need a display capacity; leave 1.8 and unknowns intact.
-            if (version != 4 && version != 5) return;
-            try { LOGIN_CAPACITY.setInt(handle, TabFrame.LEGACY_WIDTH * TabFrame.HEIGHT); }
-            catch (IllegalAccessException e) { throw new IllegalStateException("Cannot set tab display capacity", e); }
+        if (event.getPacketType() == PacketType.Play.Server.JOIN_GAME && legacy(event)) {
+            // The player object may still be unbound at login.
+            var join = new WrapperPlayServerJoinGame(event);
+            User user = event.getUser();
+            if (user.getUUID() != null) joiningLegacy.put(user.getUUID(), user);
+            join.setMaxPlayers(TabFrame.LEGACY_WIDTH * TabFrame.HEIGHT);
+            event.markForReEncode(true);
             return;
         }
-        if (!(viewer instanceof CraftPlayer)) {
-            // TemporaryPlayer#getPlayer is supported before authentication; getUniqueId is not.
-            viewer = viewer.getPlayer();
-            if (!(viewer instanceof CraftPlayer)) return;
-        }
-        Session session = sessions.get(viewer.getUniqueId());
-        if (session == null) return;
-        try {
-            if (!(handle instanceof PacketPlayOutPlayerInfo)) return;
-            GameProfile profile = (GameProfile) PROFILE.get(handle);
-            if (profile == null) return;
-            int action = ACTION.getInt(handle); // Read the named field, not qLib's incorrect integer index.
-            if (session.modern) {
-                UUID id = profile.getId();
-                if (id != null) {
-                    if (action == 0 || action == 4) {
-                        session.modernDisplays.remove(id);
-                    } else if (action == 3) {
-                        TabFrame.ModernDisplay cached = session.modernDisplays.get(id);
-                        String incoming = (String) NAME.get(handle);
-                        if (cached != null && !Objects.equals(cached.displayName, incoming)) {
-                            session.modernDisplays.remove(id);
-                        }
-                    }
+        if (event.getPacketType() != PacketType.Play.Server.PLAYER_INFO) return;
+        UUID viewer = event.getUser().getUUID();
+        Session session = viewer == null ? null : sessions.get(viewer);
+        if (session == null || !session.modern) return;
+        observe(session, new WrapperPlayServerPlayerInfo(event));
+    }
+
+    private static void observe(Session session, WrapperPlayServerPlayerInfo info) {
+        Action action = info.getAction();
+        for (PlayerData row : info.getPlayerDataList()) {
+            UserProfile profile = row.getUserProfile();
+            if (profile == null || profile.getUUID() == null) continue;
+            UUID id = profile.getUUID();
+            if (action == Action.ADD_PLAYER || action == Action.REMOVE_PLAYER) {
+                session.modernDisplays.remove(id);
+            } else if (action == Action.UPDATE_DISPLAY_NAME) {
+                TabFrame.ModernDisplay cached = session.modernDisplays.get(id);
+                if (cached != null && !Objects.equals(
+                        cached.displayName.equals(cached.profile.getName()) ? null : component(cached.displayName),
+                        row.getDisplayName())) {
+                    session.modernDisplays.remove(id, cached);
                 }
-                return;
             }
-            if (session.owns(profile.getId())) return;
-            if (action != 4) event.setCancelled(true);
-        } catch (IllegalAccessException e) {
-            throw new IllegalStateException("Cannot read native tab packet", e);
         }
     }
 
+    @Override public void onUserDisconnect(UserDisconnectEvent event) {
+        User user = event.getUser();
+        if (user.getUUID() != null) joiningLegacy.remove(user.getUUID(), user);
+    }
+
     void forget(Player viewer) {
+        joiningLegacy.remove(viewer.getUniqueId());
         sessions.remove(viewer.getUniqueId());
     }
 
     void clear(Player viewer) {
+        joiningLegacy.remove(viewer.getUniqueId());
         Session session = sessions.remove(viewer.getUniqueId());
         if (session == null) return;
         for (Entry entry : session.entries) {
             if (entry.text == null) continue;
             sender.accept(viewer, info(entry.profile, entry.profile.getName(), 0, 4));
-            if (!session.modern) sender.accept(viewer, new PacketPlayOutScoreboardTeam(entry.team, 1));
+            if (!session.modern) sender.accept(viewer, new WrapperPlayServerTeams(entry.team, TeamMode.REMOVE, (ScoreBoardTeamInfo) null, List.of()));
         }
         if (session.modern) {
             for (TabFrame.ModernDisplay display : session.modernDisplays.values()) {
@@ -168,7 +193,9 @@ final class TablistPackets extends PacketAdapter {
     }
 
     void close() {
-        ProtocolLibrary.getProtocolManager().removePacketListener(this);
+        var manager = PacketEvents.getAPI().getEventManager();
+        manager.unregisterListener(this);
+        manager.unregisterListener(legacyRows);
         for (Player viewer : Bukkit.getOnlinePlayers()) {
             Session session = sessions.get(viewer.getUniqueId());
             if (session == null) continue;
@@ -176,64 +203,47 @@ final class TablistPackets extends PacketAdapter {
             if (session.modern) continue;
             for (Player target : Bukkit.getOnlinePlayers()) {
                 if (((CraftPlayer) viewer).canSeeInPlayerList(target)) {
-                    sender.accept(viewer, PacketPlayOutPlayerInfo.addPlayer(((CraftPlayer) target).getHandle()));
+                    CraftPlayer craft = (CraftPlayer) target;
+                    sender.accept(viewer, info(craft.getPublicProfile(), craft.getPlayerListName(), craft.getHandle().ping, 0));
                 }
             }
         }
         sessions.clear();
+        joiningLegacy.clear();
     }
 
     private void team(Player viewer, Entry entry, String text, int mode) {
         String[] parts = TabText.split(text);
-        entry.team.setPrefix(parts[0]);
-        entry.team.setSuffix(parts[1]);
-        sender.accept(viewer, new PacketPlayOutScoreboardTeam(entry.team, mode));
+        var info = new ScoreBoardTeamInfo(new LegacyComponent(entry.team), new LegacyComponent(parts[0]),
+                new LegacyComponent(parts[1]), NameTagVisibility.ALWAYS, CollisionRule.ALWAYS,
+                NamedTextColor.WHITE, OptionData.ALL);
+        sender.accept(viewer, new WrapperPlayServerTeams(entry.team, TeamMode.values()[mode], info,
+                mode == 0 ? List.of(entry.profile.getName()) : List.of()));
     }
 
-    static PacketPlayOutPlayerInfo info(GameProfile profile, String name, int ping, int action) {
-        PacketPlayOutPlayerInfo packet = new PacketPlayOutPlayerInfo();
-        try {
-            PROFILE.set(packet, profile);
-            NAME.set(packet, name);
-            PING.setInt(packet, ping);
-            ACTION.setInt(packet, action);
-        } catch (IllegalAccessException e) { throw new IllegalStateException("Cannot create tab packet", e); }
-        return packet;
+    static WrapperPlayServerPlayerInfo info(GameProfile profile, String name, int ping, int action) {
+        List<TextureProperty> textures = profile.getProperties().values().stream()
+                .map(p -> new TextureProperty(p.getName(), p.getValue(), p.getSignature())).toList();
+        var user = new UserProfile(profile.getId(), profile.getName(), textures);
+        Component display = name == null || name.equals(profile.getName()) ? null : component(name);
+        return new WrapperPlayServerPlayerInfo(Action.values()[action], new PlayerData(display, user, GameMode.SURVIVAL, ping));
     }
 
-    private static Field field(String name) {
-        return field(PacketPlayOutPlayerInfo.class, name);
+    private static Component component(String text) {
+        return new LegacyComponent(text).getComponent();
     }
 
-    private static Field field(Class<?> type, String name) {
-        try {
-            Field field = type.getDeclaredField(name);
-            field.setAccessible(true);
-            return field;
-        } catch (ReflectiveOperationException e) { throw new ExceptionInInitializerError(e); }
+    private static WrapperPlayServerPlayerListHeaderAndFooter header(String header, String footer) {
+        return new WrapperPlayServerPlayerListHeaderAndFooter(component(TabText.color(header)), component(TabText.color(footer)));
     }
 
-    private static ProtocolInjector.PacketTabHeader header(String header, String footer) {
-        return new ProtocolInjector.PacketTabHeader(
-                org.bukkit.craftbukkit.v1_7_R4.util.CraftChatMessage.fromString(ChatColor.translateAlternateColorCodes('&', header))[0],
-                org.bukkit.craftbukkit.v1_7_R4.util.CraftChatMessage.fromString(ChatColor.translateAlternateColorCodes('&', footer))[0]);
+    static void send(Player player, PacketWrapper<?> packet) {
+        PacketEvents.getAPI().getPlayerManager().sendPacket(player, packet);
     }
 
-    static void send(Player player, Packet packet) {
-        if (packet instanceof ProtocolInjector.PacketTabHeader) {
-            ((CraftPlayer) player).getHandle().playerConnection.sendPacket(packet);
-            return;
-        }
-        PacketType type = packet instanceof PacketPlayOutPlayerInfo
-                ? PacketType.Play.Server.PLAYER_INFO : PacketType.Play.Server.SCOREBOARD_TEAM;
-        try {
-            // These packets already describe our client list. Other plugins' legacy
-            // TabAdapters must not cancel them or mutate a '$' marker twice.
-            ProtocolLibrary.getProtocolManager().sendServerPacket(player, new PacketContainer(type, packet), false);
-        } catch (java.lang.reflect.InvocationTargetException e) {
-            throw new IllegalStateException("Cannot send tab packet", e);
-        }
-    }
+    private static final List<String> GRID_NAMES = java.util.stream.IntStream.range(0, TabFrame.LEGACY_WIDTH * TabFrame.HEIGHT)
+            .mapToObj(i -> "§0§0§0§0§0§" + Character.forDigit(i / 16, 16) + "§" + Character.forDigit(i % 16, 16) + "§r")
+            .toList();
 
     private static final class Session {
         final boolean modern;
@@ -245,29 +255,22 @@ final class TablistPackets extends PacketAdapter {
             this.modern = modern;
             entries = new Entry[modern ? 0 : TabFrame.LEGACY_WIDTH * TabFrame.HEIGHT];
             if (modern) return;
-            Scoreboard scoreboard = new Scoreboard();
             for (int i = 0; i < entries.length; i++) {
-                String name = "\u00a70\u00a70\u00a70\u00a70\u00a70\u00a7" + Character.forDigit(i / 16, 16)
-                        + "\u00a7" + Character.forDigit(i % 16, 16) + "\u00a7r";
+                String name = GRID_NAMES.get(i);
                 UUID id = UUID.nameUUIDFromBytes(("micet-tab:" + viewer.getUniqueId() + ":" + i).getBytes(StandardCharsets.UTF_8));
                 GameProfile profile = new GameProfile(id, name);
-                ScoreboardTeam team = new ScoreboardTeam(scoreboard, String.format(Locale.ROOT, "mpvptab%03d", i));
-                team.getPlayerNameSet().add(name);
+                String team = String.format(Locale.ROOT, "mpvptab%03d", i);
                 entries[i] = new Entry(profile, team);
             }
         }
 
-        boolean owns(UUID id) {
-            for (Entry entry : entries) if (entry.profile.getId().equals(id)) return true;
-            return false;
-        }
     }
 
     private static final class Entry {
         final GameProfile profile;
-        final ScoreboardTeam team;
+        final String team;
         String text;
         int ping;
-        Entry(GameProfile profile, ScoreboardTeam team) { this.profile = profile; this.team = team; }
+        Entry(GameProfile profile, String team) { this.profile = profile; this.team = team; }
     }
 }

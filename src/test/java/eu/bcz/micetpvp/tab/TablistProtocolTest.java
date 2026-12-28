@@ -1,26 +1,23 @@
 package eu.bcz.micetpvp.tab;
 
-import com.comphenix.protocol.PacketType;
-import com.comphenix.protocol.ProtocolLibrary;
-import com.comphenix.protocol.ProtocolManager;
-import com.comphenix.protocol.events.PacketContainer;
-import com.comphenix.protocol.events.PacketEvent;
-import com.comphenix.protocol.reflect.StructureModifier;
+import com.github.retrooper.packetevents.manager.server.ServerVersion;
+import com.github.retrooper.packetevents.protocol.packettype.PacketType;
+import com.github.retrooper.packetevents.protocol.player.User;
+import com.github.retrooper.packetevents.wrapper.PacketWrapper;
+import com.github.retrooper.packetevents.wrapper.play.server.*;
+import eu.bcz.micetpvp.testutil.PacketFixture;
 import eu.bcz.micetpvp.MicetPvP;
-import net.minecraft.server.v1_7_R4.*;
-import net.minecraft.util.com.mojang.authlib.GameProfile;
-import net.minecraft.util.com.mojang.authlib.properties.Property;
-import net.minecraft.util.io.netty.buffer.ByteBuf;
-import net.minecraft.util.io.netty.buffer.Unpooled;
-import net.minecraft.util.io.netty.channel.*;
-import net.minecraft.util.io.netty.channel.embedded.EmbeddedChannel;
+import net.minecraft.server.v1_8_R3.*;
+import com.mojang.authlib.GameProfile;
+import com.mojang.authlib.properties.Property;
+import io.netty.buffer.Unpooled;
+import io.netty.channel.embedded.EmbeddedChannel;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.craftbukkit.v1_7_R4.CraftServer;
-import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer;
+import org.bukkit.craftbukkit.v1_8_R3.CraftServer;
+import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer;
 import org.junit.*;
-import org.spigotmc.ProtocolInjector;
 
 import java.lang.reflect.Field;
 import java.util.*;
@@ -29,22 +26,27 @@ import static eu.bcz.micetpvp.testutil.MatchFixtures.allocate;
 import static org.junit.Assert.*;
 import static org.mockito.Mockito.*;
 
-/** Exercises the native queue/encoder and a client model retaining both profiles and entities. */
+/** Exercises a queued mix of R3 and PacketEvents encoders and a client model retaining both profiles and entities. */
 public class TablistProtocolTest {
     private Object previousServer;
     private MicetPvP plugin;
     private final List<CraftPlayer> online = new ArrayList<>();
     private Viewer alice, bob;
 
+    private PacketFixture api;
+
     @Before public void setup() throws Exception {
+        api = new PacketFixture();
+        net.minecraft.server.v1_8_R3.DispenserRegistry.c();
         previousServer = field(Bukkit.class, "server").get(null);
         CraftServer server = allocate(CraftServer.class);
         DedicatedServer console = allocate(DedicatedServer.class);
         field(MinecraftServer.class, "primaryThread").set(console, Thread.currentThread());
         field(CraftServer.class, "console").set(server, console);
         field(CraftServer.class, "playerView").set(server, online);
-        field(CraftServer.class, "serverVersion").set(server, "Test server (MC: 1.7.10)");
-        field(CraftServer.class, "bukkitVersion").set(server, "1.7.10-R0.1-SNAPSHOT");
+        field(CraftServer.class, "serverVersion").set(server, "Test server (MC: 1.8.8)");
+        field(CraftServer.class, "bukkitVersion").set(server, "1.8.8-R0.1-SNAPSHOT");
+        field(CraftServer.class, "pluginManager").set(server, mock(org.bukkit.plugin.PluginManager.class));
         field(Bukkit.class, "server").set(null, server);
         plugin = allocate(MicetPvP.class);
         alice = player("Alice");
@@ -52,6 +54,7 @@ public class TablistProtocolTest {
     }
 
     @After public void cleanup() throws Exception {
+        if (api != null) api.close();
         field(Bukkit.class, "server").set(null, previousServer);
     }
 
@@ -76,7 +79,7 @@ public class TablistProtocolTest {
                         .get("textures").iterator().next().getSignature());
                 assertEquals(target.id, wire.client.entities.get(42));
                 assertEquals("Only header/footer may be emitted", 1, wire.emitted.size());
-                assertTrue(wire.emitted.get(0) instanceof ProtocolInjector.PacketTabHeader);
+                assertTrue(wire.emitted.get(0) instanceof WrapperPlayServerPlayerListHeaderAndFooter);
             }
         }
     }
@@ -90,7 +93,7 @@ public class TablistProtocolTest {
                 wire.send(new PacketPlayOutEntityDestroy(42));
                 assertFalse(wire.client.entities.containsKey(42));
                 assertSame(original, wire.client.infos.get(bob.id));
-                wire.send(new PacketPlayOutRespawn(0, EnumDifficulty.EASY, WorldType.NORMAL, EnumGamemode.SURVIVAL));
+                wire.send(new PacketPlayOutRespawn(0, EnumDifficulty.EASY, WorldType.NORMAL, WorldSettings.EnumGamemode.SURVIVAL));
                 assertSame(original, wire.client.infos.get(bob.id));
                 wire.send(spawn(bob.profile(), 42));
                 wire.tick(); wire.tick();
@@ -115,8 +118,8 @@ public class TablistProtocolTest {
             wire.send(spawn(changed, 42));
             assertEquals("replacement-skin", wire.client.skin(bob.id));
             wire.send(TablistPackets.info(changed, "Renamed", 0, 3));
-            PacketPlayOutPlayerInfo mode = TablistPackets.info(changed, "Bob", 0, 1);
-            field(PacketPlayOutPlayerInfo.class, "gamemode").setInt(mode, 3);
+            var mode = TablistPackets.info(changed, "Bob", 0, 1);
+            mode.getPlayerDataList().get(0).setGameMode(com.github.retrooper.packetevents.protocol.player.GameMode.SPECTATOR);
             wire.send(mode);
             wire.send(TablistPackets.info(changed, "Bob", 99, 2));
             assertEquals("Renamed", wire.client.infos.get(bob.id).display);
@@ -138,8 +141,8 @@ public class TablistProtocolTest {
             for (int i = 0; i < 100; i++) {
                 String name = i == 0 ? "000First" : i == 1 ? "_Underscore" : String.format(Locale.ROOT, "Player%03d", i);
                 GameProfile profile = profile(UUID.randomUUID(), name, "skin" + i);
-                PacketPlayOutPlayerInfo add = TablistPackets.info(profile, "Real " + i, i, 0);
-                field(PacketPlayOutPlayerInfo.class, "gamemode").setInt(add, i % 4);
+                var add = TablistPackets.info(profile, "Real " + i, i, 0);
+                add.getPlayerDataList().get(0).setGameMode(com.github.retrooper.packetevents.protocol.player.GameMode.getById(i % 4));
                 wire.send(add);
                 if (i % 3 != 0) {
                     ScoreboardTeam team = new ScoreboardTeam(new Scoreboard(), i % 3 == 1 ? "!early" : "staff");
@@ -190,13 +193,8 @@ public class TablistProtocolTest {
             wire.add(alice.profile()); wire.add(bob.profile()); wire.update(frame());
             Info self = wire.client.infos.get(alice.id), target = wire.client.infos.get(bob.id);
             wire.emitted.clear();
-            Field manager = field(ProtocolLibrary.class, "manager");
-            Object previous = manager.get(null);
-            ProtocolManager protocol = mock(ProtocolManager.class);
-            manager.set(null, protocol);
-            try { wire.packets.close(); wire.tick(); }
-            finally { manager.set(null, previous); }
-            verify(protocol).removePacketListener(wire.packets);
+            wire.packets.close();
+            wire.tick();
             assertEquals(1, wire.emitted.size());
             assertEquals(2, wire.client.infos.size());
             assertSame(self, wire.client.infos.get(alice.id));
@@ -276,14 +274,8 @@ public class TablistProtocolTest {
             assertEquals("Bob", target.display);
             wire.emitted.clear();
 
-            Field manager = field(ProtocolLibrary.class, "manager");
-            Object previous = manager.get(null);
-            ProtocolManager protocol = mock(ProtocolManager.class);
-            manager.set(null, protocol);
-            try { wire.packets.close(); wire.tick(); }
-            finally { manager.set(null, previous); }
-
-            verify(protocol).removePacketListener(wire.packets);
+            wire.packets.close();
+            wire.tick();
             assertEquals(3, wire.emitted.size()); // 2 UPDATE_DISPLAY_NAME(null) + 1 header/footer clear
             assertEquals(2, wire.client.infos.size());
             assertSame(self, wire.client.infos.get(alice.id));
@@ -303,7 +295,7 @@ public class TablistProtocolTest {
         viewer.id = UUID.randomUUID(); viewer.name = name;
         viewer.handle = allocate(EntityPlayer.class);
         field(Entity.class, "bukkitEntity").set(viewer.handle, viewer);
-        field(EntityHuman.class, "i").set(viewer.handle, profile(viewer.id, name, "skin-" + name));
+        field(EntityHuman.class, "bH").set(viewer.handle, profile(viewer.id, name, "skin-" + name));
         online.add(viewer);
         return viewer;
     }
@@ -317,7 +309,7 @@ public class TablistProtocolTest {
     private static PacketPlayOutNamedEntitySpawn spawn(GameProfile profile, int id) throws Exception {
         PacketPlayOutNamedEntitySpawn packet = new PacketPlayOutNamedEntitySpawn();
         field(PacketPlayOutNamedEntitySpawn.class, "a").setInt(packet, id);
-        field(PacketPlayOutNamedEntitySpawn.class, "b").set(packet, profile);
+        field(PacketPlayOutNamedEntitySpawn.class, "b").set(packet, profile.getId());
         DataWatcher watcher = new DataWatcher((Entity) null);
         watcher.a(0, (byte) 0);
         field(PacketPlayOutNamedEntitySpawn.class, "i").set(packet, watcher);
@@ -335,69 +327,64 @@ public class TablistProtocolTest {
     }
 
     private final class Wire implements AutoCloseable {
-        final NetworkManager network = new NetworkManager(false);
-        final EmbeddedChannel channel;
+        final EmbeddedChannel channel = new EmbeddedChannel();
         final TablistPackets packets;
         final Viewer viewer;
+        final User user;
         final Client client = new Client();
-        final List<Packet> emitted = new ArrayList<>();
+        final List<PacketWrapper<?>> emitted = new ArrayList<>();
 
-        Wire(Viewer viewer) throws Exception {
+        Wire(Viewer viewer) {
             this.viewer = viewer;
-            channel = new EmbeddedChannel(new PacketEncoder(NetworkManager.h), new ChannelOutboundHandlerAdapter() {
-                @Override public void write(ChannelHandlerContext ctx, Object message, ChannelPromise promise) throws Exception {
-                    Packet packet = (Packet) message;
-                    PacketEvent event = PacketEvent.fromServer(viewer, new PacketContainer(type(packet), packet,
-                            new StructureModifier<Object>(packet.getClass()).withTarget(packet)), viewer);
-                    packets.onPacketSending(event);
-                    assertFalse("Native modern packets must pass unchanged", event.isCancelled());
-                    assertSame(packet, event.getPacket().getHandle());
-                    ctx.write(message, promise);
-                }
-            });
-            channel.attr(NetworkManager.d).set(EnumProtocol.PLAY);
-            channel.attr(NetworkManager.f).set(EnumProtocol.PLAY.b(false));
-            channel.attr(NetworkManager.protocolVersion).set(47);
-            field(NetworkManager.class, "m").set(network, channel);
-            PlayerConnection connection = allocate(PlayerConnection.class);
-            field(PlayerConnection.class, "networkManager").set(connection, network);
-            viewer.handle.playerConnection = connection;
+            user = PacketFixture.user(viewer, 47);
             packets = new TablistPackets(plugin, (recipient, packet) -> {
                 if (recipient != viewer) return;
                 emitted.add(packet);
-                if (packet instanceof ProtocolInjector.PacketTabHeader) {
-                    PacketDataSerializer data = new PacketDataSerializer(Unpooled.buffer(), 47);
-                    try { packet.b(data); client.accept(packet.getClass(), data); }
-                    catch (Exception e) { throw new AssertionError(e); }
-                    finally { data.release(); }
-                } else network.handle(packet);
+                channel.writeOutbound(packet);
             });
         }
 
         void add(GameProfile profile) throws Exception { send(TablistPackets.info(profile, profile.getName(), 35, 0)); }
-        void send(Packet packet) throws Exception { network.handle(packet); tick(); }
+        void send(Object packet) throws Exception { channel.writeOutbound(packet); tick(); }
         void update(TabFrame frame) throws Exception { packets.update(viewer, frame); tick(); }
         void tick() throws Exception {
-            channel.runPendingTasks(); channel.checkException();
-            ByteBuf buffer;
-            while ((buffer = (ByteBuf) channel.readOutbound()) != null) {
-                PacketDataSerializer data = new PacketDataSerializer(buffer, 47);
-                try { client.accept((Class<?>) EnumProtocol.PLAY.b(false).get(data.a()), data); }
-                finally { buffer.release(); }
+            channel.runPendingTasks();
+            channel.checkException();
+            Object packet;
+            while ((packet = channel.readOutbound()) != null) {
+                PacketDataSerializer data = new PacketDataSerializer(Unpooled.buffer());
+                try {
+                    Class<?> type = packet.getClass();
+                    if (packet instanceof PacketWrapper<?> wrapper) {
+                        wrapper.setBuffer(data);
+                        try { wrapper.write(); }
+                        finally { wrapper.setBuffer(null); }
+                        if (packet instanceof WrapperPlayServerPlayerInfo) type = PacketPlayOutPlayerInfo.class;
+                    } else {
+                        ((Packet<?>) packet).b(data);
+                    }
+                    var event = new PacketFixture.Outbound(user, type(type), ServerVersion.V_1_8_8, data.duplicate());
+                    packets.onPacketSend(event);
+                    assertFalse("Modern packets must pass unchanged", event.isCancelled());
+                    assertFalse(event.needsReEncode());
+                    client.accept(type, data);
+                } finally { data.release(); }
             }
         }
         @Override public void close() throws Exception {
+            tick();
             packets.forget(viewer);
-            channel.finish(); tick();
+            channel.finishAndReleaseAll();
         }
     }
 
-    private static PacketType type(Packet packet) {
-        if (packet instanceof PacketPlayOutPlayerInfo) return PacketType.Play.Server.PLAYER_INFO;
-        if (packet instanceof PacketPlayOutEntityDestroy) return PacketType.Play.Server.ENTITY_DESTROY;
-        if (packet instanceof PacketPlayOutRespawn) return PacketType.Play.Server.RESPAWN;
-        if (packet instanceof PacketPlayOutScoreboardTeam) return PacketType.Play.Server.SCOREBOARD_TEAM;
-        return PacketType.Play.Server.NAMED_ENTITY_SPAWN;
+    private static com.github.retrooper.packetevents.protocol.packettype.PacketTypeCommon type(Class<?> packet) {
+        if (packet == PacketPlayOutPlayerInfo.class) return PacketType.Play.Server.PLAYER_INFO;
+        if (packet == PacketPlayOutEntityDestroy.class) return PacketType.Play.Server.DESTROY_ENTITIES;
+        if (packet == PacketPlayOutRespawn.class) return PacketType.Play.Server.RESPAWN;
+        if (packet == PacketPlayOutScoreboardTeam.class) return PacketType.Play.Server.TEAMS;
+        if (packet == WrapperPlayServerPlayerListHeaderAndFooter.class) return PacketType.Play.Server.PLAYER_LIST_HEADER_AND_FOOTER;
+        return PacketType.Play.Server.SPAWN_PLAYER;
     }
 
     private static final class Info {
@@ -417,48 +404,48 @@ public class TablistProtocolTest {
 
         void accept(Class<?> type, PacketDataSerializer data) throws Exception {
             if (type == PacketPlayOutPlayerInfo.class) {
-                int action = data.a(); assertEquals(1, data.a());
+                int action = data.e(); assertEquals(1, data.e());
                 UUID id = new UUID(data.readLong(), data.readLong());
                 if (action == 4) { infos.remove(id); return; }
                 Info info = infos.get(id);
                 if (action == 0) {
                     GameProfile profile = new GameProfile(id, data.c(16));
-                    int properties = data.a();
+                    int properties = data.e();
                     for (int i = 0; i < properties; i++) {
                         String name = data.c(32767), value = data.c(32767);
                         String signature = data.readBoolean() ? data.c(32767) : null;
                         profile.getProperties().put(name, new Property(name, value, signature));
                     }
                     info = new Info(profile);
-                    info.gamemode = data.a(); info.ping = data.a();
+                    info.gamemode = data.e(); info.ping = data.e();
                     if (data.readBoolean()) {
                         info.displayJson = data.c(32767);
-                        info.display = ChatSerializer.a(info.displayJson).c();
+                        info.display = IChatBaseComponent.ChatSerializer.a(info.displayJson).c();
                     } else {
                         info.displayJson = null;
                         info.display = null;
                     }
                     infos.put(id, info);
                 } else if (action == 1 || action == 2) {
-                    int value = data.a();
+                    int value = data.e();
                     if (info != null) { if (action == 1) info.gamemode = value; else info.ping = value; }
                 } else if (action == 3) {
                     String json = data.readBoolean() ? data.c(32767) : null;
-                    String display = json != null ? ChatSerializer.a(json).c() : null;
+                    String display = json != null ? IChatBaseComponent.ChatSerializer.a(json).c() : null;
                     if (info != null) {
                         info.displayJson = json;
                         info.display = display;
                     }
                 }
             } else if (type == PacketPlayOutNamedEntitySpawn.class) {
-                int entity = data.a();
+                int entity = data.e();
                 UUID id = new UUID(data.readLong(), data.readLong());
                 assertNotNull("Spawn requires a native profile already present", infos.get(id));
                 entities.put(entity, id);
                 data.skipBytes(data.readableBytes());
             } else if (type == PacketPlayOutEntityDestroy.class) {
-                int count = data.a();
-                for (int i = 0; i < count; i++) entities.remove(data.a());
+                int count = data.e();
+                for (int i = 0; i < count; i++) entities.remove(data.e());
             } else if (type == PacketPlayOutRespawn.class) {
                 entities.clear(); // The client's player-info map survives dimension/respawn changes.
                 data.skipBytes(data.readableBytes());
@@ -469,16 +456,16 @@ public class TablistProtocolTest {
                     data.c(32); data.c(16); data.c(16); data.readByte(); data.c(32); data.readByte();
                 }
                 if (action == 0 || action == 3 || action == 4) {
-                    int count = data.a();
+                    int count = data.e();
                     for (int i = 0; i < count; i++) {
                         String name = data.c(40);
                         if (action == 4) membership.remove(name); else membership.put(name, team);
                     }
                 }
                 if (action == 1) membership.values().removeIf(team::equals);
-            } else if (type == ProtocolInjector.PacketTabHeader.class) {
-                header = ChatColor.stripColor(ChatSerializer.a(data.c(32767)).c());
-                footer = ChatColor.stripColor(ChatSerializer.a(data.c(32767)).c());
+            } else if (type == WrapperPlayServerPlayerListHeaderAndFooter.class) {
+                header = ChatColor.stripColor(IChatBaseComponent.ChatSerializer.a(data.c(32767)).c());
+                footer = ChatColor.stripColor(IChatBaseComponent.ChatSerializer.a(data.c(32767)).c());
             } else fail("Unexpected packet " + type);
             assertEquals("All packet fields must be decoded", 0, data.readableBytes());
         }

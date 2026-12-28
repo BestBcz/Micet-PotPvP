@@ -1,7 +1,7 @@
 package eu.revils.revilspvp.kt.util.serialization;
 
 import java.lang.reflect.Type;
-import org.bukkit.craftbukkit.libs.com.google.gson.*;
+import com.google.gson.*;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 

@@ -16,7 +16,7 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.Skull;
-import org.bukkit.craftbukkit.v1_7_R4.util.LongHash;
+import org.bukkit.craftbukkit.v1_8_R3.util.LongHash;
 
 import com.google.common.base.Preconditions;
 import com.google.common.collect.Maps;

@@ -7,7 +7,6 @@ import java.util.Date;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import com.comphenix.protocol.ProtocolLibrary;
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import com.mongodb.MongoClientOptions;
 import com.mongodb.MongoCredential;
@@ -20,9 +19,6 @@ import eu.bcz.micetpvp.leaderboard.LeaderboardHologramHandler;
 import eu.bcz.micetpvp.lobby.LobbyHandler;
 import eu.bcz.micetpvp.party.PartyHandler;
 import eu.revils.revilspvp.kt.menu.ButtonListeners;
-import eu.revils.revilspvp.kt.protocol.InventoryAdapter;
-import eu.revils.revilspvp.kt.protocol.LagCheck;
-import eu.revils.revilspvp.kt.protocol.PingAdapter;
 import eu.revils.revilspvp.kt.uuid.RedisUUIDCache;
 import eu.revils.revilspvp.kt.redis.RedisCredentials;
 import eu.revils.revilspvp.kt.command.CommandHandler;
@@ -42,11 +38,11 @@ import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.World;
-import org.bukkit.craftbukkit.libs.com.google.gson.Gson;
-import org.bukkit.craftbukkit.libs.com.google.gson.GsonBuilder;
-import org.bukkit.craftbukkit.libs.com.google.gson.TypeAdapter;
-import org.bukkit.craftbukkit.libs.com.google.gson.stream.JsonReader;
-import org.bukkit.craftbukkit.libs.com.google.gson.stream.JsonWriter;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.TypeAdapter;
+import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonWriter;
 import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -190,14 +186,7 @@ public final class MicetPvP extends JavaPlugin {
         visibilityEngine = new VisibilityEngine();
         visibilityEngine.load();
 
-        PingAdapter pingAdapter = new PingAdapter();
-
-        ProtocolLibrary.getProtocolManager().addPacketListener(pingAdapter);
-        ProtocolLibrary.getProtocolManager().addPacketListener(new InventoryAdapter());
-
-        getServer().getPluginManager().registerEvents(pingAdapter, this);
-
-        new LagCheck().runTaskTimerAsynchronously(this, 100L, 100L);
+        getServer().getPluginManager().registerEvents(new eu.revils.revilspvp.kt.protocol.ProtocolEvents(), this);
 
         for (World world : Bukkit.getWorlds()) {
             world.setGameRuleValue("doDaylightCycle", "false");
@@ -347,13 +336,14 @@ public final class MicetPvP extends JavaPlugin {
         eu.bcz.micetpvp.Micet.botduel.BotDuelHandler.getInstance().revokeAllAntiCheatBypasses();
         eu.bcz.micetpvp.Micet.botduel.BotDuelHandler.getInstance().stopPendingCleanupTask();
 
-        for (Match match : this.matchHandler.getHostedMatches()) {
-            if (match.allowsBuilding())
-                match.getArena().restore();
+        if (matchHandler != null) {
+            for (Match match : matchHandler.getHostedMatches()) {
+                if (match.allowsBuilding()) match.getArena().restore();
+            }
         }
 
         try {
-            arenaHandler.saveSchematics();
+            if (arenaHandler != null) arenaHandler.saveSchematics();
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -362,6 +352,8 @@ public final class MicetPvP extends JavaPlugin {
             PvPClassHandler.getEquippedKits().get(playerName).remove(getServer().getPlayerExact(playerName));
         }
 
+        if (redis != null) redis.close();
+        if (mongoClient != null) mongoClient.close();
         instance = null;
     }
 
@@ -415,18 +407,18 @@ public final class MicetPvP extends JavaPlugin {
 
     private void setupMongo() {
         if (getConfig().getBoolean("Mongo.Auth.Enabled")) {
-            mongoDatabase = new MongoClient(
+            mongoClient = new MongoClient(
                     new ServerAddress(
                             getConfig().getString("Mongo.Host"),
                             getConfig().getInt("Mongo.Port")),
                     MongoCredential.createCredential(
                             getConfig().getString("Mongo.Auth.User"),
                             "admin", getConfig().getString("Mongo.Auth.Pass").toCharArray()),
-                    MongoClientOptions.builder().build()).getDatabase("MicetPvP");
+                    MongoClientOptions.builder().build());
         } else {
-            mongoDatabase = new MongoClient(getConfig().getString("Mongo.Host"), getConfig().getInt("Mongo.Port"))
-                    .getDatabase("MicetPvP");
+            mongoClient = new MongoClient(getConfig().getString("Mongo.Host"), getConfig().getInt("Mongo.Port"));
         }
+        mongoDatabase = mongoClient.getDatabase("MicetPvP");
     }
 
     // This is here because chunk snapshots are (still) being deserialized, and

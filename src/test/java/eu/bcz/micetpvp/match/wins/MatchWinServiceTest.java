@@ -86,11 +86,11 @@ public class MatchWinServiceTest {
         Object previousPlugin = instance.get(null), previousServer = server.get(null);
         try {
             eu.bcz.micetpvp.MicetPvP plugin = eu.bcz.micetpvp.testutil.MatchFixtures.allocate(eu.bcz.micetpvp.MicetPvP.class);
-            org.bukkit.craftbukkit.v1_7_R4.CraftServer fakeServer = eu.bcz.micetpvp.testutil.MatchFixtures.allocate(
-                    org.bukkit.craftbukkit.v1_7_R4.CraftServer.class);
-            net.minecraft.server.v1_7_R4.DedicatedPlayerList players = eu.bcz.micetpvp.testutil.MatchFixtures.allocate(
-                    net.minecraft.server.v1_7_R4.DedicatedPlayerList.class);
-            Field uuidMap = net.minecraft.server.v1_7_R4.PlayerList.class.getDeclaredField("uuidMap");
+            org.bukkit.craftbukkit.v1_8_R3.CraftServer fakeServer = eu.bcz.micetpvp.testutil.MatchFixtures.allocate(
+                    org.bukkit.craftbukkit.v1_8_R3.CraftServer.class);
+            net.minecraft.server.v1_8_R3.DedicatedPlayerList players = eu.bcz.micetpvp.testutil.MatchFixtures.allocate(
+                    net.minecraft.server.v1_8_R3.DedicatedPlayerList.class);
+            Field uuidMap = net.minecraft.server.v1_8_R3.PlayerList.class.getDeclaredField("j");
             uuidMap.setAccessible(true); uuidMap.set(players, new HashMap<>());
             set(fakeServer, "playerList", players);
             server.set(null, fakeServer);

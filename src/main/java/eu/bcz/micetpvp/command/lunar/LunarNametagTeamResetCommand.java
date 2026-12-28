@@ -10,7 +10,10 @@ public class LunarNametagTeamResetCommand {
 
     @Command(names = {"lunar_reset_nametag"}, permission = "op")
     public static void resetLunarNametag(Player sender, @Param(name = "target") Player target) {
-
+        if (!org.bukkit.Bukkit.getPluginManager().isPluginEnabled("LunarClientAPI")) {
+            sender.sendMessage(ChatColor.RED + "LunarClientAPI is unavailable.");
+            return;
+        }
         try {
             if (sender != null) {
                 LunarClientAPI.INSTANCE().resetNameTag(sender, target);

@@ -28,7 +28,7 @@ import org.bukkit.plugin.Plugin;
 import eu.bcz.micetpvp.elo.EloHandler;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.revils.revilspvp.kt.command.Command;
-import net.minecraft.util.com.google.common.collect.ImmutableSet;
+import com.google.common.collect.ImmutableSet;
 
 public final class MongoEloRepository implements EloRepository {
     

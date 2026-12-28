@@ -2,8 +2,8 @@ package eu.revils.revilspvp.kt.util;
 
 import eu.bcz.micetpvp.testutil.PostMatchFixture;
 import eu.revils.revilspvp.kt.util.serialization.ItemStackSerializer;
-import net.minecraft.server.v1_7_R4.DispenserRegistry;
-import org.bukkit.craftbukkit.libs.com.google.gson.*;
+import net.minecraft.server.v1_8_R3.DispenserRegistry;
+import com.google.gson.*;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemStack;
 import org.junit.Test;
@@ -38,9 +38,9 @@ public class LegacyKitPackagingIT {
              };
              PostMatchFixture fixture = new PostMatchFixture();
              Reader reader = Files.newBufferedReader(data, StandardCharsets.UTF_8)) {
-            DispenserRegistry.b();
-            Class.forName("net.minecraft.server.v1_7_R4.Enchantment");
-            Class.forName("net.minecraft.server.v1_7_R4.MobEffectList");
+            DispenserRegistry.c();
+            Class.forName("net.minecraft.server.v1_8_R3.Enchantment");
+            Class.forName("net.minecraft.server.v1_8_R3.MobEffectList");
             Class<?> plugin = loader.loadClass("eu.bcz.micetpvp.MicetPvP");
             assertSame(loader, plugin.getClassLoader());
             Gson gson = (Gson) plugin.getField("plainGson").get(null);

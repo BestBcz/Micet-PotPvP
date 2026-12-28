@@ -3,7 +3,7 @@ package eu.revils.revilspvp.kt.util.serialization;
 import eu.bcz.micetpvp.MicetPvP;
 import java.lang.reflect.Type;
 import org.bukkit.Location;
-import org.bukkit.craftbukkit.libs.com.google.gson.*;
+import com.google.gson.*;
 
 public final class LocationAdapter implements JsonDeserializer<Location>, JsonSerializer<Location> {
     @Override

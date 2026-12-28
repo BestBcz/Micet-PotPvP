@@ -25,12 +25,11 @@ import me.activated.core.plugin.AquaCoreAPI;
 import net.frozenorb.qlib.tab.FrozenTabHandler;
 import net.frozenorb.qlib.tab.TabUtils;
 import net.frozenorb.qlib.util.PlayerUtils;
-import net.minecraft.server.v1_7_R4.EntityPlayer;
-import net.minecraft.util.com.mojang.authlib.GameProfile;
+import com.mojang.authlib.GameProfile;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
-import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer;
+import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -43,7 +42,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.Potion;
 import org.bukkit.potion.PotionType;
 import org.bukkit.scheduler.BukkitTask;
-import org.spigotmc.SpigotConfig;
 
 import java.util.*;
 import java.util.function.Function;
@@ -97,12 +95,6 @@ public final class TablistHandler implements Listener {
 
     public void enable() {
         if (!settings.enabled) return;
-        if (SpigotConfig.onlyCustomTab || !SpigotConfig.playerListPackets) {
-            plugin.getLogger().severe("Custom tablist disabled: native player profiles must remain enabled. "
-                    + "Set spigot.yml settings.only-custom-tab: false and settings.disable.player-list-packets: false, "
-                    + "then fully restart the server.");
-            return;
-        }
         // qLib's thread and its legacy TabAdapter must not own the same list.
         FrozenTabHandler.setLayoutProvider(null);
         packets = new TablistPackets(plugin);
@@ -556,18 +548,9 @@ public final class TablistHandler implements Listener {
     }
 
     private static GameProfile playerProfile(Player player) {
-        if (player instanceof CraftPlayer) {
-            EntityPlayer handle = ((CraftPlayer) player).getHandle();
-            if (handle != null) {
-                try {
-                    GameProfile profile = handle.getDisguiseProfile();
-                    if (profile != null) return profile;
-                } catch (NullPointerException ignored) {
-                    // Fall back when unit test stubs do not populate CraftPlayer disguise fields.
-                }
-                GameProfile profile = handle.getProfile();
-                if (profile != null) return profile;
-            }
+        if (player instanceof CraftPlayer craft && craft.getHandle() != null) {
+            GameProfile profile = craft.getPublicProfile();
+            if (profile != null) return profile;
         }
         return new GameProfile(player.getUniqueId(), player.getName());
     }

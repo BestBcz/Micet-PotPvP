@@ -1,11 +1,8 @@
 package eu.bcz.micetpvp.emeraldrush;
 
-import com.comphenix.protocol.PacketType;
-import com.comphenix.protocol.ProtocolLibrary;
-import com.comphenix.protocol.events.ListenerPriority;
-import com.comphenix.protocol.events.PacketAdapter;
-import com.comphenix.protocol.events.PacketEvent;
-import com.comphenix.protocol.events.PacketListener;
+import com.github.retrooper.packetevents.PacketEvents;
+import com.github.retrooper.packetevents.event.PacketListenerPriority;
+import eu.bcz.micetpvp.util.InteractListener;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchHandler;
@@ -20,7 +17,6 @@ import eu.bcz.micetpvp.mode.shared.ExplosiveCombatHelper;
 import eu.bcz.micetpvp.mode.shared.FireballLookSync;
 import eu.bcz.micetpvp.mode.shared.ModeConfig;
 import eu.revils.revilspvp.kt.util.PlayerUtils;
-import net.minecraft.server.v1_7_R4.PacketPlayInUseEntity;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
@@ -42,7 +38,6 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerVelocityEvent;
 
-import java.lang.reflect.Field;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -51,11 +46,10 @@ import java.util.concurrent.ConcurrentMap;
 public final class EmeraldRushListener implements Listener {
 
     private static final long SHOP_CLICK_COOLDOWN_NANOS = 250_000_000L;
-    private static final Field USE_ENTITY_ID = requireField(PacketPlayInUseEntity.class, "a");
 
     private static final ConcurrentMap<Integer, ShopNpcTarget> SHOP_NPCS = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> LAST_SHOP_CLICK_NANOS = new ConcurrentHashMap<>();
-    private static volatile PacketListener useEntityListener;
+    private static volatile InteractListener useEntityListener;
     private final FireballLookSync lookSync;
 
     public EmeraldRushListener(FireballLookSync lookSync) {
@@ -87,65 +81,33 @@ public final class EmeraldRushListener implements Listener {
     public static void shutdown() {
         SHOP_NPCS.clear();
         LAST_SHOP_CLICK_NANOS.clear();
-        PacketListener listener = useEntityListener;
+        InteractListener listener = useEntityListener;
         useEntityListener = null;
         if (listener != null) {
             try {
-                ProtocolLibrary.getProtocolManager().removePacketListener(listener);
+                PacketEvents.getAPI().getEventManager().unregisterListener(listener);
             } catch (RuntimeException | LinkageError ignored) {
             }
         }
     }
 
-    private static void ensurePacketListenerRegistered() {
-        if (useEntityListener != null) {
-            return;
-        }
+    private static synchronized void ensurePacketListenerRegistered() {
         MicetPvP plugin = MicetPvP.getInstance();
-        if (plugin == null || Bukkit.getPluginManager() == null
-                || Bukkit.getPluginManager().getPlugin("ProtocolLib") == null) {
-            return;
-        }
-        synchronized (EmeraldRushListener.class) {
-            if (useEntityListener != null) {
-                return;
+        if (useEntityListener != null || plugin == null || PacketEvents.getAPI() == null) return;
+        useEntityListener = InteractListener.register(PacketListenerPriority.NORMAL, (clicker, id, action) -> {
+            ShopNpcTarget target = SHOP_NPCS.get(id);
+            if (target == null) return false;
+            long now = System.nanoTime();
+            Long prev = LAST_SHOP_CLICK_NANOS.put(clicker.getUniqueId(), now);
+            if (prev == null || now - prev >= SHOP_CLICK_COOLDOWN_NANOS) {
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (SHOP_NPCS.get(id) == target && target.data.canReachShop(clicker, id)) {
+                        openShopFor(clicker, target);
+                    }
+                });
             }
-            PacketListener listener = new PacketAdapter(plugin, ListenerPriority.NORMAL, PacketType.Play.Client.USE_ENTITY) {
-                @Override
-                public void onPacketReceiving(PacketEvent event) {
-                    if (SHOP_NPCS.isEmpty()) {
-                        return;
-                    }
-                    Object handle = event.getPacket().getHandle();
-                    if (!(handle instanceof PacketPlayInUseEntity)) {
-                        return;
-                    }
-                    int targetId;
-                    try {
-                        targetId = USE_ENTITY_ID.getInt(handle);
-                    } catch (IllegalAccessException ex) {
-                        return;
-                    }
-                    ShopNpcTarget target = SHOP_NPCS.get(targetId);
-                    if (target == null) {
-                        return;
-                    }
-                    event.setCancelled(true);
-                    Player clicker = event.getPlayer();
-                    if (clicker == null) {
-                        return;
-                    }
-                    long now = System.nanoTime();
-                    Long prev = LAST_SHOP_CLICK_NANOS.put(clicker.getUniqueId(), now);
-                    if (prev != null && (now - prev) < SHOP_CLICK_COOLDOWN_NANOS) {
-                        return;
-                    }
-                    Bukkit.getScheduler().runTask(plugin, () -> openShopFor(clicker, target));
-                }
-            };
-            ProtocolLibrary.getProtocolManager().addPacketListener(listener);
-            useEntityListener = listener;
-        }
+            return true;
+        });
     }
 
     private static void openShopFor(Player player, ShopNpcTarget target) {
@@ -158,16 +120,6 @@ public final class EmeraldRushListener implements Listener {
             return;
         }
         new EmeraldRushShopMenu(match, target.data).openMenu(player);
-    }
-
-    private static Field requireField(Class<?> type, String name) {
-        try {
-            Field field = type.getDeclaredField(name);
-            field.setAccessible(true);
-            return field;
-        } catch (NoSuchFieldException ex) {
-            throw new ExceptionInInitializerError(ex);
-        }
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)

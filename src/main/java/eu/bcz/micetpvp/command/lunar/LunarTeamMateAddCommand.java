@@ -12,6 +12,10 @@ public class LunarTeamMateAddCommand {
 
     @Command(names = {"lunar_teammate_add"}, permission = "op")
     public static void lunarTeammateDisplay(Player sender, @Param(name="player1") Player p1, @Param(name="player2") Player p2) {
+        if (!org.bukkit.Bukkit.getPluginManager().isPluginEnabled("LunarClientAPI")) {
+            sender.sendMessage(ChatColor.RED + "LunarClientAPI is unavailable.");
+            return;
+        }
         ArrayList<Player> players = new ArrayList<>();
         try {
             if (sender != null) {

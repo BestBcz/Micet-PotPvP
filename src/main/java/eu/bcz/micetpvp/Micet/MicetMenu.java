@@ -240,12 +240,12 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
         }
 
         private boolean applyOnlinePlayerProfile(SkullMeta meta, Player player) {
-            if (meta == null || !(player instanceof org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer)) {
+            if (meta == null || !(player instanceof org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer)) {
                 return false;
             }
             try {
-                net.minecraft.util.com.mojang.authlib.GameProfile profile =
-                        ((org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer) player).getProfile();
+                com.mojang.authlib.GameProfile profile =
+                        ((org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer) player).getProfile();
                 if (profile == null || !profile.getProperties().containsKey("textures")) {
                     return false;
                 }

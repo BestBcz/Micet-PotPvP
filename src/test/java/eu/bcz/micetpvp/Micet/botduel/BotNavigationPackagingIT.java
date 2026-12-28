@@ -27,7 +27,12 @@ public class BotNavigationPackagingIT {
             YamlConfiguration metadata = new YamlConfiguration();
             metadata.load(jar.getInputStream(jar.getJarEntry("plugin.yml")));
             assertEquals("eu.bcz.micetpvp.MicetPvP", metadata.getString("main"));
-            assertTrue(metadata.getStringList("depend").contains("ProtocolLib"));
+            assertTrue(metadata.getStringList("depend").containsAll(
+                    java.util.List.of("packetevents", "qLib", "AquaCore", "WorldEdit")));
+            assertFalse(metadata.getStringList("depend").contains("ProtocolLib"));
+            assertFalse(jar.stream().anyMatch(entry -> entry.getName().startsWith("com/comphenix/")
+                    || entry.getName().startsWith("com/github/retrooper/packetevents/")
+                    || entry.getName().startsWith("org/bukkit/")));
         }
         try (URLClassLoader loader = new URLClassLoader(new URL[]{artifact.toURI().toURL()}, getClass().getClassLoader()) {
             @Override protected synchronized Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {

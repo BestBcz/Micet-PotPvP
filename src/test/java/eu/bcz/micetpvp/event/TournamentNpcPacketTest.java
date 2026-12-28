@@ -4,15 +4,11 @@ import eu.bcz.micetpvp.event.mode.TournamentMode;
 import eu.bcz.micetpvp.event.npc.PacketPlayerNpc;
 import eu.bcz.micetpvp.event.npc.TournamentNpcManager;
 import eu.bcz.micetpvp.testutil.PostMatchFixture;
-import net.minecraft.server.v1_7_R4.DataWatcher;
-import net.minecraft.server.v1_7_R4.Packet;
-import net.minecraft.server.v1_7_R4.PacketDataSerializer;
-import net.minecraft.server.v1_7_R4.PacketPlayOutEntityDestroy;
-import net.minecraft.server.v1_7_R4.PacketPlayOutEntityHeadRotation;
-import net.minecraft.server.v1_7_R4.PacketPlayOutNamedEntitySpawn;
-import net.minecraft.server.v1_7_R4.PacketPlayOutPlayerInfo;
-import net.minecraft.server.v1_7_R4.WatchableObject;
-import net.minecraft.util.io.netty.buffer.Unpooled;
+import eu.bcz.micetpvp.testutil.PacketFixture;
+import com.github.retrooper.packetevents.wrapper.PacketWrapper;
+import com.github.retrooper.packetevents.wrapper.play.server.*;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerPlayerInfo.Action;
+import static eu.bcz.micetpvp.testutil.PacketFixture.roundTrip;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -22,7 +18,6 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -33,50 +28,49 @@ import static org.mockito.Mockito.when;
 public class TournamentNpcPacketTest {
 
     private PostMatchFixture f;
+    private PacketFixture packets;
 
     @Before
     public void setup() throws Exception {
+        packets = new PacketFixture();
         f = new PostMatchFixture();
     }
 
     @After
     public void cleanup() throws Exception {
         if (f != null) f.close();
+        packets.close();
     }
 
     @Test
-    public void legacy17OmitsPlayerInfoWhileModern18AddsAndRemovesPlayerInfo() throws Exception {
-        World world = mock(World.class);
-        Location loc = new Location(world, 0.5D, 65.0D, 0.5D, 90F, 0F);
-        PacketPlayerNpc npc = new PacketPlayerNpc(loc, "&b&lTournament", Material.DIAMOND_SWORD, "", "");
-
-        Player legacyViewer = f.player("Legacy17", 0);
-        List<Packet> legacyPackets = new ArrayList<>();
-        npc.spawnFor(legacyViewer, false, null, (p, pkt) -> legacyPackets.add(pkt));
-
-        assertFalse("1.7 must not send PlayerInfo packets",
-                legacyPackets.stream().anyMatch(p -> p instanceof PacketPlayOutPlayerInfo));
-        assertTrue(legacyPackets.stream().anyMatch(p -> p instanceof PacketPlayOutNamedEntitySpawn));
-        assertTrue(legacyPackets.stream().anyMatch(p -> p instanceof PacketPlayOutEntityHeadRotation));
-
-        Player modernViewer = f.player("Modern18", 0);
-        List<Packet> modernPackets = new ArrayList<>();
-        npc.spawnFor(modernViewer, true, null, (p, pkt) -> modernPackets.add(pkt));
-
-        long infoCount = modernPackets.stream().filter(p -> p instanceof PacketPlayOutPlayerInfo).count();
-        assertEquals("1.8 must send ADD and REMOVE PlayerInfo packets", 2L, infoCount);
-        assertTrue(modernPackets.get(0) instanceof PacketPlayOutPlayerInfo);
-        assertTrue(modernPackets.get(1) instanceof PacketPlayOutNamedEntitySpawn);
-        assertTrue(modernPackets.get(modernPackets.size() - 1) instanceof PacketPlayOutPlayerInfo);
-
-        List<Packet> destroyPackets = new ArrayList<>();
-        npc.destroyFor(modernViewer, (p, pkt) -> destroyPackets.add(pkt));
-        assertEquals(1, destroyPackets.size());
-        assertTrue(destroyPackets.get(0) instanceof PacketPlayOutEntityDestroy);
+    public void nativeProfilePrecedesSpawnForAllClientsAndDestroyCancelsLateRemoval() throws Exception {
+        Location loc = new Location(mock(World.class), 0.5D, 65D, 0.5D, 90F, 0F);
+        PacketPlayerNpc npc = new PacketPlayerNpc(loc, "Tournament", Material.AIR, "", "");
+        for (int version : new int[]{4, 5, 47}) {
+            Player viewer = f.player("Viewer" + version, 0);
+            packets.version(viewer, version);
+            List<PacketWrapper<?>> sent = new ArrayList<>();
+            npc.spawnFor(viewer, f.plugin, (p, packet) -> sent.add(packet));
+            assertEquals(Action.ADD_PLAYER, ((WrapperPlayServerPlayerInfo) sent.get(0)).getAction());
+            assertTrue(sent.get(1) instanceof WrapperPlayServerSpawnPlayer);
+            assertTrue(sent.get(2) instanceof WrapperPlayServerEntityHeadLook);
+            assertEquals(3, sent.size());
+            if (version == 5) {
+                npc.destroyFor(viewer, (p, packet) -> sent.add(packet));
+                assertTrue(sent.get(3) instanceof WrapperPlayServerDestroyEntities);
+            }
+            f.ticks.advance(21);
+            assertEquals(version == 5 ? 5 : 4, sent.size());
+            assertEquals(Action.REMOVE_PLAYER, ((WrapperPlayServerPlayerInfo) sent.get(sent.size() - 1)).getAction());
+            if (version != 5) {
+                npc.destroyFor(viewer, (p, packet) -> sent.add(packet));
+                assertTrue(sent.get(4) instanceof WrapperPlayServerDestroyEntities);
+            }
+        }
     }
 
     @Test
-    public void legacy17OmitsIndex10AndRoundTripsSignedSkinAcross17And18Serializers() throws Exception {
+    public void signedSkinSurvivesNativeProfileAndSpawnSerialization() {
         World world = mock(World.class);
         Location loc = new Location(world, 0.5D, 65.0D, 0.5D, 90F, 0F);
         String texture = "ewogICJ0aW1lc3RhbXAiIDogMTYxNTY4NTUwMTM3NCwKICAicHJvZmlsZUlkIiA6ICI5MWYwNGZlOTBmMzY0M2I1OGYyMGUzMzc1Zjg2ZDM5ZSIsCiAgInByb2ZpbGVOYW1lIiA6ICJTdG9ybVN0b3JteSIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS9kYTUwMTQ0ZWNlZDAwMWI5MDg2ZTg3NjI4NTkyYTUyY2E0ODIwZTMxY2ZkMGI0NjNjMzhhY2U4OWZhZmRlYjc3IgogICAgfQogIH0KfQ==";
@@ -88,39 +82,18 @@ public class TournamentNpcPacketTest {
                 Material.DIAMOND_SWORD,
                 texture,
                 signature);
-        assertTrue("Entity ID must be strictly positive", npc.getEntityId() > 0);
+        assertTrue(npc.getEntityId() < -1);
         assertTrue(npc.getProfile().getName().length() <= 16);
         assertEquals(1, npc.getProfile().getProperties().get("textures").size());
 
-        // 1.7.10 (protocol 5): must NOT contain DataWatcher index 10 and must round-trip cleanly
-        PacketPlayOutNamedEntitySpawn spawn17 = npc.buildNamedEntitySpawnPacket(false);
-        Field watcherField = PacketPlayOutNamedEntitySpawn.class.getDeclaredField("i");
-        watcherField.setAccessible(true);
-        DataWatcher watcher17 = (DataWatcher) watcherField.get(spawn17);
-        @SuppressWarnings("unchecked")
-        List<WatchableObject> objects17 = watcher17.c();
-        for (WatchableObject obj : objects17) {
-            assertNotEquals("1.7 spawn packet must never include 1.8 skin overlay index 10", 10, obj.a());
-        }
-
-        PacketDataSerializer buf17 = new PacketDataSerializer(Unpooled.buffer(), 5);
-        spawn17.b(buf17);
-        PacketPlayOutNamedEntitySpawn decoded17 = new PacketPlayOutNamedEntitySpawn();
-        decoded17.a(new PacketDataSerializer(buf17, 5));
-        assertEquals("No trailing unread bytes in 1.7 spawn packet", 0, buf17.readableBytes());
-
-        // 1.8.9 (protocol 47): must contain index 10 = 0x7F and PlayerInfo + Spawn serialize cleanly
-        PacketPlayOutNamedEntitySpawn spawn18 = npc.buildNamedEntitySpawnPacket(true);
-        DataWatcher watcher18 = (DataWatcher) watcherField.get(spawn18);
-        assertEquals((byte) 0x7F, watcher18.getByte(10));
-
-        PacketDataSerializer infoBuf18 = new PacketDataSerializer(Unpooled.buffer(), 47);
-        npc.buildPlayerInfoPacket(0).b(infoBuf18);
-        assertTrue(infoBuf18.readableBytes() > 0);
-
-        PacketDataSerializer spawnBuf18 = new PacketDataSerializer(Unpooled.buffer(), 47);
-        spawn18.b(spawnBuf18);
-        assertTrue(spawnBuf18.readableBytes() > 0);
+        var row = roundTrip(npc.info(Action.ADD_PLAYER)).getPlayerDataList().get(0).getUserProfile();
+        assertEquals(npc.getProfile().getId(), row.getUUID());
+        assertEquals(texture, row.getTextureProperties().get(0).getValue());
+        assertEquals(signature, row.getTextureProperties().get(0).getSignature());
+        var spawn = roundTrip(npc.buildNamedEntitySpawnPacket());
+        assertEquals(row.getUUID(), spawn.getUUID());
+        assertEquals(npc.getEntityId(), spawn.getEntityId());
+        assertTrue(spawn.getEntityMetadata().stream().anyMatch(d -> d.getIndex() == 10 && d.getValue().equals((byte) 127)));
 
         // Missing signature must not attach an unsigned texture property
         PacketPlayerNpc unsignedNpc = new PacketPlayerNpc(loc, "&b&lVeryLongNpcDisplayName12345",
@@ -133,32 +106,15 @@ public class TournamentNpcPacketTest {
     }
 
     @Test
-    public void allocateEntityIdAdvancesNmsEntityCountPastReturnedIdToAvoidHologramCollision() throws Exception {
-        World world = mock(World.class);
-        Location loc = new Location(world, 0.5D, 65.0D, 0.5D, 90F, 0F);
-        Field entityCountField = net.minecraft.server.v1_7_R4.Entity.class.getDeclaredField("entityCount");
-        entityCountField.setAccessible(true);
-        int previous = entityCountField.getInt(null);
-        try {
-            // Normal server state: NMS Entity.<init> does `this.id = entityCount++`.
-            entityCountField.setInt(null, 50);
-            PacketPlayerNpc npc1 = new PacketPlayerNpc(loc, "&b&lEvent", Material.DIAMOND_SWORD, "", "");
-            assertEquals("NPC must claim current entityCount", 50, npc1.getEntityId());
-            assertEquals("Next NMS Entity / Hologram must get 51, never colliding with NPC id 50",
-                    51, entityCountField.getInt(null));
-
-            PacketPlayerNpc npc2 = new PacketPlayerNpc(loc, "&b&lItem Shop", Material.EMERALD, "", "");
-            assertEquals(51, npc2.getEntityId());
-            assertEquals(52, entityCountField.getInt(null));
-
-            // Fresh JVM state (entityCount == 0): never return id 0 and still advance past it.
-            entityCountField.setInt(null, 0);
-            PacketPlayerNpc npc3 = new PacketPlayerNpc(loc, "&b&lEvent", Material.DIAMOND_SWORD, "", "");
-            assertEquals(1, npc3.getEntityId());
-            assertEquals(2, entityCountField.getInt(null));
-        } finally {
-            entityCountField.setInt(null, previous);
+    public void fakeIdsAreSharedWithQLibAndNeverConsumeTheDetachSentinel() {
+        Location loc = new Location(mock(World.class), 0, 65, 0);
+        java.util.Set<Integer> ids = new java.util.HashSet<>();
+        for (int i = 0; i < 256; ++i) {
+            assertTrue(ids.add(new PacketPlayerNpc(loc, "Test", Material.AIR, "", "").getEntityId()));
+            assertTrue(ids.add(net.frozenorb.qlib.util.EntityUtils.getFakeEntityId()));
+            assertTrue(ids.add(eu.revils.revilspvp.kt.util.EntityUtils.fakeEntityId()));
         }
+        assertTrue(ids.stream().allMatch(id -> id < -1));
     }
 
     @Test

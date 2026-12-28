@@ -9,10 +9,10 @@ import net.md_5.bungee.api.chat.BaseComponent;
 import net.md_5.bungee.api.chat.ClickEvent;
 import net.md_5.bungee.api.chat.HoverEvent;
 import net.md_5.bungee.api.chat.TextComponent;
-import net.minecraft.server.v1_7_R4.EntityPlayer;
+import net.minecraft.server.v1_8_R3.EntityPlayer;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
-import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer;
+import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.plugin.Plugin;
@@ -161,10 +161,10 @@ public class MicetMenuTest {
     @Test
     public void profileButtonReusesOnlinePlayerTexturesProfileWhenAvailable() throws Exception {
         CraftPlayer player = viewer("Xu_Chun");
-        net.minecraft.util.com.mojang.authlib.GameProfile texturedProfile =
-                new net.minecraft.util.com.mojang.authlib.GameProfile(player.getUniqueId(), "Xu_Chun");
+        com.mojang.authlib.GameProfile texturedProfile =
+                new com.mojang.authlib.GameProfile(player.getUniqueId(), "Xu_Chun");
         texturedProfile.getProperties().put("textures",
-                new net.minecraft.util.com.mojang.authlib.properties.Property("textures", "dummyValue", "dummySig"));
+                new com.mojang.authlib.properties.Property("textures", "dummyValue", "dummySig"));
         when(player.getProfile()).thenReturn(texturedProfile);
 
         MicetMenu menu = new MicetMenu();
@@ -175,8 +175,8 @@ public class MicetMenuTest {
         org.bukkit.inventory.meta.SkullMeta meta = (org.bukkit.inventory.meta.SkullMeta) item.getItemMeta();
         java.lang.reflect.Field profileField = meta.getClass().getDeclaredField("profile");
         profileField.setAccessible(true);
-        net.minecraft.util.com.mojang.authlib.GameProfile applied =
-                (net.minecraft.util.com.mojang.authlib.GameProfile) profileField.get(meta);
+        com.mojang.authlib.GameProfile applied =
+                (com.mojang.authlib.GameProfile) profileField.get(meta);
         assertNotNull(applied);
         assertEquals("Xu_Chun", applied.getName());
         assertTrue(applied.getProperties().containsKey("textures"));

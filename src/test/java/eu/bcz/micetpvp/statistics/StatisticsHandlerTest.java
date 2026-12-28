@@ -8,7 +8,7 @@ import eu.bcz.micetpvp.match.event.MatchTerminateEvent;
 import eu.bcz.micetpvp.testutil.MatchFixtures;
 import org.bson.Document;
 import org.bukkit.entity.Player;
-import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer;
+import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.*;
 import org.junit.*;

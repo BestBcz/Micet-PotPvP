@@ -13,7 +13,6 @@ dependency-reduced-pom.xml
 
 # Java
 *.jar
-!lib/mspigotapi.jar
 
 # JRebel
 rebel.xml

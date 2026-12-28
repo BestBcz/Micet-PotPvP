@@ -10,7 +10,10 @@ public final class LunarNametagTeamUpdateCommand {
 
     @Command(names = {"lunar_update_nametag"}, permission = "op")
     public static void displayLunarNametag(Player sender, @Param(name = "target") Player target) {
-
+        if (!org.bukkit.Bukkit.getPluginManager().isPluginEnabled("LunarClientAPI")) {
+            sender.sendMessage(ChatColor.RED + "LunarClientAPI is unavailable.");
+            return;
+        }
         try {
             if (sender != null) {
                 LunarClientAPI.INSTANCE().updateNameTag(sender, target, ChatColor.GOLD + ChatColor.ITALIC.toString() + ChatColor.BOLD + "Nitor is gay Eksdeee");

@@ -7,10 +7,12 @@ version: 4.0
 description: PotPvP for Micet Network by BestBcz , Elb1to and Scalebound.
 main: eu.bcz.micetpvp.MicetPvP
 depend:
-  - ProtocolLib
-softdepend:
+  - packetevents
   - qLib
   - AquaCore
+  - WorldEdit
+softdepend:
+  - LunarClientAPI
   - aKilleffect
   - HolographicDisplays
   - HolographicDisplaysPatch

@@ -1,11 +1,17 @@
 package eu.bcz.micetpvp.event.npc;
 
-import com.comphenix.protocol.PacketType;
-import com.comphenix.protocol.ProtocolLibrary;
-import com.comphenix.protocol.events.ListenerPriority;
-import com.comphenix.protocol.events.PacketAdapter;
-import com.comphenix.protocol.events.PacketEvent;
-import com.comphenix.protocol.events.PacketListener;
+import com.github.retrooper.packetevents.PacketEvents;
+import com.github.retrooper.packetevents.event.PacketListenerPriority;
+import eu.bcz.micetpvp.util.InteractListener;
+import com.github.retrooper.packetevents.wrapper.PacketWrapper;
+import net.frozenorb.qlib.util.EntityUtils;
+import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
+import com.github.retrooper.packetevents.protocol.entity.data.EntityDataTypes;
+import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnLivingEntity;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDestroyEntities;
+import com.github.retrooper.packetevents.util.Vector3d;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.event.EventConfig;
 import eu.bcz.micetpvp.event.EventManager;
@@ -17,13 +23,7 @@ import eu.bcz.micetpvp.event.mode.TournamentMode;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.locale.MenuText;
 import eu.bcz.micetpvp.util.hologram.HolographicDisplaysBridge;
-import net.minecraft.server.v1_7_R4.DataWatcher;
-import net.minecraft.server.v1_7_R4.MathHelper;
-import net.minecraft.server.v1_7_R4.Packet;
-import net.minecraft.server.v1_7_R4.PacketPlayInUseEntity;
-import net.minecraft.server.v1_7_R4.PacketPlayOutEntityDestroy;
-import net.minecraft.server.v1_7_R4.PacketPlayOutEntityMetadata;
-import net.minecraft.server.v1_7_R4.PacketPlayOutSpawnEntityLiving;
+import net.minecraft.server.v1_8_R3.MathHelper;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -39,7 +39,6 @@ import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.io.IOException;
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -48,7 +47,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 
 /**
@@ -64,25 +62,16 @@ public final class TournamentNpcManager implements Listener {
     private static final long CLICK_COOLDOWN_NANOS = 250_000_000L;
     private static final long JOIN_GRACE_NANOS = 400_000_000L;
     private static final long JOIN_SYNC_DELAY_TICKS = 10L;
-    private static final int ARMOR_STAND_TYPE_1_8 = 30;
     private static final double FALLBACK_LINE_SPACING = 0.25D;
     private static final int FALLBACK_MAX_LINE_LENGTH = 64;
 
-    private static final Field USE_ENTITY_ID = requireField(PacketPlayInUseEntity.class, "a");
-    private static final Field LIVING_ID = requireField(PacketPlayOutSpawnEntityLiving.class, "a");
-    private static final Field LIVING_TYPE = requireField(PacketPlayOutSpawnEntityLiving.class, "b");
-    private static final Field LIVING_X = requireField(PacketPlayOutSpawnEntityLiving.class, "c");
-    private static final Field LIVING_Y = requireField(PacketPlayOutSpawnEntityLiving.class, "d");
-    private static final Field LIVING_Z = requireField(PacketPlayOutSpawnEntityLiving.class, "e");
-    private static final Field LIVING_WATCHER = requireField(PacketPlayOutSpawnEntityLiving.class, "l");
-    private static final AtomicInteger FALLBACK_HOLO_IDS = new AtomicInteger(1_650_000_000);
 
     private final MicetPvP plugin;
     private final EventManager eventManager;
-    private final BiConsumer<Player, Packet> packetSender;
+    private final BiConsumer<Player, PacketWrapper<?>> packetSender;
 
     private HolographicDisplaysBridge hdBridge;
-    private PacketPlayerNpc activeNpc;
+    private volatile PacketPlayerNpc activeNpc;
     private Object hdHologram;
     private final List<Object> hdLines = new ArrayList<>();
     private final List<Integer> fallbackHoloIds = new ArrayList<>();
@@ -92,7 +81,7 @@ public final class TournamentNpcManager implements Listener {
     private final Map<UUID, Long> lastClickNanos = new ConcurrentHashMap<>();
     private final Map<UUID, Long> joinReadyAtNanos = new ConcurrentHashMap<>();
     private BukkitTask visibilityTask;
-    private PacketListener useEntityListener;
+    private InteractListener useEntityListener;
     private boolean listenerRegistered;
 
     public TournamentNpcManager(MicetPvP plugin, EventManager eventManager) {
@@ -100,7 +89,7 @@ public final class TournamentNpcManager implements Listener {
     }
 
     public TournamentNpcManager(MicetPvP plugin, EventManager eventManager,
-                                BiConsumer<Player, Packet> packetSender) {
+                                BiConsumer<Player, PacketWrapper<?>> packetSender) {
         this.plugin = plugin;
         this.eventManager = eventManager;
         this.packetSender = packetSender;
@@ -269,23 +258,23 @@ public final class TournamentNpcManager implements Listener {
             destroyFallbackForAll();
             fallbackHoloIds.clear();
             for (int i = 0; i < lines.size(); i++) {
-                fallbackHoloIds.add(FALLBACK_HOLO_IDS.incrementAndGet());
+                fallbackHoloIds.add(EntityUtils.getFakeEntityId());
             }
             for (UUID viewerId : visibleViewers) {
                 Player viewer = Bukkit.getPlayer(viewerId);
-                if (viewer != null && viewer.isOnline() && PacketPlayerNpc.isModernClient(viewer)) {
+                if (viewer != null && viewer.isOnline()) {
                     spawnFallbackLines(viewer, top, lines);
                 }
             }
             return;
         }
         for (int i = 0; i < lines.size(); i++) {
-            DataWatcher watcher = createArmorStandWatcher(lines.get(i));
-            PacketPlayOutEntityMetadata meta = new PacketPlayOutEntityMetadata(fallbackHoloIds.get(i), watcher, true);
+            var watcher = createArmorStandWatcher(lines.get(i));
+            int id = fallbackHoloIds.get(i);
             for (UUID viewerId : visibleViewers) {
                 Player viewer = Bukkit.getPlayer(viewerId);
-                if (viewer != null && viewer.isOnline() && PacketPlayerNpc.isModernClient(viewer)) {
-                    packetSender.accept(viewer, meta);
+                if (viewer != null && viewer.isOnline()) {
+                    packetSender.accept(viewer, new WrapperPlayServerEntityMetadata(id, watcher));
                 }
             }
         }
@@ -306,7 +295,7 @@ public final class TournamentNpcManager implements Listener {
         for (int i = 0; i < fallbackHoloIds.size(); i++) {
             ids[i] = fallbackHoloIds.get(i);
         }
-        packetSender.accept(viewer, new PacketPlayOutEntityDestroy(ids));
+        packetSender.accept(viewer, new WrapperPlayServerDestroyEntities(ids));
     }
 
     private void destroyFallbackForAll() {
@@ -384,7 +373,7 @@ public final class TournamentNpcManager implements Listener {
         if (!currentlyVisible && distSq <= SPAWN_RANGE_SQ) {
             visibleViewers.add(playerId);
             activeNpc.spawnFor(player, plugin, packetSender);
-            if (hdBridge == null && !fallbackHoloIds.isEmpty() && PacketPlayerNpc.isModernClient(player)) {
+            if (hdBridge == null && !fallbackHoloIds.isEmpty()) {
                 Location top = npcLoc.clone().add(0.0D, eventManager.getConfig().getNpcHologramHeightOffset(), 0.0D);
                 spawnFallbackLines(player, top, lastRenderedLines);
             }
@@ -431,34 +420,17 @@ public final class TournamentNpcManager implements Listener {
         if (visibilityTask == null) {
             visibilityTask = Bukkit.getScheduler().runTaskTimer(plugin, this::syncVisibilityForAll, 20L, 20L);
         }
-        if (useEntityListener == null && Bukkit.getPluginManager().getPlugin("ProtocolLib") != null) {
-            useEntityListener = new PacketAdapter(plugin, ListenerPriority.NORMAL, PacketType.Play.Client.USE_ENTITY) {
-                @Override
-                public void onPacketReceiving(PacketEvent event) {
-                    PacketPlayerNpc npc = activeNpc;
-                    if (npc == null) {
-                        return;
+        if (useEntityListener == null) {
+            useEntityListener = InteractListener.register(PacketListenerPriority.NORMAL, (clicker, id, action) -> {
+                PacketPlayerNpc npc = activeNpc;
+                if (npc == null || id != npc.getEntityId()) return false;
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (activeNpc == npc && visibleViewers.contains(clicker.getUniqueId()) && npc.inRange(clicker)) {
+                        handleNpcClick(clicker);
                     }
-                    Object handle = event.getPacket().getHandle();
-                    if (!(handle instanceof PacketPlayInUseEntity)) {
-                        return;
-                    }
-                    try {
-                        int targetId = USE_ENTITY_ID.getInt(handle);
-                        if (targetId != npc.getEntityId()) {
-                            return;
-                        }
-                    } catch (IllegalAccessException ex) {
-                        return;
-                    }
-                    event.setCancelled(true);
-                    Player clicker = event.getPlayer();
-                    if (clicker != null) {
-                        Bukkit.getScheduler().runTask(plugin, () -> handleNpcClick(clicker));
-                    }
-                }
-            };
-            ProtocolLibrary.getProtocolManager().addPacketListener(useEntityListener);
+                });
+                return true;
+            });
         }
     }
 
@@ -473,7 +445,7 @@ public final class TournamentNpcManager implements Listener {
         }
         if (useEntityListener != null) {
             try {
-                ProtocolLibrary.getProtocolManager().removePacketListener(useEntityListener);
+                PacketEvents.getAPI().getEventManager().unregisterListener(useEntityListener);
             } catch (RuntimeException | LinkageError ignored) {
             }
             useEntityListener = null;
@@ -537,27 +509,16 @@ public final class TournamentNpcManager implements Listener {
         }
     }
 
-    private static PacketPlayOutSpawnEntityLiving buildFallbackArmorStandPacket(int id, Location loc, String text) {
-        PacketPlayOutSpawnEntityLiving packet = new PacketPlayOutSpawnEntityLiving();
-        try {
-            LIVING_ID.setInt(packet, id);
-            LIVING_TYPE.setInt(packet, ARMOR_STAND_TYPE_1_8);
-            LIVING_X.setInt(packet, MathHelper.floor(loc.getX() * 32.0D));
-            LIVING_Y.setInt(packet, MathHelper.floor(loc.getY() * 32.0D));
-            LIVING_Z.setInt(packet, MathHelper.floor(loc.getZ() * 32.0D));
-            LIVING_WATCHER.set(packet, createArmorStandWatcher(text));
-        } catch (IllegalAccessException ex) {
-            throw new IllegalStateException("Failed to construct fallback hologram packet", ex);
-        }
-        return packet;
+    private static WrapperPlayServerSpawnLivingEntity buildFallbackArmorStandPacket(int id, Location loc, String text) {
+        return new WrapperPlayServerSpawnLivingEntity(id, UUID.randomUUID(), EntityTypes.ARMOR_STAND,
+                new Vector3d(loc.getX(), loc.getY(), loc.getZ()), 0, 0, 0, new Vector3d(0, 0, 0),
+                createArmorStandWatcher(text));
     }
 
-    private static DataWatcher createArmorStandWatcher(String text) {
-        DataWatcher watcher = new DataWatcher((net.minecraft.server.v1_7_R4.Entity) null);
-        watcher.a(0, (byte) 0x20); // invisible
-        watcher.a(2, clampFallbackLine(text)); // custom name
-        watcher.a(3, (byte) 1); // custom name visible
-        return watcher;
+    private static List<EntityData<?>> createArmorStandWatcher(String text) {
+        return List.of(new EntityData<>(0, EntityDataTypes.BYTE, (byte) 0x20),
+                new EntityData<>(2, EntityDataTypes.STRING, clampFallbackLine(text)),
+                new EntityData<>(3, EntityDataTypes.BYTE, (byte) 1));
     }
 
     private static String clampFallbackLine(String raw) {
@@ -569,15 +530,5 @@ public final class TournamentNpcManager implements Listener {
             end--;
         }
         return raw.substring(0, end);
-    }
-
-    private static Field requireField(Class<?> type, String name) {
-        try {
-            Field field = type.getDeclaredField(name);
-            field.setAccessible(true);
-            return field;
-        } catch (NoSuchFieldException ex) {
-            throw new ExceptionInInitializerError(ex);
-        }
     }
 }

@@ -11,8 +11,7 @@ import org.bukkit.entity.Player;
  * (spawn location is used when teleporting players to the lobby)
  *
  * {@link org.bukkit.World#setSpawnLocation(int, int, int, float, float)}
- * is a custom method provided by PowerSpigot which stores yaw/pitch along
- * with x/y/z. See net.frozenorb:mspigot-api in pom.xml
+ * stores the full spawn orientation in MicetSpigot world data.
  */
 public final class SetSpawnCommand {
 

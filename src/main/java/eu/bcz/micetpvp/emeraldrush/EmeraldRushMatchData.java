@@ -18,7 +18,7 @@ import eu.bcz.micetpvp.util.PatchedPlayerUtils;
 import eu.bcz.micetpvp.util.VisibilityUtils;
 import eu.revils.revilspvp.kt.util.Cuboid;
 import eu.revils.revilspvp.kt.util.PlayerUtils;
-import net.minecraft.server.v1_7_R4.Packet;
+import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.GameMode;
@@ -58,7 +58,7 @@ public final class EmeraldRushMatchData {
     static final double SHOP_HOLOGRAM_Y_OFFSET = 2.85D;
     static final double LIFE_BLOCK_HOLOGRAM_Y_OFFSET = 2.60D;
 
-    private static final BiConsumer<Player, Packet> PACKET_SENDER = PacketPlayerNpc::sendPacket;
+    private static final BiConsumer<Player, PacketWrapper<?>> PACKET_SENDER = PacketPlayerNpc::sendPacket;
 
     public enum ArmorTier {
         LEATHER,
@@ -806,6 +806,14 @@ public final class EmeraldRushMatchData {
                     "&b&lItem Shop", "&7Right-Click to Open");
         }
         syncShopNpcsForMatch();
+    }
+
+    boolean canReachShop(Player player, int entityId) {
+        if (!player.isOnline() || !shopNpcViewers.contains(player.getUniqueId())) return false;
+        for (PacketPlayerNpc npc : shopNpcs.values()) {
+            if (npc.getEntityId() == entityId) return npc.inRange(player);
+        }
+        return false;
     }
 
     public void syncShopNpcsForMatch() {

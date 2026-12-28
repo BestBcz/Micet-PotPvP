@@ -3,14 +3,14 @@ package eu.bcz.micetpvp.command;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.revils.revilspvp.kt.command.Command;
 import eu.revils.revilspvp.kt.command.data.parameter.Param;
-import net.minecraft.server.v1_7_R4.EntityTracker;
-import net.minecraft.server.v1_7_R4.EntityTrackerEntry;
-import net.minecraft.server.v1_7_R4.PacketPlayOutPlayerInfo;
-import net.minecraft.server.v1_7_R4.WorldServer;
+import net.minecraft.server.v1_8_R3.EntityTracker;
+import net.minecraft.server.v1_8_R3.EntityTrackerEntry;
+import net.minecraft.server.v1_8_R3.MicetPlayerInfo;
+import net.minecraft.server.v1_8_R3.WorldServer;
 
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
-import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer;
+import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer;
 import org.bukkit.entity.Player;
 
 public final class VDebugCommand {
@@ -30,8 +30,8 @@ public final class VDebugCommand {
             sender.sendMessage(ChatColor.RED + "Performed soft modify.");
             return;
         } else if (modify == 2) {
-            aCraft.getHandle().playerConnection.sendPacket(PacketPlayOutPlayerInfo.addPlayer(bCraft.getHandle()));
-            bCraft.getHandle().playerConnection.sendPacket(PacketPlayOutPlayerInfo.addPlayer(aCraft.getHandle()));
+            aCraft.getHandle().playerConnection.sendPacket(MicetPlayerInfo.add(bCraft.getHandle()));
+            bCraft.getHandle().playerConnection.sendPacket(MicetPlayerInfo.add(aCraft.getHandle()));
 
             sender.sendMessage(ChatColor.RED + "Performed hard modify.");
             return;

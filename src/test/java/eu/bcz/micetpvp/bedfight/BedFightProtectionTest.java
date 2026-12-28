@@ -6,7 +6,7 @@ import eu.bcz.micetpvp.match.*;
 import eu.bcz.micetpvp.match.listener.MatchGeneralListener;
 import eu.bcz.micetpvp.testutil.MatchFixtures;
 import org.bukkit.Bukkit;
-import org.bukkit.craftbukkit.v1_7_R4.CraftServer;
+import org.bukkit.craftbukkit.v1_8_R3.CraftServer;
 import org.bukkit.entity.*;
 import org.bukkit.event.entity.*;
 import org.bukkit.event.player.PlayerQuitEvent;

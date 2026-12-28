@@ -1,25 +1,26 @@
 package eu.bcz.micetpvp.leaderboard;
 
-import com.comphenix.protocol.ProtocolLibrary;
-import net.minecraft.server.v1_7_R4.DataWatcher;
-import net.minecraft.server.v1_7_R4.Entity;
-import net.minecraft.server.v1_7_R4.EntityPlayer;
-import net.minecraft.server.v1_7_R4.MathHelper;
-import net.minecraft.server.v1_7_R4.Packet;
-import net.minecraft.server.v1_7_R4.PacketPlayOutEntityDestroy;
-import net.minecraft.server.v1_7_R4.PacketPlayOutSpawnEntityLiving;
+import com.github.retrooper.packetevents.wrapper.PacketWrapper;
+import net.frozenorb.qlib.util.EntityUtils;
+import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
+import com.github.retrooper.packetevents.protocol.entity.data.EntityDataTypes;
+import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnLivingEntity;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDestroyEntities;
+import com.github.retrooper.packetevents.util.Vector3d;
+import java.util.UUID;
+import com.github.retrooper.packetevents.PacketEvents;
+import eu.bcz.micetpvp.event.npc.PacketPlayerNpc;
+import net.minecraft.server.v1_8_R3.MathHelper;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Block;
-import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 
 /**
@@ -43,14 +44,6 @@ final class RotatingBoardHitbox {
     private static final double SLIME_STEP_HEIGHT = 1.1D;
     private static final double OCCLUSION_STEP = 0.25D;
 
-    private static final AtomicInteger FALLBACK_ENTITY_IDS = new AtomicInteger(1_500_000_000);
-    private static final Field ENTITY_COUNT_FIELD = findField(Entity.class, "entityCount");
-    private static final Field SPAWN_ID = requireField(PacketPlayOutSpawnEntityLiving.class, "a");
-    private static final Field SPAWN_TYPE = requireField(PacketPlayOutSpawnEntityLiving.class, "b");
-    private static final Field SPAWN_X = requireField(PacketPlayOutSpawnEntityLiving.class, "c");
-    private static final Field SPAWN_Y = requireField(PacketPlayOutSpawnEntityLiving.class, "d");
-    private static final Field SPAWN_Z = requireField(PacketPlayOutSpawnEntityLiving.class, "e");
-    private static final Field SPAWN_DATA_WATCHER = requireField(PacketPlayOutSpawnEntityLiving.class, "l");
 
     private final Location topLocation;
     private final double height;
@@ -93,11 +86,11 @@ final class RotatingBoardHitbox {
         return height;
     }
 
-    int[] spawnFor(Player viewer, BiConsumer<Player, Packet> sender) {
+    int[] spawnFor(Player viewer, BiConsumer<Player, PacketWrapper<?>> sender) {
         boolean modern = isModernClient(viewer);
         List<HitboxSlot> slots = modern ? modernArmorStandSlots : legacySlimeSlots;
         for (HitboxSlot slot : slots) {
-            PacketPlayOutSpawnEntityLiving packet = modern
+            var packet = modern
                     ? createModernArmorStandPacket(slot)
                     : createLegacySlimePacket(slot);
             sender.accept(viewer, packet);
@@ -105,11 +98,11 @@ final class RotatingBoardHitbox {
         return modern ? modernEntityIds : legacyEntityIds;
     }
 
-    void destroyFor(Player viewer, int[] entityIds, BiConsumer<Player, Packet> sender) {
+    void destroyFor(Player viewer, int[] entityIds, BiConsumer<Player, PacketWrapper<?>> sender) {
         if (entityIds == null || entityIds.length == 0) {
             return;
         }
-        sender.accept(viewer, new PacketPlayOutEntityDestroy(entityIds));
+        sender.accept(viewer, new WrapperPlayServerDestroyEntities(entityIds));
     }
 
     /**
@@ -213,63 +206,28 @@ final class RotatingBoardHitbox {
     }
 
     static int resolveProtocolVersion(Player viewer) {
-        if (viewer instanceof CraftPlayer) {
-            EntityPlayer handle = ((CraftPlayer) viewer).getHandle();
-            if (handle != null && handle.playerConnection != null && handle.playerConnection.networkManager != null) {
-                return handle.playerConnection.networkManager.getVersion();
-            }
-        }
-        try {
-            return ProtocolLibrary.getProtocolManager().getProtocolVersion(viewer);
-        } catch (Throwable ignored) {
-            return 5;
-        }
+        if (PacketEvents.getAPI() == null) return PROTOCOL_1_8;
+        var version = PacketEvents.getAPI().getPlayerManager().getClientVersion(viewer);
+        return version == null ? PROTOCOL_1_8 : version.getProtocolVersion();
     }
 
-    static void sendPacket(Player player, Packet packet) {
-        if (!(player instanceof CraftPlayer)) {
-            return;
-        }
-        EntityPlayer handle = ((CraftPlayer) player).getHandle();
-        if (handle != null && handle.playerConnection != null) {
-            handle.playerConnection.sendPacket(packet);
-        }
+    static void sendPacket(Player player, PacketWrapper<?> packet) {
+        PacketPlayerNpc.sendPacket(player, packet);
     }
 
-    static PacketPlayOutSpawnEntityLiving createModernArmorStandPacket(HitboxSlot slot) {
-        DataWatcher watcher = new DataWatcher((Entity) null);
-        watcher.a(0, FLAG_INVISIBLE);
-        watcher.a(6, 20.0F);
-        // Do not populate index 10 (1.8 ArmorStand flags Byte): on 1.7.10 cores,
-        // HolographicDisplays' ProtocolLib hook reads index 10 as a 1.7 CustomName String
-        // on every SPAWN_ENTITY_LIVING packet and throws ClassCastException on a Byte.
-        // FLAG_INVISIBLE (0x20) already hides the entire ArmorStand including its base plate.
-        return buildSpawnLivingPacket(slot.entityId, TYPE_ARMOR_STAND_1_8, slot.x, slot.y, slot.z, watcher);
+    static WrapperPlayServerSpawnLivingEntity createModernArmorStandPacket(HitboxSlot slot) {
+        return new WrapperPlayServerSpawnLivingEntity(slot.entityId, UUID.randomUUID(), EntityTypes.ARMOR_STAND,
+                new Vector3d(slot.x, slot.y, slot.z), 0, 0, 0, new Vector3d(0, 0, 0), List.of(
+                new EntityData<>(0, EntityDataTypes.BYTE, FLAG_INVISIBLE),
+                new EntityData<>(6, EntityDataTypes.FLOAT, 20.0F)));
     }
 
-    static PacketPlayOutSpawnEntityLiving createLegacySlimePacket(HitboxSlot slot) {
-        DataWatcher watcher = new DataWatcher((Entity) null);
-        watcher.a(0, FLAG_INVISIBLE);
-        watcher.a(6, 20.0F);
-        watcher.a(16, LEGACY_SLIME_SIZE);
-        return buildSpawnLivingPacket(slot.entityId, TYPE_SLIME, slot.x, slot.y, slot.z, watcher);
-    }
-
-    private static PacketPlayOutSpawnEntityLiving buildSpawnLivingPacket(int entityId, int entityType,
-                                                                       double x, double y, double z,
-                                                                       DataWatcher watcher) {
-        PacketPlayOutSpawnEntityLiving packet = new PacketPlayOutSpawnEntityLiving();
-        try {
-            SPAWN_ID.setInt(packet, entityId);
-            SPAWN_TYPE.setInt(packet, entityType);
-            SPAWN_X.setInt(packet, MathHelper.floor(x * 32.0D));
-            SPAWN_Y.setInt(packet, MathHelper.floor(y * 32.0D));
-            SPAWN_Z.setInt(packet, MathHelper.floor(z * 32.0D));
-            SPAWN_DATA_WATCHER.set(packet, watcher);
-        } catch (IllegalAccessException e) {
-            throw new IllegalStateException("Failed to populate PacketPlayOutSpawnEntityLiving", e);
-        }
-        return packet;
+    static WrapperPlayServerSpawnLivingEntity createLegacySlimePacket(HitboxSlot slot) {
+        return new WrapperPlayServerSpawnLivingEntity(slot.entityId, UUID.randomUUID(), EntityTypes.SLIME,
+                new Vector3d(slot.x, slot.y, slot.z), 0, 0, 0, new Vector3d(0, 0, 0), List.of(
+                new EntityData<>(0, EntityDataTypes.BYTE, FLAG_INVISIBLE),
+                new EntityData<>(6, EntityDataTypes.FLOAT, 20.0F),
+                new EntityData<>(16, EntityDataTypes.BYTE, LEGACY_SLIME_SIZE)));
     }
 
     private static List<HitboxSlot> buildLegacySlimeSlots(double cx, double bottomY, double topY, double cz) {
@@ -328,43 +286,7 @@ final class RotatingBoardHitbox {
     }
 
     private static int nextEntityId() {
-        if (ENTITY_COUNT_FIELD != null) {
-            synchronized (Entity.class) {
-                try {
-                    int current = ENTITY_COUNT_FIELD.getInt(null);
-                    if (current <= 0) {
-                        current = 1;
-                    }
-                    int next = current + 1;
-                    if (next > 0) {
-                        ENTITY_COUNT_FIELD.setInt(null, next);
-                        return current;
-                    }
-                } catch (IllegalAccessException ignored) {
-                }
-            }
-        }
-        return FALLBACK_ENTITY_IDS.incrementAndGet();
-    }
-
-    private static Field findField(Class<?> type, String name) {
-        try {
-            Field field = type.getDeclaredField(name);
-            field.setAccessible(true);
-            return field;
-        } catch (NoSuchFieldException ignored) {
-            return null;
-        }
-    }
-
-    private static Field requireField(Class<?> type, String name) {
-        try {
-            Field field = type.getDeclaredField(name);
-            field.setAccessible(true);
-            return field;
-        } catch (NoSuchFieldException e) {
-            throw new ExceptionInInitializerError(e);
-        }
+        return EntityUtils.getFakeEntityId();
     }
 
     static final class HitboxSlot {

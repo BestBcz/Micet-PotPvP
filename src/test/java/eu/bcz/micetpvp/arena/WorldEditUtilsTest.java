@@ -43,7 +43,7 @@ import static org.mockito.Mockito.when;
 
 public class WorldEditUtilsTest {
 
-    // Mirrors net.minecraft.server.v1_7_R4.BlockBed.a: 0=+Z, 1=-X, 2=-Z, 3=+X
+    // Mirrors net.minecraft.server.v1_8_R3.BlockBed.a: 0=+Z, 1=-X, 2=-Z, 3=+X
     private static final int[][] BED_DIRECTION_OFFSETS = {
         { 0, 1 },
         { -1, 0 },

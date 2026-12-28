@@ -1,14 +1,14 @@
 package eu.bcz.micetpvp.tab;
 
-import net.minecraft.server.v1_7_R4.AxisAlignedBB;
-import net.minecraft.server.v1_7_R4.Entity;
-import net.minecraft.server.v1_7_R4.EntityPlayer;
-import net.minecraft.server.v1_7_R4.EnumMovingObjectType;
-import net.minecraft.server.v1_7_R4.MovingObjectPosition;
-import net.minecraft.server.v1_7_R4.Vec3D;
+import net.minecraft.server.v1_8_R3.AxisAlignedBB;
+import net.minecraft.server.v1_8_R3.Entity;
+import net.minecraft.server.v1_8_R3.EntityPlayer;
+import net.minecraft.server.v1_8_R3.MovingObjectPosition.EnumMovingObjectType;
+import net.minecraft.server.v1_8_R3.MovingObjectPosition;
+import net.minecraft.server.v1_8_R3.Vec3D;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
-import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer;
+import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 
@@ -22,7 +22,7 @@ final class SwingTarget {
         Vector direction = eye.getDirection();
         boolean creative = player.getGameMode() == GameMode.CREATIVE;
         double reach = creative ? 5.0D : 4.5D;
-        Vec3D start = Vec3D.a(eye.getX(), eye.getY(), eye.getZ());
+        Vec3D start = new Vec3D(eye.getX(), eye.getY(), eye.getZ());
         Vec3D end = start.add(direction.getX() * reach, direction.getY() * reach, direction.getZ() * reach);
         MovingObjectPosition block = handle.world.rayTrace(start, end, false);
         if (block == null || block.type != EnumMovingObjectType.BLOCK) return false;
@@ -36,8 +36,8 @@ final class SwingTarget {
                 Math.max(start.a, end.a) + 1, Math.max(start.b, end.b) + 1, Math.max(start.c, end.c) + 1);
         for (Object candidate : handle.world.getEntities(handle, search)) {
             Entity entity = (Entity) candidate;
-            if (!entity.R()) continue; // Only entities the client can target.
-            AxisAlignedBB bounds = entity.boundingBox.grow(0.1D, 0.1D, 0.1D);
+            if (!entity.ad()) continue; // Only entities the client can target.
+            AxisAlignedBB bounds = entity.getBoundingBox().grow(0.1D, 0.1D, 0.1D);
             if (bounds.a(start)) return false;
             MovingObjectPosition hit = bounds.a(start, end);
             if (hit != null && start.distanceSquared(hit.pos) <= distance) return false;

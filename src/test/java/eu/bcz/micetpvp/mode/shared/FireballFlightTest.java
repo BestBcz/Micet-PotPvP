@@ -12,15 +12,14 @@ import eu.bcz.micetpvp.skywars.SkyWarsListener;
 import eu.bcz.micetpvp.skywars.SkyWarsMatchData;
 import eu.bcz.micetpvp.testutil.PostMatchFixture;
 import eu.revils.revilspvp.kt.util.Cuboid;
-import net.frozenorb.PlayerMap;
-import net.minecraft.server.v1_7_R4.*;
-import net.minecraft.util.io.netty.buffer.Unpooled;
+import net.minecraft.server.v1_8_R3.*;
+import io.netty.buffer.Unpooled;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
-import org.bukkit.craftbukkit.v1_7_R4.CraftWorld;
-import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer;
+import org.bukkit.craftbukkit.v1_8_R3.CraftWorld;
+import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer;
 import org.bukkit.entity.TNTPrimed;
 import org.bukkit.event.Event;
 import org.bukkit.event.block.Action;
@@ -59,6 +58,7 @@ public class FireballFlightTest {
 
     @Before
     public void setup() throws Exception {
+        DispenserRegistry.c();
         fixture = new PostMatchFixture();
         player = (CraftPlayer) fixture.player("Shooter", 0);
         player.getInventory().setItem(0, new ItemStack(Material.FIREBALL, 2));
@@ -93,8 +93,8 @@ public class FireballFlightTest {
         when(player.getEyeLocation()).thenReturn(new Location(world, 10, 70, 8));
         fixture.ticks.advance(1); // Scheduler heartbeat in the click tick.
         assertTrue(shots.isEmpty());
-        sync.handleReceivedPacket(connection, look(450F, -32F));
-        sync.handleReceivedPacket(connection, look(0F, 0F));
+        sync.onMovement(player, look(450F, -32F));
+        sync.onMovement(player, look(0F, 0F));
         fixture.ticks.advance(2);
         assertEquals(1, shots.size());
         assertEquals(new Location(world, 2, 66, 3, 90F, -32F), shots.get(0));
@@ -102,12 +102,11 @@ public class FireballFlightTest {
 
     @Test
     public void noLookUsesClickRotationAndTimeoutUsesLastFiniteClientRotation() {
-        connection.lastClientYaw = -45F;
-        connection.lastClientPitch = 105F;
+        sync.remember(player.getUniqueId(), look(-45F, 105F));
         sync.queue(player, shots::add);
-        sync.handleReceivedPacket(connection, new PacketPlayInFlying());
+        sync.onMovement(player, new FireballLookSync.Look(false, 0, 0));
         sync.queue(player, shots::add);
-        sync.handleReceivedPacket(connection, look(Float.NaN, -60F));
+        sync.onMovement(player, look(Float.NaN, -60F));
         sync.queue(player, shots::add);
         fixture.ticks.advance(2);
         assertEquals(3, shots.size());
@@ -120,11 +119,11 @@ public class FireballFlightTest {
     public void cancelledOrChangedHandNeverReleasesPendingShot() {
         sync.queue(player, shots::add);
         sync.cancel(player);
-        sync.handleReceivedPacket(connection, look(10F, 0F));
+        sync.onMovement(player, look(10F, 0F));
         sync.queue(player, shots::add);
         player.getInventory().setItem(1, player.getItemInHand().clone());
         player.getInventory().setHeldItemSlot(1);
-        sync.handleReceivedPacket(connection, look(20F, 0F));
+        sync.onMovement(player, look(20F, 0F));
         sync.queue(player, shots::add);
         player.getItemInHand().setAmount(1);
         fixture.ticks.advance(3);
@@ -164,7 +163,7 @@ public class FireballFlightTest {
         PlayerInteractEvent click = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK,
                 player.getItemInHand(), mock(Block.class), BlockFace.UP);
         new EmeraldRushListener(sync).onInteract(click);
-        sync.handleReceivedPacket(connection, look(90F, 0F));
+        sync.onMovement(player, look(90F, 0F));
         assertTrue(click.isCancelled());
         assertEquals(5, data.getLives(team));
         assertTrue(data.getFireballCooldowns().isEmpty());
@@ -179,29 +178,31 @@ public class FireballFlightTest {
         when(server.getWorld()).thenReturn(world);
         server.worldProvider = mock(WorldProvider.class);
         setWorldField(server, "spigotConfig", allocate(SpigotWorldConfig.class));
-        setWorldField(server, "playerMap", new PlayerMap());
-        server.tracker = new EntityTracker(server);
+        setWorldField(server, "players", new ArrayList<>());
+        server.tracker = allocate(EntityTracker.class);
+        server.tracker.trackedEntities = new IntHashMap<>();
         List<EntityTrackerEntry> entries = new ArrayList<>();
         when(server.addEntity(any(EntityLargeFireball.class), eq(SpawnReason.CUSTOM))).thenAnswer(call -> {
             EntityLargeFireball ball = (EntityLargeFireball) call.getArguments()[0];
             assertEquals(1.2D, ball.locX, 1e-6);
             assertEquals(-1.5D, ball.motX, 1e-6);
-            EntityTrackerEntry entry = new EntityTrackerEntry(server.tracker, ball, 64, 10, false);
+            EntityTrackerEntry entry = new EntityTrackerEntry(ball, 64, 10, false);
             server.tracker.trackedEntities.a(ball.getId(), entry);
             entry.trackedPlayers.add(player.getHandle());
             entries.add(entry);
             Method spawn = EntityTrackerEntry.class.getDeclaredMethod("c");
             spawn.setAccessible(true);
-            for (int version : new int[]{5, 47}) {
-                PacketDataSerializer data = new PacketDataSerializer(Unpooled.buffer(), version);
+            PacketDataSerializer data = new PacketDataSerializer(Unpooled.buffer());
+            try {
                 ((PacketPlayOutSpawnEntity) spawn.invoke(entry)).b(data);
-                assertEquals(ball.getId(), data.a());
+                assertEquals(ball.getId(), data.e());
                 assertEquals(63, data.readByte());
                 data.skipBytes(14); // XYZ, pitch and yaw.
                 assertEquals(42, data.readInt());
                 assertTrue(data.readShort() < 0);
                 assertEquals(0, data.readShort());
                 assertEquals(0, data.readShort());
+            } finally {
                 data.release();
             }
             return true;
@@ -213,10 +214,10 @@ public class FireballFlightTest {
         assertEquals(Event.Result.DENY, click.useItemInHand());
         assertTrue(entries.isEmpty());
         assertEquals(2, player.getItemInHand().getAmount());
-        sync.handleReceivedPacket(connection, look(90F, 0F));
+        sync.onMovement(player, look(90F, 0F));
         assertEquals(1, entries.size());
         assertEquals(1, player.getItemInHand().getAmount());
-        assertEquals(91, entries.get(0).getRange());
+        assertEquals(91, entries.get(0).b);
         verify(connection).sendPacket(any(PacketPlayOutEntityVelocity.class));
         fixture.ticks.advance(20);
         verify(connection, times(11)).sendPacket(any(PacketPlayOutEntityVelocity.class));
@@ -256,11 +257,11 @@ public class FireballFlightTest {
         when(event.getPlayer()).thenReturn(player);
         TNTPrimed tnt = mock(TNTPrimed.class);
         when(tnt.getUniqueId()).thenReturn(UUID.randomUUID());
-        when(world.spawn(new Location(world, 4.5, 64.5, -2.5), TNTPrimed.class)).thenReturn(tnt);
+        when(world.spawn(new Location(world, 4.5, 64.0, -2.5), TNTPrimed.class)).thenReturn(tnt);
         // Capture the locations handed to the optional hologram bridge, with no display plugin loaded.
         Location position = mock(Location.class);
-        Location initial = new Location(null, 4.5, 64.5, -2.5);
-        Location rising = new Location(null, 4.5, 64.66, -2.5);
+        Location initial = new Location(null, 4.5, 64.0, -2.5);
+        Location rising = new Location(null, 4.5, 64.16, -2.5);
         when(tnt.getLocation()).thenReturn(position);
         when(position.clone()).thenReturn(initial, rising);
         place.accept(event);
@@ -272,12 +273,8 @@ public class FireballFlightTest {
         assertEquals(66.86, rising.getY(), 1e-6);
     }
 
-    private static PacketPlayInFlying look(float yaw, float pitch) {
-        PacketPlayInFlying packet = mock(PacketPlayInFlying.class);
-        when(packet.k()).thenReturn(true);
-        when(packet.g()).thenReturn(yaw);
-        when(packet.h()).thenReturn(pitch);
-        return packet;
+    private static FireballLookSync.Look look(float yaw, float pitch) {
+        return new FireballLookSync.Look(true, yaw, pitch);
     }
 
     private static void setWorldField(WorldServer world, String name, Object value) throws Exception {

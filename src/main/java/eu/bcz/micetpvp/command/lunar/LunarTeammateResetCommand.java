@@ -9,7 +9,10 @@ public class LunarTeammateResetCommand {
 
     @Command(names = {"lunar_teammate_reset"}, permission = "op")
     public static void lunarTeammateReset(Player sender) {
-
+        if (!org.bukkit.Bukkit.getPluginManager().isPluginEnabled("LunarClientAPI")) {
+            sender.sendMessage(ChatColor.RED + "LunarClientAPI is unavailable.");
+            return;
+        }
         try {
             if (sender != null) {
                 LunarClientAPI.INSTANCE().resetTeamMates(sender);

@@ -30,7 +30,7 @@ public final class PostMatchPlayer {
     @Getter
     private final double health;
     @Getter
-    @org.bukkit.craftbukkit.libs.com.google.gson.annotations.SerializedName("kitType")
+    @com.google.gson.annotations.SerializedName("kitType")
     private final String kitId;
     @Getter
     private final HealingMethod healingMethodUsed;

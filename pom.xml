@@ -16,23 +16,9 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
-        <!-- 强制 Maven 使用 Java 8 -->
-        <maven.compiler.source>1.8</maven.compiler.source>
-        <maven.compiler.target>1.8</maven.compiler.target>
-
+        <maven.compiler.release>17</maven.compiler.release>
         <minehq.mavenLevel>minehq-high</minehq.mavenLevel>
     </properties>
-
-    <repositories>
-        <repository>
-            <id>sk89q-repo</id>
-            <url>https://maven.sk89q.com/repo</url>
-        </repository>
-        <repository>
-            <id>dmulloy2-repo</id>
-            <url>http://repo.dmulloy2.net/nexus/repository/public/</url>
-        </repository>
-    </repositories>
 
     <build>
         <sourceDirectory>src/main/java</sourceDirectory>
@@ -44,11 +30,6 @@
                 <version>3.2.5</version>
                 <configuration>
                     <workingDirectory>${project.build.directory}</workingDirectory>
-                    <!-- mspigot.jar already contains Bukkit and seals its packages.
-                         Loading the second API jar during tests causes sealing violations. -->
-                    <classpathDependencyExcludes>
-                        <classpathDependencyExclude>net.hylist:spigot-api</classpathDependencyExclude>
-                    </classpathDependencyExcludes>
                 </configuration>
                 <executions>
                     <execution>
@@ -69,11 +50,10 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.5.1</version>
+                <version>3.11.0</version>
 
                 <configuration>
-                    <source>1.8</source>
-                    <target>1.8</target>
+                    <release>17</release>
                     <encoding>UTF-8</encoding>
 
                     <annotationProcessorPaths>
@@ -83,18 +63,6 @@
                             <version>1.18.30</version>
                         </path>
                     </annotationProcessorPaths>
-                    <compilerArgs>
-                        <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED</arg>
-                        <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.comp=ALL-UNNAMED</arg>
-                        <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED</arg>
-                        <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.main=ALL-UNNAMED</arg>
-                        <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.model=ALL-UNNAMED</arg>
-                        <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.parser=ALL-UNNAMED</arg>
-                        <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.processing=ALL-UNNAMED</arg>
-                        <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED</arg>
-                        <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED</arg>
-                        <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.jvm=ALL-UNNAMED</arg>
-                    </compilerArgs>
                 </configuration>
             </plugin>
 
@@ -102,7 +70,7 @@
             <plugin>
     <groupId>org.apache.maven.plugins</groupId>
     <artifactId>maven-shade-plugin</artifactId>
-    <version>3.2.4</version>
+    <version>3.5.0</version>
     <executions>
         <execution>
             <phase>package</phase>
@@ -113,8 +81,12 @@
                 <createDependencyReducedPom>false</createDependencyReducedPom>
                 <relocations>
                     <relocation>
-                        <pattern>com.google.gson</pattern>
-                        <shadedPattern>eu.bcz.micetpvp.libs.gson</shadedPattern>
+                        <pattern>redis.clients</pattern>
+                        <shadedPattern>eu.bcz.libs.micetpvp.redis</shadedPattern>
+                    </relocation>
+                    <relocation>
+                        <pattern>org.apache.commons.pool2</pattern>
+                        <shadedPattern>eu.bcz.libs.micetpvp.pool2</shadedPattern>
                     </relocation>
                 </relocations>
             </configuration>
@@ -143,66 +115,52 @@
             <version>1.9.5</version>
             <scope>test</scope>
         </dependency>
-        <!-- Reflections already brings in Guava 20. Declare it before the legacy
-             server jar so ProtocolLib's packet tests do not load its older copy. -->
-        <dependency>
-            <groupId>com.google.guava</groupId>
-            <artifactId>guava</artifactId>
-            <version>20.0</version>
-        </dependency>
-        <!-- Spigot Jars -->
-         <!-- Hylist Spigot API -->
+        <!-- Test-only proxies need the API before R3's compatibility renaming. -->
         <dependency>
             <groupId>net.hylist</groupId>
-            <artifactId>spigot-api</artifactId>
-            <version>1.7.10-R0.1-SNAPSHOT</version>
-            <scope>system</scope>
-            <systemPath>${project.basedir}/lib/mspigotapi.jar</systemPath>
+            <artifactId>micetspigot-test-api</artifactId>
+            <version>1.8.8-R0.1-SNAPSHOT</version>
+            <scope>test</scope>
         </dependency>
-
-        <!-- Hylist Spigot -->
         <dependency>
             <groupId>net.hylist</groupId>
-            <artifactId>spigot-server</artifactId>
-            <version>1.7.10-R0.1-SNAPSHOT</version>
-            <scope>system</scope>
-            <systemPath>${project.basedir}/lib/mspigot.jar</systemPath>
+            <artifactId>micetspigot-runtime</artifactId>
+            <version>1.8.8-R0.1-SNAPSHOT</version>
+            <scope>provided</scope>
         </dependency>
-
-        <!-- Misc. Jars -->
         <dependency>
-            <groupId>mkremins</groupId>
-            <artifactId>0.4.0-SNAPSHOT</artifactId>
-            <version>0.4.0-SNAPSHOT</version>
-            <scope>system</scope>
-            <systemPath>${project.basedir}/lib/fanciful.jar</systemPath>
+            <groupId>net.hylist</groupId>
+            <artifactId>packetevents-runtime</artifactId>
+            <version>2.14.1-micet-addb80e</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>net.hylist</groupId>
+            <artifactId>aquacore-runtime</artifactId>
+            <version>3.1.9.1-r3-SNAPSHOT</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>net.frozenorb</groupId>
+            <artifactId>qLib</artifactId>
+            <version>1.8.8-R0.1-SNAPSHOT</version>
+            <scope>provided</scope>
+            <exclusions>
+                <exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>net.mineaus.lunar</groupId>
             <artifactId>LunarClientAPI</artifactId>
-            <version>LATEST</version>
+            <version>4c84083</version>
             <scope>system</scope>
             <systemPath>${project.basedir}/lib/LunarClient-API-4c84083.jar</systemPath>
         </dependency>
         <dependency>
-            <groupId>me.activated.core</groupId>
-            <artifactId>AquaCore</artifactId>
-            <version>LATEST</version>
-            <scope>system</scope>
-            <systemPath>${project.basedir}/lib/AquaCore-NonObf.jar</systemPath>
-        </dependency>
-        <dependency>
-            <groupId>qLib</groupId>
-            <artifactId>1.0-SNAPSHOT</artifactId>
-            <version>1.0-SNAPSHOT</version>
-            <scope>system</scope>
-            <systemPath>${project.basedir}/lib/qLib-LATEST.jar</systemPath>
-        </dependency>
-        <dependency>
-            <groupId>com.google.code.gson</groupId>
-            <artifactId>gson</artifactId>
-            <version>2.8.6</version>
-            <scope>compile</scope>
+            <groupId>org.jspecify</groupId>
+            <artifactId>jspecify</artifactId>
+            <version>1.0.0</version>
+            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>commons-io</groupId>
@@ -220,21 +178,17 @@
             <groupId>org.reflections</groupId>
             <artifactId>reflections</artifactId>
             <version>0.9.11</version>
+            <exclusions>
+                <exclusion><groupId>com.google.guava</groupId><artifactId>guava</artifactId></exclusion>
+            </exclusions>
             <scope>compile</scope>
         </dependency>
         <dependency>
             <groupId>com.sk89q</groupId>
             <artifactId>worldedit</artifactId>
-            <version>6.0.0-SNAPSHOT</version>
+            <version>6.1</version>
             <scope>system</scope>
-            <systemPath>${project.basedir}/lib/worldedit.jar</systemPath>
-        </dependency>
-        <dependency>
-            <groupId>com.comphenix.protocol</groupId>
-            <artifactId>ProtocolLib</artifactId>
-            <version>4.4.0</version>
-            <scope>system</scope>
-            <systemPath>${project.basedir}/lib/ProtocolLib.jar</systemPath>
+            <systemPath>${project.basedir}/lib/worldedit-bukkit-6.1.jar</systemPath>
         </dependency>
         <dependency>
             <groupId>org.mongodb</groupId>

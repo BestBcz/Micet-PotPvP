@@ -6,13 +6,14 @@ import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.match.MatchTeam;
 import eu.bcz.micetpvp.match.TeamKitColorUtils;
 import eu.bcz.micetpvp.mode.shared.ModeConfig;
-import net.minecraft.server.v1_7_R4.PacketPlayOutBlockBreakAnimation;
+import com.github.retrooper.packetevents.util.Vector3i;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerBlockBreakAnimation;
+import eu.bcz.micetpvp.event.npc.PacketPlayerNpc;
 import org.bukkit.Bukkit;
 import org.bukkit.Effect;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
-import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -227,29 +228,21 @@ public final class TopFightBlockDecayTracker {
             return;
         }
         int entityId = computeBreakerEntityId(vector);
-        PacketPlayOutBlockBreakAnimation packet = new PacketPlayOutBlockBreakAnimation(
-                entityId,
-                vector.getBlockX(),
-                vector.getBlockY(),
-                vector.getBlockZ(),
-                stage
-        );
-
+        Vector3i position = new Vector3i(vector.getBlockX(), vector.getBlockY(), vector.getBlockZ());
         for (MatchTeam team : match.getTeams()) {
             for (UUID memberUuid : team.getAliveMembers()) {
-                sendPacket(Bukkit.getPlayer(memberUuid), packet);
+                sendPacket(Bukkit.getPlayer(memberUuid), entityId, position, stage);
             }
         }
         for (UUID specUuid : match.getSpectators()) {
-            sendPacket(Bukkit.getPlayer(specUuid), packet);
+            sendPacket(Bukkit.getPlayer(specUuid), entityId, position, stage);
         }
     }
 
-    private static void sendPacket(Player player, PacketPlayOutBlockBreakAnimation packet) {
-        if (player == null || !player.isOnline() || !(player instanceof CraftPlayer)) {
-            return;
+    private static void sendPacket(Player player, int entityId, Vector3i position, int stage) {
+        if (PacketPlayerNpc.isReadyForPackets(player)) {
+            PacketPlayerNpc.sendPacket(player, new WrapperPlayServerBlockBreakAnimation(entityId, position, (byte) stage));
         }
-        ((CraftPlayer) player).getHandle().playerConnection.sendPacket(packet);
     }
 
     private static int computeBreakerEntityId(BlockVector vector) {

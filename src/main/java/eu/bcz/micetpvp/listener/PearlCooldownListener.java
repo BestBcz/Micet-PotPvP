@@ -42,7 +42,7 @@ public final class PearlCooldownListener implements Listener {
         pearlCooldown.put(shooter.getUniqueId(), System.currentTimeMillis() + PEARL_COOLDOWN_MILLIS);
 
         try {
-            if (shooter != null) {
+            if (shooter != null && org.bukkit.Bukkit.getPluginManager().isPluginEnabled("LunarClientAPI")) {
                 LunarClientAPI.INSTANCE().sendCooldown(shooter, "EnderPearl", Material.ENDER_PEARL,
                         PEARL_COOLDOWN_MILLIS);
             }

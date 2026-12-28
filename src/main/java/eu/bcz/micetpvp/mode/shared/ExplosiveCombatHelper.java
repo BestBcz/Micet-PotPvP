@@ -5,17 +5,17 @@ import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.match.MatchTeam;
 import eu.revils.revilspvp.kt.util.Cuboid;
-import net.minecraft.server.v1_7_R4.EntityLargeFireball;
-import net.minecraft.server.v1_7_R4.EntityTrackerEntry;
-import net.minecraft.server.v1_7_R4.PacketPlayOutEntityVelocity;
-import net.minecraft.server.v1_7_R4.WorldServer;
+import net.minecraft.server.v1_8_R3.EntityLargeFireball;
+import net.minecraft.server.v1_8_R3.EntityTrackerEntry;
+import net.minecraft.server.v1_8_R3.PacketPlayOutEntityVelocity;
+import net.minecraft.server.v1_8_R3.WorldServer;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
-import org.bukkit.craftbukkit.v1_7_R4.CraftWorld;
+import org.bukkit.craftbukkit.v1_8_R3.CraftWorld;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Fireball;
 import org.bukkit.entity.Player;
@@ -43,7 +43,7 @@ import java.util.function.Predicate;
 public final class ExplosiveCombatHelper {
 
     private static final Map<UUID, TrackedExplosive> TRACKED = new ConcurrentHashMap<>();
-    private static final double TNT_HOLOGRAM_OFFSET = 2.20D;
+    private static final double TNT_HOLOGRAM_OFFSET = 2.70D;
 
     private ExplosiveCombatHelper() {
     }
@@ -236,7 +236,7 @@ public final class ExplosiveCombatHelper {
             int range = Math.min(128, Math.max(bounds.getSizeX(), bounds.getSizeZ()));
             if (entry.b < range) {
                 entry.b = range;
-                entry.addNearPlayers();
+                entry.scanPlayers(world.players);
             }
             entry.c = 4; // Position updates every four ticks instead of ten.
             // MicetSpigot only broadcasts velocityChanged for arrows and EntityProjectile.
@@ -248,9 +248,8 @@ public final class ExplosiveCombatHelper {
 
     public static TNTPrimed primeTnt(Match match, Player placer, Block block, ExplosiveProfile profile,
                                      MatchHologramHelper holograms) {
-        // MicetSpigot uses the TNT center in 1.7, as in BlockTNT. The 1.8
-        // protocol encoder already subtracts half a block for the client.
-        Location center = block.getLocation().clone().add(0.5D, 0.5D, 0.5D);
+        // R3 BlockTNT spawns at the base of the block. The explosion adds half the height.
+        Location center = block.getLocation().clone().add(0.5D, 0.0D, 0.5D);
         block.setType(Material.AIR);
 
         TNTPrimed tnt = center.getWorld().spawn(center, TNTPrimed.class);

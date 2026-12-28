@@ -4,7 +4,7 @@ import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.elo.repository.EloRepository;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.revils.revilspvp.kt.command.Command;
-import net.minecraft.util.com.google.common.collect.ImmutableSet;
+import com.google.common.collect.ImmutableSet;
 import org.bukkit.Bukkit;
 
 import org.bukkit.OfflinePlayer;

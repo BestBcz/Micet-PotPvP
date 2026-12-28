@@ -1,11 +1,10 @@
 package eu.bcz.micetpvp.leaderboard;
 
-import com.comphenix.protocol.PacketType;
-import com.comphenix.protocol.ProtocolLibrary;
-import com.comphenix.protocol.events.ListenerPriority;
-import com.comphenix.protocol.events.PacketAdapter;
-import com.comphenix.protocol.events.PacketEvent;
-import com.comphenix.protocol.events.PacketListener;
+import com.github.retrooper.packetevents.PacketEvents;
+import com.github.retrooper.packetevents.event.PacketListenerPriority;
+import eu.bcz.micetpvp.util.InteractListener;
+import com.github.retrooper.packetevents.wrapper.PacketWrapper;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientInteractEntity.InteractAction;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.lobby.LobbyHandler;
@@ -13,9 +12,6 @@ import eu.bcz.micetpvp.util.ItemListener;
 import eu.bcz.micetpvp.util.hologram.HolographicDisplaysBridge;
 import eu.revils.revilspvp.kt.menu.Menu;
 import eu.revils.revilspvp.kt.util.PlayerUtils;
-import net.minecraft.server.v1_7_R4.EnumEntityUseAction;
-import net.minecraft.server.v1_7_R4.Packet;
-import net.minecraft.server.v1_7_R4.PacketPlayInUseEntity;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
@@ -38,7 +34,6 @@ import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -88,10 +83,9 @@ public final class LeaderboardHologramHandler implements Listener {
     private static final double HITBOX_DESPAWN_RANGE_SQ = 64.0D * 64.0D;
     private static final double DEFAULT_LINE_HEIGHT = 0.25D;
 
-    private static final Field USE_ENTITY_ID_FIELD = requireField(PacketPlayInUseEntity.class, "a");
 
     private final MicetPvP plugin;
-    private final BiConsumer<Player, Packet> packetSender;
+    private final BiConsumer<Player, PacketWrapper<?>> packetSender;
     private final Map<String, ActiveBoard> activeBoards = new LinkedHashMap<>();
     private final ConcurrentMap<Integer, ActiveBoard> entityIdToBoard = new ConcurrentHashMap<>();
     private final ConcurrentMap<UUID, Long> lastBoardClickNanos = new ConcurrentHashMap<>();
@@ -100,7 +94,7 @@ public final class LeaderboardHologramHandler implements Listener {
     private HolographicDisplaysBridge bridge;
     private BukkitTask refreshTask;
     private BukkitTask hitboxSyncTask;
-    private PacketListener interactionPacketListener;
+    private InteractListener interactionPacketListener;
     private int refreshTicks;
     private int switchCooldownTicks;
     private int maxEntries;
@@ -114,7 +108,7 @@ public final class LeaderboardHologramHandler implements Listener {
         this(plugin, RotatingBoardHitbox::sendPacket);
     }
 
-    LeaderboardHologramHandler(MicetPvP plugin, BiConsumer<Player, Packet> packetSender) {
+    LeaderboardHologramHandler(MicetPvP plugin, BiConsumer<Player, PacketWrapper<?>> packetSender) {
         this.plugin = plugin;
         this.packetSender = packetSender;
     }
@@ -444,66 +438,26 @@ public final class LeaderboardHologramHandler implements Listener {
             return;
         }
 
-        interactionPacketListener = new PacketAdapter(plugin, ListenerPriority.LOWEST,
-                PacketType.Play.Client.USE_ENTITY) {
-            @Override
-            public void onPacketReceiving(PacketEvent event) {
-                handleUseEntityPacket(event);
-            }
-        };
-
-        ProtocolLibrary.getProtocolManager().addPacketListener(interactionPacketListener);
+        interactionPacketListener = InteractListener.register(PacketListenerPriority.LOWEST, this::handleUseEntityPacket);
         Bukkit.getPluginManager().registerEvents(this, plugin);
     }
 
-    void handleUseEntityPacket(PacketEvent event) {
-        if (event.isCancelled()) {
-            return;
-        }
-        Player player = event.getPlayer();
-        if (player == null) {
-            return;
-        }
-
-        PacketPlayInUseEntity packet = (PacketPlayInUseEntity) event.getPacket().getHandle();
-        int entityId;
-        try {
-            entityId = USE_ENTITY_ID_FIELD.getInt(packet);
-        } catch (IllegalAccessException e) {
-            return;
-        }
-
+    boolean handleUseEntityPacket(Player player, int entityId, InteractAction action) {
         long now = System.nanoTime();
         ActiveBoard board = entityIdToBoard.get(entityId);
         if (board == null) {
             lastOtherEntityClickNanos.put(player.getUniqueId(), now);
-            return;
+            return false;
         }
 
-        // Always intercept clicks targeting our synthetic packet hitboxes so mSpigot
-        // never attempts a world lookup or drops 1.8 INTERACT_AT silently.
-        event.setCancelled(true);
-
-        EnumEntityUseAction action = packet.c();
-        ClickDirection direction;
-        if (action == EnumEntityUseAction.ATTACK) {
-            direction = ClickDirection.PREVIOUS;
-        } else if (action == EnumEntityUseAction.INTERACT || action == null) {
-            // mSpigot consumes 1.8+ INTERACT_AT data and leaves packet.c() == null.
-            direction = ClickDirection.NEXT;
-        } else {
-            return;
-        }
-
-        if (direction == ClickDirection.NEXT) {
-            ItemListener.addButtonCooldown(player, LOBBY_ITEM_SUPPRESS_MS);
-        }
-
-        if (!claimPlayerClickWindow(player.getUniqueId(), now)) {
-            return;
-        }
-
-        scheduleBoardSwitch(board, player, direction);
+        // In 1.8 INTERACT_AT may be followed by INTERACT for the very same click.
+        ClickDirection direction = switch (action) {
+            case ATTACK -> ClickDirection.PREVIOUS;
+            case INTERACT, INTERACT_AT -> ClickDirection.NEXT;
+        };
+        if (direction == ClickDirection.NEXT) ItemListener.addButtonCooldown(player, LOBBY_ITEM_SUPPRESS_MS);
+        if (claimPlayerClickWindow(player.getUniqueId(), now)) scheduleBoardSwitch(board, player, direction);
+        return true;
     }
 
     private boolean hasActiveRotatingBoard() {
@@ -517,7 +471,7 @@ public final class LeaderboardHologramHandler implements Listener {
 
     private void unregisterInteractionListeners() {
         if (interactionPacketListener != null) {
-            ProtocolLibrary.getProtocolManager().removePacketListener(interactionPacketListener);
+            PacketEvents.getAPI().getEventManager().unregisterListener(interactionPacketListener);
             interactionPacketListener = null;
         }
         HandlerList.unregisterAll(this);
@@ -906,16 +860,6 @@ public final class LeaderboardHologramHandler implements Listener {
             current = current.getCause();
         }
         return current.getMessage() == null ? current.getClass().getSimpleName() : current.getMessage();
-    }
-
-    private static Field requireField(Class<?> type, String name) {
-        try {
-            Field field = type.getDeclaredField(name);
-            field.setAccessible(true);
-            return field;
-        } catch (NoSuchFieldException e) {
-            throw new ExceptionInInitializerError(e);
-        }
     }
 
     enum BoardType {

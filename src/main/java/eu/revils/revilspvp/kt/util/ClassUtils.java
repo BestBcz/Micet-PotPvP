@@ -23,7 +23,7 @@ public final class ClassUtils {
                     String path = file.getRelativePath();
                     if (!path.endsWith(".class")) continue;
                     String name = path.substring(0, path.length() - 6).replace('/', '.');
-                    if (!name.startsWith(packageName)) continue;
+                    if (!name.startsWith(packageName + ".")) continue;
                     try {
                         classes.add(Class.forName(name, false, loader));
                     } catch (ClassNotFoundException e) {

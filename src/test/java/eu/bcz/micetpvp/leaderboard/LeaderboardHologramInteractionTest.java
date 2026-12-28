@@ -1,9 +1,11 @@
 package eu.bcz.micetpvp.leaderboard;
 
-import com.comphenix.protocol.PacketType;
-import com.comphenix.protocol.events.PacketContainer;
-import com.comphenix.protocol.events.PacketEvent;
-import com.comphenix.protocol.reflect.StructureModifier;
+import eu.bcz.micetpvp.testutil.PacketFixture;
+import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
+import com.github.retrooper.packetevents.wrapper.PacketWrapper;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientInteractEntity.InteractAction;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnLivingEntity;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDestroyEntities;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.elo.EloHandler;
 import eu.bcz.micetpvp.elo.repository.EloRepository;
@@ -12,30 +14,14 @@ import eu.bcz.micetpvp.lobby.LobbyHandler;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchHandler;
 import eu.bcz.micetpvp.util.ItemListener;
-import net.minecraft.server.v1_7_R4.DataWatcher;
-import net.minecraft.server.v1_7_R4.EntityPlayer;
-import net.minecraft.server.v1_7_R4.EnumEntityUseAction;
-import net.minecraft.server.v1_7_R4.NetworkManager;
-import net.minecraft.server.v1_7_R4.Packet;
-import net.minecraft.server.v1_7_R4.PacketDataSerializer;
-import net.minecraft.server.v1_7_R4.PacketPlayInUseEntity;
-import net.minecraft.server.v1_7_R4.PacketPlayOutAttachEntity;
-import net.minecraft.server.v1_7_R4.PacketPlayOutEntityDestroy;
-import net.minecraft.server.v1_7_R4.PacketPlayOutSpawnEntity;
-import net.minecraft.server.v1_7_R4.PacketPlayOutSpawnEntityLiving;
-import net.minecraft.server.v1_7_R4.PlayerConnection;
-import net.minecraft.server.v1_7_R4.WatchableObject;
-import net.minecraft.util.io.netty.buffer.ByteBuf;
-import net.minecraft.util.io.netty.buffer.Unpooled;
-import net.minecraft.util.io.netty.channel.ChannelInboundHandlerAdapter;
-import net.minecraft.util.io.netty.channel.embedded.EmbeddedChannel;
+import net.minecraft.server.v1_8_R3.EntityPlayer;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
-import org.bukkit.craftbukkit.v1_7_R4.CraftServer;
-import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer;
+import org.bukkit.craftbukkit.v1_8_R3.CraftServer;
+import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerAnimationEvent;
@@ -63,6 +49,7 @@ import static org.mockito.Mockito.*;
 
 public class LeaderboardHologramInteractionTest {
 
+    private PacketFixture packets;
     private Object previousServer;
     private Object previousPlugin;
     private List<KitType> previousKitTypes;
@@ -71,18 +58,20 @@ public class LeaderboardHologramInteractionTest {
     private LeaderboardHologramHandler handler;
     private LeaderboardHologramHandler.ActiveBoard board;
     private KitType kitA, kitB, kitC;
-    private final List<Packet> emittedPackets = new ArrayList<>();
+    private final List<PacketWrapper<?>> emittedPackets = new ArrayList<>();
 
     @Before
     public void setup() throws Exception {
+        packets = new PacketFixture();
         Field serverField = Bukkit.class.getDeclaredField("server");
         serverField.setAccessible(true);
         previousServer = serverField.get(null);
         CraftServer server = allocate(CraftServer.class);
-        net.minecraft.server.v1_7_R4.DedicatedServer console = allocate(net.minecraft.server.v1_7_R4.DedicatedServer.class);
-        field(net.minecraft.server.v1_7_R4.MinecraftServer.class, "primaryThread").set(console, Thread.currentThread());
+        net.minecraft.server.v1_8_R3.DedicatedServer console = allocate(net.minecraft.server.v1_8_R3.DedicatedServer.class);
+        field(net.minecraft.server.v1_8_R3.MinecraftServer.class, "primaryThread").set(console, Thread.currentThread());
         field(CraftServer.class, "console").set(server, console);
         field(CraftServer.class, "playerView").set(server, Collections.emptyList());
+        field(CraftServer.class, "pluginManager").set(server, mock(org.bukkit.plugin.PluginManager.class));
         serverField.set(null, server);
 
         Field instanceField = MicetPvP.class.getDeclaredField("instance");
@@ -193,6 +182,7 @@ public class LeaderboardHologramInteractionTest {
 
         field(MicetPvP.class, "instance").set(null, previousPlugin);
         field(Bukkit.class, "server").set(null, previousServer);
+        packets.close();
     }
 
     @Test
@@ -203,41 +193,13 @@ public class LeaderboardHologramInteractionTest {
         handler.syncHitboxesForPlayer(player18, false);
 
         assertFalse("1.8 viewer must receive hitbox spawn packets", emittedPackets.isEmpty());
-        for (Packet packet : emittedPackets) {
-            assertFalse("Must never emit WitherSkull / SpawnEntity packet", packet instanceof PacketPlayOutSpawnEntity);
-            assertFalse("Must never emit AttachEntity packet", packet instanceof PacketPlayOutAttachEntity);
-            assertTrue("All spawns must be SpawnEntityLiving", packet instanceof PacketPlayOutSpawnEntityLiving);
-
-            ByteBuf buf = Unpooled.buffer();
-            PacketDataSerializer out = new PacketDataSerializer(buf, 47);
-            packet.b(out);
-
-            PacketDataSerializer in = new PacketDataSerializer(buf, 47);
-            int entityId = in.a();
-            int type = in.readByte() & 0xFF;
-            in.readInt(); // x
-            in.readInt(); // y
-            in.readInt(); // z
-            in.readByte(); // yaw
-            in.readByte(); // pitch
-            in.readByte(); // headPitch
-            in.readShort(); // vx
-            in.readShort(); // vy
-            in.readShort(); // vz
-            @SuppressWarnings("unchecked")
-            List<WatchableObject> meta = DataWatcher.b(in);
-            assertEquals("Entire 1.8 packet must decode cleanly", 0, in.readableBytes());
-            assertTrue(entityId > 0);
-            assertEquals("1.8 hitbox must be native ArmorStand (type 30)", RotatingBoardHitbox.TYPE_ARMOR_STAND_1_8, type);
-            assertEquals((byte) 0x20, ((Byte) findMeta(meta, 0)).byteValue());
-            assertNull("Index 10 must stay unset to avoid 1.7 HolographicDisplays getString(10) ClassCastException",
-                    findMeta(meta, 10));
-            DataWatcher rawWatcher = (DataWatcher) field(PacketPlayOutSpawnEntityLiving.class, "l").get(packet);
-            @SuppressWarnings("unchecked")
-            List<WatchableObject> rawEntries = rawWatcher.c();
-            assertNull("Raw DataWatcher index 10 must be absent for 1.7 ProtocolLib listeners",
-                    findMeta(rawEntries, 10));
-            buf.release();
+        for (var packet : emittedPackets) {
+            var spawn = PacketFixture.roundTrip((WrapperPlayServerSpawnLivingEntity) packet);
+            assertSame(EntityTypes.ARMOR_STAND, spawn.getEntityType());
+            assertTrue(spawn.getEntityId() < -1);
+            assertEquals((byte) 32, meta(spawn, 0));
+            assertEquals(20F, meta(spawn, 6));
+            assertNull(meta(spawn, 10));
         }
     }
 
@@ -249,35 +211,14 @@ public class LeaderboardHologramInteractionTest {
         handler.syncHitboxesForPlayer(player17, false);
 
         assertEquals("3 stacked Slimes cover the 3.22-block board height", 3, emittedPackets.size());
-        for (Packet packet : emittedPackets) {
-            assertFalse("Must never emit WitherSkull / SpawnEntity packet", packet instanceof PacketPlayOutSpawnEntity);
-            assertFalse("Must never emit AttachEntity packet", packet instanceof PacketPlayOutAttachEntity);
-            assertTrue(packet instanceof PacketPlayOutSpawnEntityLiving);
-
-            ByteBuf buf = Unpooled.buffer();
-            PacketDataSerializer out = new PacketDataSerializer(buf, 5);
-            packet.b(out);
-
-            PacketDataSerializer in = new PacketDataSerializer(buf, 5);
-            int entityId = in.a();
-            int type = in.readByte() & 0xFF;
-            in.readInt();
-            in.readInt();
-            in.readInt();
-            in.readByte();
-            in.readByte();
-            in.readByte();
-            in.readShort();
-            in.readShort();
-            in.readShort();
-            @SuppressWarnings("unchecked")
-            List<WatchableObject> meta = DataWatcher.b(in);
-            assertEquals("Entire 1.7 packet must decode cleanly", 0, in.readableBytes());
-            assertTrue(entityId > 0);
-            assertEquals("1.7 hitbox must be Slime (type 55)", RotatingBoardHitbox.TYPE_SLIME, type);
-            assertEquals((byte) 0x20, ((Byte) findMeta(meta, 0)).byteValue());
-            assertEquals((byte) 2, ((Byte) findMeta(meta, 16)).byteValue());
-            buf.release();
+        List<Integer> ids = new ArrayList<>();
+        for (var packet : emittedPackets) {
+            var spawn = PacketFixture.roundTrip((WrapperPlayServerSpawnLivingEntity) packet);
+            assertSame(EntityTypes.SLIME, spawn.getEntityType());
+            assertTrue(spawn.getEntityId() < -1);
+            assertEquals((byte) 32, meta(spawn, 0));
+            assertEquals((byte) 2, meta(spawn, 16));
+            ids.add(spawn.getEntityId());
         }
 
         // Moving out of despawn range destroys the exact spawned IDs cleanly.
@@ -285,7 +226,8 @@ public class LeaderboardHologramInteractionTest {
         player17.loc = new Location(world, 100.0D, 68.0D, 100.0D);
         handler.syncHitboxesForPlayer(player17, false);
         assertEquals(1, emittedPackets.size());
-        assertTrue(emittedPackets.get(0) instanceof PacketPlayOutEntityDestroy);
+        assertArrayEquals(ids.stream().mapToInt(Integer::intValue).toArray(),
+                ((WrapperPlayServerDestroyEntities) emittedPackets.get(0)).getEntityIds());
     }
 
     @Test
@@ -323,16 +265,12 @@ public class LeaderboardHologramInteractionTest {
         Viewer player = viewer(47, new Location(world, 0.5D, 68.0D, 3.0D));
         int targetId = board.hitbox.getAllEntityIds().get(0);
 
-        // 1.8 right-click sends INTERACT_AT (action == null) followed immediately by INTERACT
-        PacketEvent interactAt = useEntityEvent(player, targetId, null);
-        handler.handleUseEntityPacket(interactAt);
-        assertTrue("Synthetic hitbox packet must be cancelled", interactAt.isCancelled());
+        // 1.8 right-click sends INTERACT_AT followed immediately by INTERACT
+        assertTrue(handler.handleUseEntityPacket(player, targetId, InteractAction.INTERACT_AT));
         assertEquals("Right-click advances to NEXT kit", kitB, board.currentKitType);
 
         // Immediate companion INTERACT packet must be deduplicated (still cancelled, no double flip)
-        PacketEvent interact = useEntityEvent(player, targetId, EnumEntityUseAction.INTERACT);
-        handler.handleUseEntityPacket(interact);
-        assertTrue(interact.isCancelled());
+        assertTrue(handler.handleUseEntityPacket(player, targetId, InteractAction.INTERACT));
         assertEquals("INTERACT_AT + INTERACT pair must flip only once", kitB, board.currentKitType);
 
         // Verify ItemListener cooldown was armed to suppress opening lobby GUI
@@ -346,9 +284,7 @@ public class LeaderboardHologramInteractionTest {
         Map<UUID, Long> lastClicks = (Map<UUID, Long>) field(LeaderboardHologramHandler.class, "lastBoardClickNanos").get(handler);
         lastClicks.clear();
 
-        PacketEvent attack = useEntityEvent(player, targetId, EnumEntityUseAction.ATTACK);
-        handler.handleUseEntityPacket(attack);
-        assertTrue(attack.isCancelled());
+        assertTrue(handler.handleUseEntityPacket(player, targetId, InteractAction.ATTACK));
         assertEquals("Left-click moves to PREVIOUS kit", kitA, board.currentKitType);
 
         // Companion ARM_SWING right after ATTACK must not double-flip
@@ -363,9 +299,7 @@ public class LeaderboardHologramInteractionTest {
         player.eye = lookingAtBoard(5.0D);
 
         // Punching another real entity (not a board hitbox) suppresses the paired arm swing
-        PacketEvent punchOtherPlayer = useEntityEvent(player, 999_999, EnumEntityUseAction.ATTACK);
-        handler.handleUseEntityPacket(punchOtherPlayer);
-        assertFalse("Non-board entity packet must not be cancelled", punchOtherPlayer.isCancelled());
+        assertFalse(handler.handleUseEntityPacket(player, 999_999, InteractAction.ATTACK));
         handler.onPlayerAnimation(new PlayerAnimationEvent(player));
         assertEquals("Punching another player must not flip board behind them", kitA, board.currentKitType);
 
@@ -393,21 +327,8 @@ public class LeaderboardHologramInteractionTest {
         return eye;
     }
 
-    private static PacketEvent useEntityEvent(Player player, int entityId, EnumEntityUseAction action) throws Exception {
-        PacketPlayInUseEntity packet = new PacketPlayInUseEntity();
-        field(PacketPlayInUseEntity.class, "a").setInt(packet, entityId);
-        field(PacketPlayInUseEntity.class, "action").set(packet, action);
-        PacketContainer container = new PacketContainer(PacketType.Play.Client.USE_ENTITY, packet,
-                new StructureModifier<Object>(PacketPlayInUseEntity.class).withTarget(packet));
-        return PacketEvent.fromClient(player, container, player);
-    }
-
-    private static Object findMeta(List<WatchableObject> meta, int index) {
-        for (WatchableObject obj : meta) {
-            if (obj.a() == index) {
-                return obj.b();
-            }
-        }
+    private static Object meta(WrapperPlayServerSpawnLivingEntity packet, int index) {
+        for (var item : packet.getEntityMetadata()) if (item.getIndex() == index) return item.getValue();
         return null;
     }
 
@@ -419,13 +340,7 @@ public class LeaderboardHologramInteractionTest {
         v.eye = loc.clone().add(0.0D, 1.62D, 0.0D);
         v.handle = allocate(EntityPlayer.class);
 
-        NetworkManager network = new NetworkManager(false);
-        EmbeddedChannel channel = new EmbeddedChannel(new ChannelInboundHandlerAdapter());
-        channel.attr(NetworkManager.protocolVersion).set(protocolVersion);
-        field(NetworkManager.class, "m").set(network, channel);
-        PlayerConnection conn = allocate(PlayerConnection.class);
-        field(PlayerConnection.class, "networkManager").set(conn, network);
-        v.handle.playerConnection = conn;
+        packets.version(v, protocolVersion);
         return v;
     }
 

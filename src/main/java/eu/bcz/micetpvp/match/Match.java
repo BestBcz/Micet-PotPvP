@@ -314,7 +314,7 @@ public final class Match {
                  * it shows the checkmark correctly, and as expected, at the actual
                  * player's position... LunarAPI == State.HOMOSEXUAL
                  */
-                if (LunarClientAPI.INSTANCE().isAuthenticated(player)) {
+                if (org.bukkit.Bukkit.getPluginManager().isPluginEnabled("LunarClientAPI") && LunarClientAPI.INSTANCE().isAuthenticated(player)) {
                     try {
                         LunarClientAPI.INSTANCE().sendTeamMate(player,
                                 matchTeams.toArray(new Player[matchTeams.size()]));
@@ -445,7 +445,7 @@ public final class Match {
 
                     capturePostMatchPlayer(player);
 
-                    if (LunarClientAPI.INSTANCE().isAuthenticated(player)) {
+                    if (org.bukkit.Bukkit.getPluginManager().isPluginEnabled("LunarClientAPI") && LunarClientAPI.INSTANCE().isAuthenticated(player)) {
                         LunarClientAPI.INSTANCE().resetTeamMates(player);
                     }
 

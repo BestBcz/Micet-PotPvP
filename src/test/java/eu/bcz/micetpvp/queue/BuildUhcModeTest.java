@@ -26,10 +26,10 @@ import eu.bcz.micetpvp.rematch.RematchHandler;
 import eu.revils.revilspvp.kt.menu.Button;
 import net.md_5.bungee.api.chat.BaseComponent;
 import org.bukkit.*;
-import org.bukkit.craftbukkit.v1_7_R4.CraftServer;
-import org.bukkit.craftbukkit.v1_7_R4.entity.CraftArrow;
-import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer;
-import org.bukkit.craftbukkit.v1_7_R4.scheduler.CraftScheduler;
+import org.bukkit.craftbukkit.v1_8_R3.CraftServer;
+import org.bukkit.craftbukkit.v1_8_R3.entity.CraftArrow;
+import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer;
+import org.bukkit.craftbukkit.v1_8_R3.scheduler.CraftScheduler;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Arrow;
 import org.bukkit.event.block.Action;
@@ -301,7 +301,7 @@ public class BuildUhcModeTest {
         field(CraftServer.class, "scheduler").set(server, scheduler);
         BasicPreventionListener listener = new BasicPreventionListener();
         TestArrow arrow = allocate(TestArrow.class);
-        arrow.handle = allocate(net.minecraft.server.v1_7_R4.EntityArrow.class);
+        arrow.handle = allocate(net.minecraft.server.v1_8_R3.EntityArrow.class);
         listener.onProjectileHit(new ProjectileHitEvent(arrow));
         assertEquals(0, arrow.removals);
         scheduler.pending.remove(0).run();
@@ -422,10 +422,10 @@ public class BuildUhcModeTest {
         boolean selfBoost;
         boolean dead;
         int removals;
-        net.minecraft.server.v1_7_R4.EntityArrow handle;
+        net.minecraft.server.v1_8_R3.EntityArrow handle;
         public TestArrow() { super(null, null); }
         @Override public ProjectileSource getShooter() { return shooter; }
-        @Override public net.minecraft.server.v1_7_R4.EntityArrow getHandle() { return handle; }
+        @Override public net.minecraft.server.v1_8_R3.EntityArrow getHandle() { return handle; }
         @Override public boolean isDead() { return dead; }
         @Override public void remove() { removals++; dead = true; }
         @Override public Arrow.Spigot spigot() {

@@ -2,17 +2,15 @@ package eu.revils.revilspvp.kt.util;
 
 import java.util.EnumMap;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
 import org.bukkit.entity.EntityType;
 
 public final class EntityUtils {
     private static final EnumMap<EntityType, String> DISPLAY_NAMES = new EnumMap<>(EntityType.class);
-    private static final AtomicInteger NEXT_ID = new AtomicInteger(-1);
 
     private EntityUtils() {}
 
     public static int fakeEntityId() {
-        return NEXT_ID.getAndDecrement();
+        return net.frozenorb.qlib.util.EntityUtils.getFakeEntityId();
     }
 
     public static String getName(EntityType type) {

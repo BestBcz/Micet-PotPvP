@@ -14,7 +14,7 @@ import eu.bcz.micetpvp.setting.Setting;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Sound;
-import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer;
+import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
@@ -267,11 +267,11 @@ public class MatchStatsListener implements Listener {
     }
 
     private boolean isCriticalHit(Player player) {
-        net.minecraft.server.v1_7_R4.EntityPlayer handle = ((CraftPlayer) player).getHandle();
+        net.minecraft.server.v1_8_R3.EntityPlayer handle = ((CraftPlayer) player).getHandle();
         // Keep the predicate identical to EntityHuman.attack in the bundled mSpigot.
-        return CriticalHitRules.isCritical(handle.world.paperSpigotConfig.disablePlayerCrits,
-                handle.fallDistance, handle.onGround, handle.h_(), handle.M(),
-                handle.hasEffect(net.minecraft.server.v1_7_R4.MobEffectList.BLINDNESS), handle.vehicle != null);
+        return CriticalHitRules.isCritical(handle.world.spigotConfig.disablePlayerCrits,
+                handle.fallDistance, handle.onGround, handle.k_(), handle.V(),
+                handle.hasEffect(net.minecraft.server.v1_8_R3.MobEffectList.BLINDNESS), handle.vehicle != null);
     }
 
     private boolean hasBlockingDamageReduction(EntityDamageByEntityEvent event) {
@@ -283,7 +283,7 @@ public class MatchStatsListener implements Listener {
     }
 
     private void stopBlocking(Player player) {
-        ((CraftPlayer) player).getHandle().bB();
+        ((CraftPlayer) player).getHandle().bV();
     }
 
     private boolean isHealthPotion(ThrownPotion potion) {

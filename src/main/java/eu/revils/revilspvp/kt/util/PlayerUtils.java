@@ -3,15 +3,22 @@ package eu.revils.revilspvp.kt.util;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.revils.revilspvp.kt.protocol.InventoryAdapter;
 import eu.revils.revilspvp.kt.protocol.PingAdapter;
-import java.lang.reflect.Field;
+import java.util.List;
+import com.github.retrooper.packetevents.PacketEvents;
+import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
+import com.github.retrooper.packetevents.protocol.entity.data.EntityDataTypes;
+import com.github.retrooper.packetevents.util.Vector3d;
+import com.github.retrooper.packetevents.wrapper.PacketWrapper;
+import com.github.retrooper.packetevents.wrapper.play.server.*;
+import eu.bcz.micetpvp.event.npc.PacketPlayerNpc;
 import java.util.HashSet;
 import java.util.Set;
-import net.minecraft.server.v1_7_R4.*;
+import net.minecraft.server.v1_8_R3.*;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
-import org.bukkit.craftbukkit.v1_7_R4.CraftWorld;
-import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer;
+import org.bukkit.craftbukkit.v1_8_R3.CraftWorld;
+import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
@@ -32,26 +39,7 @@ public final class PlayerUtils {
     private static final int ENTITY_FLAG_ON_FIRE = 0x01;
     private static final int ENTITY_FLAG_INVISIBLE = 0x20;
 
-    private static final Field STATUS_ID = field(PacketPlayOutEntityStatus.class, "a");
-    private static final Field STATUS = field(PacketPlayOutEntityStatus.class, "b");
-    private static final Field SPAWN_ID = field(PacketPlayOutNamedEntitySpawn.class, "a");
-    private static final Field SPAWN_X = field(PacketPlayOutNamedEntitySpawn.class, "c");
-    private static final Field SPAWN_Y = field(PacketPlayOutNamedEntitySpawn.class, "d");
-    private static final Field SPAWN_Z = field(PacketPlayOutNamedEntitySpawn.class, "e");
-    private static final Field SPAWN_ITEM = field(PacketPlayOutNamedEntitySpawn.class, "h");
-    private static final Field SPAWN_METADATA = field(PacketPlayOutNamedEntitySpawn.class, "i");
-
     private PlayerUtils() {}
-
-    private static Field field(Class<?> type, String name) {
-        try {
-            Field field = type.getDeclaredField(name);
-            field.setAccessible(true);
-            return field;
-        } catch (NoSuchFieldException e) {
-            throw new ExceptionInInitializerError(e);
-        }
-    }
 
     public static void resetInventory(Player player) {
         resetInventory(player, null);
@@ -125,59 +113,38 @@ public final class PlayerUtils {
         Location start = player.getLocation().clone();
         Integer fireId = player.getFireTicks() > 0 || handle.isBurning() ? EntityUtils.fakeEntityId() : null;
 
-        try {
-            PacketPlayOutNamedEntitySpawn corpse = spawn(handle, entityId, null);
-            PacketPlayOutNamedEntitySpawn fire = fireId == null ? null : spawn(handle, fireId, start);
-            PacketPlayOutEntityStatus status = new PacketPlayOutEntityStatus();
-            STATUS_ID.setInt(status, entityId);
-            STATUS.setByte(status, (byte) 3);
-
-            double radius = MinecraftServer.getServer().getPlayerList().d();
-            Set<Player> viewers = new HashSet<>();
-            for (Entity nearby : player.getNearbyEntities(radius, radius, radius)) {
-                if (!(nearby instanceof Player) || nearby.getUniqueId().equals(player.getUniqueId())) continue;
-                PlayerConnection connection = ((CraftPlayer) nearby).getHandle().playerConnection;
-                connection.sendPacket(corpse);
-                if (fire != null) connection.sendPacket(fire);
-                connection.sendPacket(status);
-                viewers.add((Player) nearby);
-            }
-
-            // One NMS entity drives both visuals. A velocity packet would apply motion twice.
-            animateFakeDeathEntity(start, entityId, fireId, velocity, handle.onGround, viewers);
-            if (hideAfter) {
-                Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> {
-                    Packet destroy = fireId == null ? new PacketPlayOutEntityDestroy(entityId)
-                            : new PacketPlayOutEntityDestroy(entityId, fireId);
-                    for (Player target : viewers) {
-                        if (target.isOnline()) ((CraftPlayer) target).getHandle().playerConnection.sendPacket(destroy);
-                    }
-                }, DEATH_ENTITY_LIFETIME_TICKS);
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
+        double radius = Bukkit.getViewDistance() * 16;
+        Set<Player> viewers = new HashSet<>();
+        var packets = PacketEvents.getAPI().getPlayerManager();
+        for (Entity nearby : player.getNearbyEntities(radius, radius, radius)) {
+            if (!(nearby instanceof Player viewer) || viewer.getUniqueId().equals(player.getUniqueId())
+                    || !viewer.canSee(player) || !PacketPlayerNpc.isReadyForPackets(viewer)) continue;
+            packets.sendPacket(viewer, spawn(handle, entityId, start, false));
+            if (fireId != null) packets.sendPacket(viewer, spawn(handle, fireId, start, true));
+            packets.sendPacket(viewer, new WrapperPlayServerEntityStatus(entityId, 3));
+            viewers.add(viewer);
+        }
+        animateFakeDeathEntity(start, entityId, fireId, velocity, handle.onGround, viewers);
+        if (hideAfter && !viewers.isEmpty()) {
+            Bukkit.getScheduler().runTaskLater(MicetPvP.getInstance(), () -> {
+                for (Player target : viewers) {
+                    if (target.isOnline()) packets.sendPacket(target, fireId == null
+                            ? new WrapperPlayServerDestroyEntities(entityId)
+                            : new WrapperPlayServerDestroyEntities(entityId, fireId));
+                }
+            }, DEATH_ENTITY_LIFETIME_TICKS);
         }
     }
 
-    private static PacketPlayOutNamedEntitySpawn spawn(EntityPlayer handle, int id, Location fireOrigin)
-            throws IllegalAccessException {
-        PacketPlayOutNamedEntitySpawn packet = new PacketPlayOutNamedEntitySpawn(handle);
-        SPAWN_ID.setInt(packet, id);
-        // Never display the real player's held item on either visual.
-        SPAWN_ITEM.setInt(packet, 0);
-        DataWatcher watcher = (DataWatcher) SPAWN_METADATA.get(packet);
-        int flags = watcher.getByte(0);
-        if (fireOrigin == null) {
-            flags &= ~ENTITY_FLAG_ON_FIRE;
-        } else {
-            // An invisible second player carries only the fire at the same quantised position.
-            SPAWN_X.setInt(packet, packetPosition(fireOrigin.getX()));
-            SPAWN_Y.setInt(packet, packetPosition(fireOrigin.getY()));
-            SPAWN_Z.setInt(packet, packetPosition(fireOrigin.getZ()));
-            flags |= ENTITY_FLAG_ON_FIRE | ENTITY_FLAG_INVISIBLE;
-        }
-        watcher.watch(0, (byte) flags);
-        return packet;
+    private static WrapperPlayServerSpawnPlayer spawn(EntityPlayer handle, int id, Location start, boolean fire) {
+        // Never mutate the real player's watcher. Only the invisible overlay carries fire.
+        int flags = handle.getDataWatcher().getByte(0);
+        flags = fire ? flags | ENTITY_FLAG_ON_FIRE | ENTITY_FLAG_INVISIBLE : flags & ~ENTITY_FLAG_ON_FIRE;
+        return new WrapperPlayServerSpawnPlayer(id, handle.getUniqueID(),
+                new Vector3d(start.getX(), start.getY(), start.getZ()), start.getYaw(), start.getPitch(),
+                List.of(new EntityData<>(0, EntityDataTypes.BYTE, (byte) flags),
+                        new EntityData<>(6, EntityDataTypes.FLOAT, fire ? 20F : 0F),
+                        new EntityData<>(10, EntityDataTypes.BYTE, handle.getDataWatcher().getByte(10))));
     }
 
     private static Vector deathAnimationVelocity(Player player, EntityPlayer handle, EntityDamageEvent event) {
@@ -198,8 +165,8 @@ public final class PlayerUtils {
     private static void animateFakeDeathEntity(Location start, int entityId, Integer fireId, Vector velocity,
                                                boolean onGround, Set<Player> viewers) {
         if (viewers.isEmpty() || !(start.getWorld() instanceof CraftWorld)) return;
-        byte yaw = angleToByte(start.getYaw());
-        byte pitch = angleToByte(start.getPitch());
+        float yaw = start.getYaw();
+        float pitch = start.getPitch();
         CorpsePhysicsEntity physics = new CorpsePhysicsEntity(((CraftWorld) start.getWorld()).getHandle());
         physics.setLocation(start.getX(), start.getY(), start.getZ(), start.getYaw(), start.getPitch());
         physics.motX = velocity.getX();
@@ -227,28 +194,27 @@ public final class PlayerUtils {
                 x += dx;
                 y += dy;
                 z += dz;
-                Packet corpse = movement(entityId, dx, dy, dz);
-                Packet fire = fireId == null ? null : movement(fireId, dx, dy, dz);
                 for (Player viewer : viewers) {
                     if (!viewer.isOnline()) continue;
-                    PlayerConnection connection = ((CraftPlayer) viewer).getHandle().playerConnection;
-                    connection.sendPacket(corpse);
-                    if (fire != null) connection.sendPacket(fire);
+                    PacketPlayerNpc.sendPacket(viewer, movement(entityId, dx, dy, dz));
+                    if (fireId != null) PacketPlayerNpc.sendPacket(viewer, movement(fireId, dx, dy, dz));
                 }
             }
 
-            private Packet movement(int id, int dx, int dy, int dz) {
+            private PacketWrapper<?> movement(int id, int dx, int dy, int dz) {
                 if (fitsRelativeMove(dx) && fitsRelativeMove(dy) && fitsRelativeMove(dz)) {
-                    return new PacketPlayOutRelEntityMoveLook(id, (byte) dx, (byte) dy, (byte) dz, yaw, pitch, physics.onGround);
+                    return new WrapperPlayServerEntityRelativeMoveAndRotation(id,
+                            dx / 32D, dy / 32D, dz / 32D, yaw, pitch, physics.onGround);
                 }
-                return new PacketPlayOutEntityTeleport(id, x, y, z, yaw, pitch, physics.onGround);
+                return new WrapperPlayServerEntityTeleport(id, new Vector3d(x / 32D, y / 32D, z / 32D),
+                        yaw, pitch, physics.onGround);
             }
         }.runTaskTimer(MicetPvP.getInstance(), 1L, 1L);
     }
 
     /** This entity is never added to the world. */
     private static final class CorpsePhysicsEntity extends EntityZombie {
-        CorpsePhysicsEntity(net.minecraft.server.v1_7_R4.World world) {
+        CorpsePhysicsEntity(net.minecraft.server.v1_8_R3.World world) {
             super(world);
         }
 
@@ -257,7 +223,6 @@ public final class PlayerUtils {
     }
 
     private static int packetPosition(double value) { return (int) Math.floor(value * 32.0); }
-    private static byte angleToByte(float angle) { return (byte) Math.floor(angle * 256F / 360F); }
     private static boolean fitsRelativeMove(int delta) { return delta >= Byte.MIN_VALUE && delta <= Byte.MAX_VALUE; }
 
     private static boolean isMoving(Vector v) {

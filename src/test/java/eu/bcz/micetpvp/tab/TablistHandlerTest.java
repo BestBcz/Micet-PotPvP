@@ -18,43 +18,34 @@ import eu.revils.revilspvp.kt.uuid.UUIDCache;
 import me.activated.core.api.rank.RankData;
 import org.bukkit.*;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.craftbukkit.v1_7_R4.CraftServer;
-import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer;
-import net.minecraft.server.v1_7_R4.DedicatedPlayerList;
-import net.minecraft.server.v1_7_R4.DedicatedServer;
-import net.minecraft.server.v1_7_R4.Entity;
-import net.minecraft.server.v1_7_R4.EntityPlayer;
-import net.minecraft.server.v1_7_R4.AxisAlignedBB;
-import net.minecraft.server.v1_7_R4.MovingObjectPosition;
-import net.minecraft.server.v1_7_R4.Vec3D;
-import net.minecraft.server.v1_7_R4.PlayerList;
-import net.minecraft.server.v1_7_R4.MinecraftServer;
+import org.bukkit.craftbukkit.v1_8_R3.CraftServer;
+import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer;
+import net.minecraft.server.v1_8_R3.DedicatedPlayerList;
+import net.minecraft.server.v1_8_R3.DedicatedServer;
+import net.minecraft.server.v1_8_R3.Entity;
+import net.minecraft.server.v1_8_R3.EntityPlayer;
+import net.minecraft.server.v1_8_R3.AxisAlignedBB;
+import net.minecraft.server.v1_8_R3.MovingObjectPosition;
+import net.minecraft.server.v1_8_R3.Vec3D;
+import net.minecraft.server.v1_8_R3.PlayerList;
+import net.minecraft.server.v1_8_R3.MinecraftServer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerAnimationEvent;
 import org.bukkit.inventory.*;
 import org.junit.*;
-import com.comphenix.protocol.PacketType;
-import com.comphenix.protocol.ProtocolLibrary;
-import com.comphenix.protocol.ProtocolManager;
-import com.comphenix.protocol.events.PacketContainer;
-import com.comphenix.protocol.events.PacketEvent;
-import com.comphenix.protocol.injector.server.SocketInjector;
-import com.comphenix.protocol.injector.server.TemporaryPlayerFactory;
-import com.comphenix.protocol.reflect.StructureModifier;
-import net.minecraft.server.v1_7_R4.NetworkManager;
-import net.minecraft.server.v1_7_R4.Packet;
-import net.minecraft.server.v1_7_R4.PacketDataSerializer;
-import net.minecraft.server.v1_7_R4.PacketPlayOutNamedEntitySpawn;
-import net.minecraft.server.v1_7_R4.PacketPlayOutPlayerInfo;
-import net.minecraft.server.v1_7_R4.PacketPlayOutScoreboardTeam;
-import net.minecraft.server.v1_7_R4.PlayerConnection;
-import net.minecraft.server.v1_7_R4.EntityHuman;
-import net.minecraft.server.v1_7_R4.ChatSerializer;
-import net.minecraft.util.com.mojang.authlib.GameProfile;
-import net.minecraft.util.io.netty.buffer.Unpooled;
-import net.minecraft.server.v1_7_R4.PacketPlayOutEntityDestroy;
-import net.minecraft.server.v1_7_R4.PacketPlayOutRespawn;
-import net.minecraft.server.v1_7_R4.PacketPlayOutLogin;
+import com.github.retrooper.packetevents.manager.server.ServerVersion;
+import com.github.retrooper.packetevents.protocol.packettype.PacketType;
+import com.github.retrooper.packetevents.protocol.player.User;
+import com.github.retrooper.packetevents.protocol.util.LegacyComponent;
+import com.github.retrooper.packetevents.wrapper.PacketWrapper;
+import com.github.retrooper.packetevents.wrapper.play.server.*;
+import eu.bcz.micetpvp.testutil.PacketFixture;
+import net.minecraft.server.v1_8_R3.EntityHuman;
+import net.minecraft.server.v1_8_R3.EnumDirection;
+import net.minecraft.server.v1_8_R3.BlockPosition;
+import net.minecraft.server.v1_8_R3.PacketDataSerializer;
+import com.mojang.authlib.GameProfile;
+import io.netty.buffer.Unpooled;
 import java.lang.reflect.*;
 import java.util.*;
 import static eu.bcz.micetpvp.testutil.MatchFixtures.*;
@@ -76,7 +67,11 @@ public class TablistHandlerTest {
     private final List<CraftPlayer> onlinePlayers = new ArrayList<>();
     private Player alice, bob, carol;
 
+    private PacketFixture api;
+
     @Before public void setup() throws Exception {
+        api = new PacketFixture();
+        net.minecraft.server.v1_8_R3.DispenserRegistry.c();
         previousServer = field(Bukkit.class, "server").get(null);
         previousPlugin = field(MicetPvP.class, "instance").get(null);
         kit = kit();
@@ -92,11 +87,12 @@ public class TablistHandlerTest {
         field(MinecraftServer.class, "primaryThread").set(console, Thread.currentThread());
         field(CraftServer.class, "console").set(server, console);
         DedicatedPlayerList playerList = allocate(DedicatedPlayerList.class);
-        field(PlayerList.class, "uuidMap").set(playerList, entityPlayers);
+        field(PlayerList.class, "j").set(playerList, entityPlayers);
         field(CraftServer.class, "playerList").set(server, playerList);
         field(CraftServer.class, "playerView").set(server, onlinePlayers);
-        field(CraftServer.class, "serverVersion").set(server, "Test server (MC: 1.7.10)");
-        field(CraftServer.class, "bukkitVersion").set(server, "1.7.10-R0.1-SNAPSHOT");
+        field(CraftServer.class, "serverVersion").set(server, "Test server (MC: 1.8.8)");
+        field(CraftServer.class, "bukkitVersion").set(server, "1.8.8-R0.1-SNAPSHOT");
+        field(CraftServer.class, "pluginManager").set(server, mock(org.bukkit.plugin.PluginManager.class));
         field(Bukkit.class, "server").set(null, server);
         alice = player("Alice"); bob = player("Bob"); carol = player("Carol");
         plugin = allocate(MicetPvP.class);
@@ -134,6 +130,7 @@ public class TablistHandlerTest {
     }
 
     @After public void cleanup() throws Exception {
+        if (api != null) api.close();
         field(Bukkit.class, "server").set(null, previousServer);
         field(MicetPvP.class, "instance").set(null, previousPlugin);
         if (previousKits != null) {
@@ -308,7 +305,7 @@ public class TablistHandlerTest {
     }
 
     @Test public void holdingAttackOnABlockDoesNotCountMiningAnimationsOrLimitAirClicks() throws Exception {
-        net.minecraft.server.v1_7_R4.World world = swingWorld(2);
+        net.minecraft.server.v1_8_R3.World world = swingWorld(2);
         set(handler, "running", true);
         PlayerAnimationEvent swing = new PlayerAnimationEvent(alice);
         // Cancelled mining/animation must also be filtered, as in protected arenas.
@@ -325,11 +322,11 @@ public class TablistHandlerTest {
     }
 
     @Test public void opponentInFrontOfAWallStillCountsCombatSwings() throws Exception {
-        net.minecraft.server.v1_7_R4.World world = swingWorld(2.5);
+        net.minecraft.server.v1_8_R3.World world = swingWorld(2.5);
         Entity target = mock(Entity.class);
-        when(target.R()).thenReturn(true);
-        field(Entity.class, "boundingBox").set(target,
-                AxisAlignedBB.a(-0.3, 0, 1.5, 0.3, 1.8, 2.1));
+        when(target.ad()).thenReturn(true);
+        when(target.getBoundingBox()).thenReturn(
+                new AxisAlignedBB(-0.3, 0, 1.5, 0.3, 1.8, 2.1));
         when(world.getEntities(eq(((TestPlayer) alice).handle),
                 any(AxisAlignedBB.class))).thenReturn(Collections.singletonList(target));
         set(handler, "running", true);
@@ -339,19 +336,19 @@ public class TablistHandlerTest {
 
         // An entity behind the block or beside the crosshair cannot turn mining into CPS.
         for (AxisAlignedBB bounds : Arrays.asList(
-                AxisAlignedBB.a(-0.3, 0, 3, 0.3, 1.8, 3.6),
-                AxisAlignedBB.a(1, 0, 1.5, 1.6, 1.8, 2.1))) {
-            field(Entity.class, "boundingBox").set(target, bounds);
+                new AxisAlignedBB(-0.3, 0, 3, 0.3, 1.8, 3.6),
+                new AxisAlignedBB(1, 0, 1.5, 1.6, 1.8, 2.1))) {
+            when(target.getBoundingBox()).thenReturn( bounds);
             handler.onSwing(new PlayerAnimationEvent(alice));
         }
         assertEquals(1, tracker.count(alice.getUniqueId(), System.currentTimeMillis()));
     }
 
-    private net.minecraft.server.v1_7_R4.World swingWorld(double blockDistance) {
-        net.minecraft.server.v1_7_R4.World world = mock(net.minecraft.server.v1_7_R4.World.class);
+    private net.minecraft.server.v1_8_R3.World swingWorld(double blockDistance) {
+        net.minecraft.server.v1_8_R3.World world = mock(net.minecraft.server.v1_8_R3.World.class);
         ((TestPlayer) alice).handle.world = world;
         when(world.rayTrace(any(Vec3D.class), any(Vec3D.class), eq(false))).thenReturn(
-                new MovingObjectPosition(0, 1, (int) blockDistance, 2, Vec3D.a(0, 1.62, blockDistance)));
+                new MovingObjectPosition(new Vec3D(0, 1.62, blockDistance), EnumDirection.NORTH, new BlockPosition(0, 1, blockDistance)));
         when(world.getEntities(eq(((TestPlayer) alice).handle),
                 any(AxisAlignedBB.class))).thenReturn(Collections.emptyList());
         return world;
@@ -671,7 +668,7 @@ public class TablistHandlerTest {
 
     @Test public void legacyReceivesGridWhileModernReceivesOnlyExistingHeaderAndFooter() throws Exception {
         for (boolean modern : new boolean[] {false, true}) {
-            List<Packet> sent = new ArrayList<>();
+            List<PacketWrapper<?>> sent = new ArrayList<>();
             TablistPackets packets = new TablistPackets(plugin, (viewer, packet) -> sent.add(packet));
             TabFrame frame = handler.capture(alice, null, modern, 3, 0, 0, 3000)
                     .roster(Arrays.asList(new TabFrame.Entry("Alice", 35),
@@ -682,7 +679,7 @@ public class TablistHandlerTest {
             assertEquals(modern ? 0 : 60, client.names.size());
             if (modern) {
                 assertEquals(1, sent.size());
-                assertTrue(sent.get(0) instanceof org.spigotmc.ProtocolInjector.PacketTabHeader);
+                assertTrue(sent.get(0) instanceof WrapperPlayServerPlayerListHeaderAndFooter);
                 assertEquals("Micet REv2", client.header);
                 assertTrue(client.footer.contains("1076097032"));
                 assertFalse(client.header.contains("Your Profile"));
@@ -723,7 +720,7 @@ public class TablistHandlerTest {
     }
 
     private void verifyRosterUpdates(int version) throws Exception {
-        List<Packet> sent = new ArrayList<>();
+        List<PacketWrapper<?>> sent = new ArrayList<>();
         TablistPackets packets = new TablistPackets(plugin, (viewer, packet) -> {
             if (viewer == alice) sent.add(packet);
         });
@@ -779,137 +776,79 @@ public class TablistHandlerTest {
         assertEquals(version == 47 ? 80 : 60, client.names.size());
     }
 
-    @Test public void productionSenderProtectsCustomPacketsFromLegacyTabInterceptors() throws Exception {
-        Field manager = field(ProtocolLibrary.class, "manager");
-        Object previous = manager.get(null);
-        ProtocolManager protocol = org.mockito.Mockito.mock(ProtocolManager.class);
-        manager.set(null, protocol);
-        try {
-            GameProfile cell = new GameProfile(UUID.randomUUID(), "TabCell");
-            PacketPlayOutPlayerInfo packet = TablistPackets.info(cell, "Custom text", -1, 0);
-            TablistPackets.send(alice, packet);
-            org.mockito.ArgumentCaptor<PacketContainer> capture = org.mockito.ArgumentCaptor.forClass(PacketContainer.class);
-            org.mockito.Mockito.verify(protocol).sendServerPacket(org.mockito.Mockito.same(alice), capture.capture(), org.mockito.Mockito.eq(false));
-            assertSame(packet, capture.getValue().getHandle());
-            assertEquals(PacketType.Play.Server.PLAYER_INFO, capture.getValue().getType());
-        } finally { manager.set(null, previous); }
+    @Test public void productionSenderUsesPacketEvents() {
+        var packet = TablistPackets.info(new GameProfile(UUID.randomUUID(), "TabCell"), "Custom text", -1, 0);
+        TablistPackets.send(alice, packet);
+        verify(api.getPlayerManager()).sendPacket(same(alice), same(packet));
     }
 
-    @Test public void loginAdvertisesSixtySlotsEvenBeforeViewerSessionExists() throws Exception {
-        TablistPackets packets = new TablistPackets(plugin, (viewer, packet) -> {});
-        connect(alice, 5);
-        PacketPlayOutLogin login = new PacketPlayOutLogin();
-        field(PacketPlayOutLogin.class, "f").setInt(login, 500);
-        packets.onPacketSending(event(alice, login));
-        assertEquals(60, field(PacketPlayOutLogin.class, "f").getInt(login));
-        connect(alice, 47);
-        field(PacketPlayOutLogin.class, "f").setInt(login, 500);
-        packets.onPacketSending(event(alice, login));
-        assertEquals(500, field(PacketPlayOutLogin.class, "f").getInt(login));
+    private void login(User user, boolean legacy) {
+        var data = new PacketDataSerializer(Unpooled.buffer());
+        try {
+            data.writeInt(42).writeByte(0).writeByte(0).writeByte(2).writeByte(91);
+            data.a("default").writeBoolean(false);
+            var event = new PacketFixture.Outbound(user, PacketType.Play.Server.JOIN_GAME, ServerVersion.V_1_8_8, data);
+            api.getEventManager().callEvent(event);
+            assertFalse(event.isCancelled());
+            assertEquals(legacy, event.needsReEncode());
+            data.readerIndex(0);
+            assertEquals(legacy ? 60 : 91, new WrapperPlayServerJoinGame(event).getMaxPlayers());
+        } finally { data.release(); }
     }
 
-    @Test public void loginUsesConnectionVersionForActualProtocolLibTemporaryPlayers() throws Exception {
-        SocketInjector injector = org.mockito.Mockito.mock(SocketInjector.class);
-        Player temporary = new TemporaryPlayerFactory().createTemporaryPlayer(Bukkit.getServer(), injector);
-        assertFalse(temporary instanceof CraftPlayer);
-        try {
-            temporary.getUniqueId();
-            fail("This pre-login player must not have a UUID yet");
-        } catch (UnsupportedOperationException expected) { }
-        Field manager = field(ProtocolLibrary.class, "manager");
-        Object previous = manager.get(null);
-        ProtocolManager protocol = org.mockito.Mockito.mock(ProtocolManager.class);
-        manager.set(null, protocol);
-        try {
-            TablistPackets packets = new TablistPackets(plugin, (viewer, packet) -> fail("Login must not create tab entries"));
-            for (int version : new int[] {4, 5, 47, -1}) {
-                org.mockito.Mockito.when(protocol.getProtocolVersion(temporary)).thenReturn(version);
-                for (int originalCapacity : new int[] {60, 500}) {
-                    PacketPlayOutLogin login = new PacketPlayOutLogin();
-                    field(PacketPlayOutLogin.class, "f").setInt(login, originalCapacity);
-                    PacketEvent loginEvent = event(temporary, login);
-                    packets.onPacketSending(loginEvent);
-                    assertFalse(loginEvent.isCancelled());
-                    assertEquals(version == 4 || version == 5 ? 60 : originalCapacity,
-                            field(PacketPlayOutLogin.class, "f").getInt(login));
-                    assertSame(login, loginEvent.getPacket().getHandle());
-                }
-            }
-            org.mockito.Mockito.verify(protocol, org.mockito.Mockito.times(8)).getProtocolVersion(temporary);
-        } finally { manager.set(null, previous); }
-    }
-
-    @Test public void temporaryPlayerInfoWaitsForRealPlayerBindingBeforeUsingViewerSession() throws Exception {
-        SocketInjector injector = org.mockito.Mockito.mock(SocketInjector.class);
-        Player temporary = new TemporaryPlayerFactory().createTemporaryPlayer(Bukkit.getServer(), injector);
-        TablistPackets packets = new TablistPackets(plugin, (viewer, packet) -> {});
-        GameProfile target = new GameProfile(bob.getUniqueId(), "Bob");
-        PacketEvent beforeBinding = event(temporary, TablistPackets.info(target, "Bob", 0, 0));
-        packets.onPacketSending(beforeBinding);
-        assertFalse(beforeBinding.isCancelled());
-
-        org.mockito.Mockito.when(injector.getUpdatedPlayer()).thenReturn(alice);
-        packets.update(alice, new TabFrame.Builder(false, new TablistSettings(new YamlConfiguration())).build());
-        PacketEvent legacy = event(temporary, TablistPackets.info(target, "Bob", 0, 0));
-        packets.onPacketSending(legacy);
-        assertTrue("Bound legacy viewers still filter native display entries", legacy.isCancelled());
-
-        packets.clear(alice);
-        packets.update(alice, new TabFrame.Builder(true, new TablistSettings(new YamlConfiguration())).build());
-        for (int action : new int[] {0, 1, 2, 3, 4}) {
-            PacketEvent modern = event(temporary, TablistPackets.info(target, "Bob", 0, action));
-            packets.onPacketSending(modern);
-            assertFalse("Bound modern viewers must retain all native profile operations", modern.isCancelled());
+    @Test public void loginAdvertisesSixtySlotsEvenBeforeViewerSessionExists() {
+        new TablistPackets(plugin);
+        for (Player player : new Player[]{null, alice}) {
+            for (int version : new int[]{4, 5, 47, 107}) login(PacketFixture.user(player, version), version <= 5);
         }
     }
 
-    @Test public void incompatibleNativePlayerListSettingsPreventTabStartup() throws Exception {
-        boolean previousCustom = org.spigotmc.SpigotConfig.onlyCustomTab;
-        boolean previousPackets = org.spigotmc.SpigotConfig.playerListPackets;
-        org.bukkit.plugin.PluginLogger logger = org.mockito.Mockito.mock(org.bukkit.plugin.PluginLogger.class);
-        field(org.bukkit.plugin.java.JavaPlugin.class, "logger").set(plugin, logger);
+    private boolean filtered(User user, String name, boolean online) {
+        var data = new PacketDataSerializer(Unpooled.buffer());
         try {
-            for (boolean customOnly : new boolean[] {true, false}) {
-                org.spigotmc.SpigotConfig.onlyCustomTab = customOnly;
-                org.spigotmc.SpigotConfig.playerListPackets = customOnly;
-                handler.enable();
-                assertFalse(field(TablistHandler.class, "running").getBoolean(handler));
-                assertNull(field(TablistHandler.class, "packets").get(handler));
-                assertTrue(frames().isEmpty());
-            }
-            org.mockito.Mockito.verify(logger, org.mockito.Mockito.times(2)).severe(
-                    org.mockito.Mockito.contains("settings.only-custom-tab: false"));
-        } finally {
-            org.spigotmc.SpigotConfig.onlyCustomTab = previousCustom;
-            org.spigotmc.SpigotConfig.playerListPackets = previousPackets;
-        }
+            data.a(name).writeBoolean(online).writeShort(35);
+            var version = user.getClientVersion().getProtocolVersion() == 4 ? ServerVersion.V_1_7_2 : ServerVersion.V_1_7_10;
+            var event = new PacketFixture.Outbound(user, PacketType.Play.Server.PLAYER_INFO, version, data);
+            api.getEventManager().callEvent(event, null, true);
+            return event.isCancelled();
+        } finally { data.release(); }
     }
 
-    @Test public void legacyInterceptionLeavesEntitySpawnsAndRemovalsAloneAndStopsWhenCleared() throws Exception {
-        List<Packet> sent = new ArrayList<>();
-        TablistPackets packets = new TablistPackets(plugin, (viewer, packet) -> sent.add(packet));
-        GameProfile opponent = new GameProfile(bob.getUniqueId(), "Bob");
-        PacketEvent vanilla = event(alice, TablistPackets.info(opponent, "Bob", 0, 0));
-        packets.onPacketSending(vanilla);
-        assertFalse(vanilla.isCancelled());
-        packets.update(alice, new TabFrame.Builder(false, new TablistSettings(new YamlConfiguration())).build());
-        PacketEvent add = event(alice, TablistPackets.info(opponent, "Bob", 0, 0));
-        packets.onPacketSending(add);
-        assertTrue(add.isCancelled());
-        PacketEvent removal = event(alice, TablistPackets.info(opponent, "Bob", 0, 4));
-        packets.onPacketSending(removal);
-        assertFalse(removal.isCancelled());
-        PacketEvent spawn = event(alice, new PacketPlayOutNamedEntitySpawn());
-        packets.onPacketSending(spawn);
-        assertFalse(spawn.isCancelled());
-        sent.clear();
-        packets.clear(alice);
-        ClientTab client = new ClientTab(5);
-        client.accept(sent);
-        assertEquals(0, client.names.size());
-        PacketEvent restored = event(alice, TablistPackets.info(opponent, "Bob", 0, 0));
-        packets.onPacketSending(restored);
-        assertFalse(restored.isCancelled());
+    @Test public void temporaryPlayerInfoWaitsForRealPlayerBindingBeforeUsingViewerSession() {
+        var packets = new TablistPackets(plugin);
+        User unknown = PacketFixture.user(null, 5);
+        login(unknown, true);
+        assertFalse(filtered(unknown, "Bob", true));
+        User known = PacketFixture.user(alice, 5);
+        login(known, true);
+        assertTrue(filtered(known, "Bob", true));
+        assertFalse(filtered(PacketFixture.user(bob, 5), "Bob", true));
+        packets.forget(alice);
+        assertFalse(filtered(known, "Bob", true));
+    }
+
+    @Test public void legacyInterceptionLeavesNativeProfilesAndRemovalsAloneAndStopsWhenCleared() {
+        var packets = new TablistPackets(plugin);
+        for (int protocol : new int[] {4, 5}) {
+            User user = PacketFixture.user(alice, protocol);
+            assertFalse(filtered(user, "Bob", true));
+            packets.update(alice, new TabFrame.Builder(false, new TablistSettings(new YamlConfiguration())).build());
+            assertTrue(filtered(user, "Bob", true));
+            assertFalse(filtered(user, "Bob", false));
+            assertFalse(filtered(user, "§0§0§0§0§0§0§0§r", true));
+            var data = Unpooled.buffer();
+            try {
+                var add = TablistPackets.info(new GameProfile(bob.getUniqueId(), "Bob"), "Bob", 0, 0);
+                add.setBuffer(data);
+                add.write();
+                var nativeEvent = new PacketFixture.Outbound(user, PacketType.Play.Server.PLAYER_INFO, ServerVersion.V_1_8_8, data);
+                api.getEventManager().callEvent(nativeEvent);
+                assertFalse(nativeEvent.isCancelled());
+                assertFalse(nativeEvent.needsReEncode());
+            } finally { data.release(); }
+            packets.clear(alice);
+            assertFalse(filtered(user, "Bob", true));
+        }
     }
 
     @Test public void legacyShutdownRestoresEntityHiddenPlayersButKeepsVanishedPlayersOffTheList() throws Exception {
@@ -917,24 +856,14 @@ public class TablistHandlerTest {
         field(CraftPlayer.class, "entityOnlyHiddenPlayers").set(alice, Collections.singleton(bob.getUniqueId()));
         assertFalse(alice.canSee(bob));
         assertTrue(((CraftPlayer) alice).canSeeInPlayerList(bob));
-        for (Player player : players.values()) {
-            net.minecraft.server.v1_7_R4.PlayerInteractManager interaction = org.mockito.Mockito.mock(
-                    net.minecraft.server.v1_7_R4.PlayerInteractManager.class);
-            org.mockito.Mockito.when(interaction.getGameMode()).thenReturn(net.minecraft.server.v1_7_R4.EnumGamemode.SURVIVAL);
-            field(EntityPlayer.class, "playerInteractManager").set(((TestPlayer) player).handle, interaction);
-        }
-        List<Packet> sent = new ArrayList<>();
+        List<PacketWrapper<?>> sent = new ArrayList<>();
         TablistPackets packets = new TablistPackets(plugin, (viewer, packet) -> sent.add(packet));
         packets.update(alice, new TabFrame.Builder(false, new TablistSettings(new YamlConfiguration())).build());
         ClientTab client = new ClientTab(5);
         client.accept(sent);
         assertEquals(60, client.names.size());
         sent.clear();
-        Field manager = field(ProtocolLibrary.class, "manager");
-        Object previous = manager.get(null);
-        manager.set(null, org.mockito.Mockito.mock(ProtocolManager.class));
-        try { packets.close(); }
-        finally { manager.set(null, previous); }
+        packets.close();
         client.accept(sent);
         assertEquals(2, client.names.size());
         assertTrue(client.names.containsValue("Alice"));
@@ -942,31 +871,10 @@ public class TablistHandlerTest {
         assertFalse(client.names.containsValue("Carol"));
     }
 
-    private static PacketEvent event(Player viewer, Packet packet) {
-        PacketType type = packet instanceof PacketPlayOutPlayerInfo
-                ? PacketType.Play.Server.PLAYER_INFO : packet instanceof PacketPlayOutEntityDestroy
-                ? PacketType.Play.Server.ENTITY_DESTROY : packet instanceof PacketPlayOutRespawn
-                ? PacketType.Play.Server.RESPAWN : packet instanceof PacketPlayOutLogin
-                ? PacketType.Play.Server.LOGIN : PacketType.Play.Server.NAMED_ENTITY_SPAWN;
-        return PacketEvent.fromServer(viewer, new PacketContainer(type, packet,
-                new StructureModifier<Object>(packet.getClass()).withTarget(packet)), viewer);
+    private void connect(Player player, int version) {
+        api.version(player, version);
     }
 
-    private void connect(Player player, int version) throws Exception {
-        TestNetwork network = allocate(TestNetwork.class);
-        network.version = version;
-        PlayerConnection connection = allocate(PlayerConnection.class);
-        field(PlayerConnection.class, "networkManager").set(connection, network);
-        ((TestPlayer) player).handle.playerConnection = connection;
-    }
-
-    public static class TestNetwork extends NetworkManager {
-        int version;
-        public TestNetwork() { super(false); }
-        @Override public int getVersion() { return version; }
-    }
-
-    /** Decodes real serialized 1.7/1.8 packets, including legacy team formatting. */
     private static final class ClientTab {
         final int version;
         final Map<UUID, String> names = new LinkedHashMap<>();
@@ -975,55 +883,33 @@ public class TablistHandlerTest {
         final Map<String, String> membership = new HashMap<>();
         String header = "", footer = "";
         ClientTab(int version) { this.version = version; }
-        void accept(List<Packet> packets) throws Exception {
-            for (Packet packet : packets) {
-                PacketDataSerializer wire = new PacketDataSerializer(Unpooled.buffer(), version);
-                try {
-                    packet.b(wire);
-                    if (packet instanceof PacketPlayOutPlayerInfo) {
-                        if (version < 20) {
-                            String name = wire.c(16);
-                            UUID id = UUID.nameUUIDFromBytes(name.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                            if (wire.readBoolean()) names.put(id, name); else names.remove(id);
-                            wire.readShort();
-                        } else {
-                            int action = wire.a();
-                            assertEquals(1, wire.a());
-                            UUID id = new UUID(wire.readLong(), wire.readLong());
-                            if (action == 0) {
-                                String name = wire.c(16);
-                                names.put(id, name);
-                                int properties = wire.a();
-                                for (int i = 0; i < properties; i++) {
-                                    wire.c(32767); wire.c(32767);
-                                    if (wire.readBoolean()) wire.c(32767);
-                                }
-                                wire.a(); wire.a();
-                                displays.put(id, wire.readBoolean() ? ChatSerializer.a(wire.c(32767)).c() : name);
-                            } else if (action == 3) {
-                                String display = wire.readBoolean() ? ChatSerializer.a(wire.c(32767)).c() : names.get(id);
-                                if (names.containsKey(id)) displays.put(id, display);
-                            } else if (action == 2) wire.a();
-                            else if (action == 4) { names.remove(id); displays.remove(id); }
+        void accept(List<PacketWrapper<?>> packets) {
+            for (PacketWrapper<?> packet : packets) {
+                PacketFixture.roundTrip(packet);
+                if (packet instanceof WrapperPlayServerPlayerInfo info) {
+                    for (var row : info.getPlayerDataList()) {
+                        var id = row.getUserProfile().getUUID();
+                        switch (info.getAction()) {
+                            case REMOVE_PLAYER -> { names.remove(id); displays.remove(id); }
+                            case ADD_PLAYER -> names.put(id, row.getUserProfile().getName());
+                            case UPDATE_DISPLAY_NAME -> displays.put(id, row.getDisplayName() == null ? names.get(id)
+                                    : new LegacyComponent(row.getDisplayName()).getLegacy());
+                            default -> { }
                         }
-                    } else if (packet instanceof PacketPlayOutScoreboardTeam) {
-                        String name = wire.c(16);
-                        int mode = wire.readByte();
-                        if (mode == 0 || mode == 2) {
-                            wire.c(16);
-                            teams.put(name, new String[] {wire.c(16), wire.c(16)});
-                            wire.readByte();
-                        }
-                        if (mode == 0) {
-                            int count = version < 16 ? wire.readShort() : wire.a();
-                            for (int i = 0; i < count; i++) membership.put(wire.c(16), name);
-                        } else if (mode == 1) teams.remove(name);
-                    } else {
-                        header = ChatColor.stripColor(ChatSerializer.a(wire.c(32767)).c());
-                        footer = ChatColor.stripColor(ChatSerializer.a(wire.c(32767)).c());
                     }
-                    assertEquals("Unparsed bytes for " + packet.getClass(), 0, wire.readableBytes());
-                } finally { wire.release(); }
+                } else if (packet instanceof WrapperPlayServerTeams team) {
+                    String key = team.getTeamName();
+                    if (team.getTeamMode() == WrapperPlayServerTeams.TeamMode.REMOVE) {
+                        teams.remove(key);
+                        membership.values().removeIf(key::equals);
+                    }
+                    team.getTeamInfo().ifPresent(info -> teams.put(key, new String[]{
+                            info.getLegacyPrefix().getLegacy(), info.getLegacySuffix().getLegacy()}));
+                    for (String player : team.getPlayers()) membership.put(player, key);
+                } else if (packet instanceof WrapperPlayServerPlayerListHeaderAndFooter panel) {
+                    header = ChatColor.stripColor(new LegacyComponent(panel.getHeader()).getLegacy());
+                    footer = ChatColor.stripColor(new LegacyComponent(panel.getFooter()).getLegacy());
+                } else fail("Unexpected packet " + packet);
             }
         }
         String text(int index) {
@@ -1071,8 +957,9 @@ public class TablistHandlerTest {
         player.flags = flags;
         EntityPlayer entity = allocate(EntityPlayer.class);
         field(Entity.class, "bukkitEntity").set(entity, player);
-        field(EntityHuman.class, "i").set(entity, new GameProfile(id, name));
-        entity.listName = name;
+        field(EntityHuman.class, "bH").set(entity, new GameProfile(id, name));
+        field(CraftPlayer.class, "hiddenPlayers").set(player, new HashSet<UUID>());
+        field(CraftPlayer.class, "entityOnlyHiddenPlayers").set(player, new HashSet<UUID>());
         player.handle = entity;
         entityPlayers.put(id, entity);
         onlinePlayers.add(player);

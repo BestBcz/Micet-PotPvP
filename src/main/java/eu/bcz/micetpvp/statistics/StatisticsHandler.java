@@ -27,8 +27,8 @@ import com.mongodb.client.MongoCollection;
 
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.match.Match;
-import net.minecraft.util.com.google.common.base.Objects;
-import net.minecraft.util.com.google.common.collect.ImmutableMap;
+import com.google.common.base.Objects;
+import com.google.common.collect.ImmutableMap;
 
 public class StatisticsHandler implements Listener {
 

@@ -8,7 +8,7 @@ import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.match.history.MatchHistoryRecord;
 import eu.bcz.micetpvp.postmatchinv.PostMatchPlayer;
 import eu.revils.revilspvp.kt.menu.Button;
-import net.minecraft.util.com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableList;
 
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
