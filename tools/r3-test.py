@@ -20,6 +20,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--core', type=Path, required=True)
 parser.add_argument('--plugins', type=Path, default=MP.parent)
 parser.add_argument('--dependencies', type=Path, default=HERE/'stores/target/dependency')
+parser.add_argument('--bridge', type=Path, help='Optional MicetSiteBridge JAR. External sync stays disabled.')
 parser.add_argument('--lunar', action='store_true')
 parser.add_argument('--velocity', type=Path)
 parser.add_argument('--practice', action='store_true', help='Include practice rounds and a reconnect')
@@ -64,6 +65,10 @@ def stores():
 
 
 def configure(plugins, ports):
+    if args.bridge:
+        folder = plugins/'MicetSiteBridge'
+        folder.mkdir()
+        (folder/'config.yml').write_text('enabled: false\n', encoding='utf-8')
     if args.practice:
         prepare_practice(plugins)
     (plugins.parent/'forwarding.secret').write_text(os.urandom(32).hex(), encoding='ascii')
@@ -239,6 +244,8 @@ def main():
     args.plugin.extend([TARGET/PROVIDER, TARGET/LITE, args.plugins/'qLib/target/qLib.jar', AQUA,
                         args.plugins/'Killeffect/target/aKilleffect-1.0-SNAPSHOT.jar',
                         MP/'lib/worldedit-bukkit-6.1.jar', PLUGIN])
+    if args.bridge:
+        args.plugin.append(args.bridge)
     if args.lunar:
         args.plugin.append(MP/'lib/LunarClient-API-4c84083.jar')
     out = ROOT/'target/r3-smoke'
@@ -248,6 +255,8 @@ def main():
         players = []
 
         def healthy():
+            if args.bot and any(b'handleDisconnection() called twice' in ln for ln in lines):
+                raise RuntimeError('duplicate backend disconnect')
             if proxy is not None and b'ERROR]' in (folder/'velocity/console.log').read_bytes():
                 raise RuntimeError('Check the disposable velocity/console.log')
             if any(b'Match win migration failed' in ln or b'LinkageError' in ln or b'NoSuchMethodError' in ln
@@ -268,6 +277,8 @@ def main():
                 print('joined', protocol, flush=True)
                 healthy()
             time.sleep(2.5)
+            if args.bridge:
+                assert any(b'[MicetSiteBridge] Bridge is disabled.' in line for line in lines)
             assert any(b'[AquaCore] Redis: Enabled' in line for line in lines)
             assert any(b'[MicetPvP] Unified bot cleanup registered' in line for line in lines)
             assert any(b'Bot admission protocol=2 secret-loaded=true' in line for line in lines)

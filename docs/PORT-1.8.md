@@ -46,6 +46,6 @@ $bot = "../MineralBot-Velocity/bot-velocity/build/libs/bot-velocity-6.7-SNAPSHOT
 python -B tools/r3-test.py --core $core --eula-agreed --velocity "$core/reference-1.8/plugins/velocity.jar" --proxy-java "$env:JAVA21_HOME/bin/java.exe" --lunar --bot $bot
 ```
 
-`--bot` 自动开启 `--practice`，先通过机器人接口请求 NODEBUFF 并检查协议 5 机器人入场和清理。仅用 `--practice` 会跳过机器人场。两种方式都会让协议 4 的旁观者重新加入，安排协议 5 和 47 的玩家进入 NODEBUFF，完成死亡与重生，再复用同一场地进行 CLASSIC。选 Kit 和重生来自协议客户端，匹配、旁观、死亡和认输由临时插件驱动。每轮都修改地形，核对房间释放与快照还原，并读取上局持有的 Block 验证旧引用。
+`--bot` 自动开启 `--practice`，先通过机器人接口请求 NODEBUFF 并检查协议 5 机器人入场和清理。可加 `--bridge ../MicetSiteBridge/build/MicetSiteBridge.jar` 验证桥接插件加载，测试时关闭网站同步。仅用 `--practice` 会跳过机器人场。两种方式都会让协议 4 的旁观者重新加入，安排协议 5 和 47 的玩家进入 NODEBUFF，完成死亡与重生，再复用同一场地进行 CLASSIC。选 Kit 和重生来自协议客户端，匹配、旁观、死亡和认输由临时插件驱动。每轮都修改地形，核对房间释放与快照还原，并读取上局持有的 Block 验证旧引用。
 
 本轮通过 312 个单元测试、5 个成品测试、三种协议同时登录与列表内容检查、机器人场和连续两场跨版本对局。未加载 HolographicDisplays，排行榜交互路径只使用自动化测试验证。临时内存服务不覆盖真实数据库的持久化、重启恢复、故障重试或历史数据清理。模拟客户端的正常登录不能证明反作弊准确率。
