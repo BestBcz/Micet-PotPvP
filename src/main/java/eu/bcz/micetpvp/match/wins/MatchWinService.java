@@ -53,7 +53,9 @@ public final class MatchWinService implements Listener {
         if (closing) return;
         executor.execute(() -> {
             try { job.run(); }
-            catch (RuntimeException error) {
+            catch (RuntimeException | LinkageError error) {
+                // A scheduled executor captures linkage failures too. Surface missing or incompatible
+                // dependencies so a failed startup migration cannot silently keep matches disabled.
                 if (plugin == null) throw error;
                 plugin.getLogger().log(Level.WARNING, operation + " failed.", error);
             }

@@ -140,6 +140,12 @@
             <version>3.1.9.1-r3-SNAPSHOT</version>
             <scope>provided</scope>
         </dependency>
+        <!-- Compile against the Jedis we relocate. qLib bundles the incompatible 2.x ScanResult. -->
+        <dependency>
+            <groupId>redis.clients</groupId>
+            <artifactId>jedis</artifactId>
+            <version>3.1.0-m1</version>
+        </dependency>
         <dependency>
             <groupId>net.frozenorb</groupId>
             <artifactId>qLib</artifactId>
@@ -194,11 +200,6 @@
             <groupId>org.mongodb</groupId>
             <artifactId>mongo-java-driver</artifactId>
             <version>3.10.2</version>
-        </dependency>
-        <dependency>
-            <groupId>redis.clients</groupId>
-            <artifactId>jedis</artifactId>
-            <version>3.1.0-m1</version>
         </dependency>
     </dependencies>
 

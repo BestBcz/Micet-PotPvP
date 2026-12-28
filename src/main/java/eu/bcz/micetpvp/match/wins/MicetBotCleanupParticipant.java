@@ -67,7 +67,7 @@ public final class MicetBotCleanupParticipant implements BotCleanupParticipant {
             do {
                 ScanResult<Map.Entry<String, String>> page = redis.hscan(UUID_CACHE, cursor, new ScanParams().count(500));
                 for (Map.Entry<String, String> row : page.getResult()) evidence(row.getKey(), row.getValue(), "uuid-cache", kits, visitor);
-                cursor = page.getStringCursor();
+                cursor = page.getCursor();
             } while (!"0".equals(cursor));
             for (UUID uuid : new RedisQualifications(redis).players()) evidence(uuid.toString(), null, "qualification", kits, visitor);
         }
@@ -76,7 +76,7 @@ public final class MicetBotCleanupParticipant implements BotCleanupParticipant {
             do {
                 ScanResult<String> page = redis.scan(cursor, new ScanParams().match(TOKENS + "*").count(500));
                 for (String key : page.getResult()) evidence(key.substring(TOKENS.length()), null, "reset-token", kits, visitor);
-                cursor = page.getStringCursor();
+                cursor = page.getCursor();
             } while (!"0".equals(cursor));
         }
     }

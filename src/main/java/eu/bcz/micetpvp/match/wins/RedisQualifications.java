@@ -19,7 +19,7 @@ final class RedisQualifications implements MatchWinMigration.Qualifications {
                 try { players.add(UUID.fromString(key.substring(prefix.length()))); }
                 catch (IllegalArgumentException malformedKey) { /* Leave unrelated/malformed keys alone. */ }
             }
-            cursor = result.getStringCursor();
+            cursor = result.getCursor();
         } while (!"0".equals(cursor));
         return players;
     }
