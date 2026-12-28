@@ -115,6 +115,7 @@ class TabViewer(Viewer):
         self.health_scores = []
         self.below_name = False
         self.flight_flags = []
+        self.orb_sounds = 0
         super().__init__(port, protocol)
 
     def receive(self):
@@ -132,6 +133,8 @@ class TabViewer(Viewer):
         if k == 7 and self.awaiting_respawn:
             self.awaiting_respawn = False
             self.respawns += 1
+        if k == 0x29 and text(io.BytesIO(data)) == 'random.orb':
+            self.orb_sounds += 1
         if k == 0x39:
             self.flight_flags.append(data[0] & 6)
         if k == 0x3d and data[:1] == b'\x02' and text(io.BytesIO(data[1:])) == 'HealthDisplay':
@@ -292,9 +295,29 @@ def practice(port, players, lines, command, healthy):
         time.sleep(2)
         modern = next(c for c in players if c.protocol == 47)
         legacy = next(c for c in players if c.protocol == 5)
+        def orb_counts():
+            return {c.protocol: c.orb_sounds for c in players}
+
+        # Both 1.7 versions get private feedback. Failures and native 1.8 stay silent.
+        for client in players:
+            client.orb_sounds = 0
+        for action in ('info', 'create', 'info', 'disband'):
+            for client in players:
+                client.send(1, string('/p ' + action))
+            time.sleep(1)
+            healthy()
+            if failures:
+                raise failures[0]
+            if action == 'create':
+                assert orb_counts() == {4: 0, 5: 0, 47: 0}, orb_counts()
+        assert orb_counts() == {4: 1, 5: 1, 47: 0}, orb_counts()
+        print('PASS private Party info sound only for protocols 4 and 5', flush=True)
+
         legacy.flight_flags.clear()
         before = [client.respawn_packets for client in (legacy, modern)]
         run('mixed')
+        assert orb_counts() == {4: 1, 5: 2, 47: 0}, orb_counts()
+        print('PASS legacy defeat sound without a spectator or native duplicate', flush=True)
         for client in players:
             assert client.below_name and ('Test47', 16) in client.health_scores, (client.protocol, client.health_scores)
             if client.protocol != 4:
