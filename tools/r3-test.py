@@ -134,6 +134,50 @@ class TabViewer(Viewer):
         return k, pkt
 
 
+def check_menus(client):
+    def opened(expected_size):
+        packet = io.BytesIO(client.wait_for({0x2d}))
+        window = packet.read(1)
+        assert window and window != b'\0'
+        if client.protocol == 47:
+            kind = text(packet)
+            assert kind in ('minecraft:chest', 'minecraft:container'), kind
+        else:
+            # ViaRewind maps unrecognised modern window identifiers to 0xff.
+            kind = packet.read(1)
+            assert kind == b'\0', (client.protocol, kind)
+        title = text(packet)
+        size = packet.read(1)[0]
+        assert title and size == expected_size, (client.protocol, title, size)
+        contents = client.wait_for({0x30})
+        assert contents[:1] == window and int.from_bytes(contents[1:3], 'big') == size + 36
+        return window, title
+
+    def use(slot, item):
+        client.send(9, struct.pack('>h', slot))
+        pos = b'\xff' * (8 if client.protocol == 47 else 9)
+        tag = b'\0' if client.protocol == 47 else b'\xff\xff'
+        client.send(8, pos + b'\xff' + struct.pack('>hbh', item, 1, 0) + tag + bytes(3))
+
+    client.send(1, string('/menu'))
+    first, title = opened(54)
+    client.send(0x0d, first)
+    use(7, 345)  # Lobby compass
+    second, via_item = opened(54)
+    assert second != first and via_item == title
+    client.send(0x0d, second)
+    time.sleep(.65)  # Lobby item cooldown
+    use(8, 340)  # Settings book
+    book, settings = opened(27)
+    # Read-only preference button, left click on slot 10.
+    client.send(0x0e, book + struct.pack('>hBhBh', 10, 0, 1, 0, -1))
+    child, preferences = opened(27)
+    assert book != child and preferences != settings
+    client.send(0x0d, child)
+    client.send(9, b'\0\0')
+    print('PASS', client.protocol, 'command, compass, settings and preferences windows', flush=True)
+
+
 def prepare_practice(plugins):
     world = plugins.parent/'world'
     world.mkdir()
@@ -298,6 +342,9 @@ def main():
                     assert viewer.slots == 60
                     assert set(viewer.rows) == {f'§0§0§0§0§0§{i // 16:x}§{i % 16:x}§r' for i in range(60)}
             print('PASS mixed R3 tab with ViaRewind, Grim, PacketEvents and practice plugins', flush=True)
+            for viewer in players:
+                check_menus(viewer)
+                healthy()
             if args.practice:
                 practice(port, players, lines, command, healthy)
         finally:

@@ -3,8 +3,6 @@ package eu.revils.revilspvp.kt.menu;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.locale.MenuText;
 import eu.revils.revilspvp.kt.util.Callback;
-import eu.revils.revilspvp.kt.util.Reflections;
-import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -103,35 +101,13 @@ public abstract class Menu {
         }
         Map<Integer, Button> layout = new HashMap<>(getButtons(player));
         Inventory inv = render(player, layout, size(layout));
-        try {
-            if (player.getOpenInventory() != null) {
-                Menu previous = currentlyOpenedMenus.get(player.getName());
-                if (previous != null) previous.manualClose = false;
-                player.closeInventory();
-            }
-            Object handle = Reflections.INSTANCE.getHandle(player);
-            if (InventoryMethods.LEGACY != null) {
-                InventoryMethods.LEGACY.invoke(player, inv, handle, 0);
-            } else {
-                String window = "minecraft:generic_9x" + Math.max(1, (inv.getSize() + 8) / 9);
-                InventoryMethods.MODERN.invoke(player, inv, handle, window);
-            }
-            applyButtons(layout);
-            update(player);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-
-    private static final class InventoryMethods {
-        private static final Method LEGACY = lookup(int.class);
-        private static final Method MODERN = lookup(String.class);
-
-        private static Method lookup(Class<?> windowType) {
-            Reflections reflection = Reflections.INSTANCE;
-            return reflection.getDeclaredMethod(true, reflection.getCRAFT_HUMAN_ENTITY_CLASS(),
-                    "openCustomInventory", Inventory.class, reflection.getENTITY_PLAYER_CLASS(), windowType);
-        }
+        // R3 chooses the chest type for this inventory and fires close/open events.
+        // A modern generic_9xN type becomes an unknown window (0xff) on ViaRewind.
+        Menu previous = currentlyOpenedMenus.get(player.getName());
+        if (previous != null) previous.manualClose = false;
+        if (player.openInventory(inv) == null) return;
+        applyButtons(layout);
+        update(player);
     }
 
     public final void update(Player player) {
