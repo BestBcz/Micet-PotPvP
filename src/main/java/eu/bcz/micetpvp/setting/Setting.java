@@ -20,7 +20,7 @@ public enum Setting {
             "menu.view-other-spectators-enabled", "menu.view-other-spectators-disabled", true, null),
     ALLOW_SPECTATORS("menu.allow-spectators-name", ImmutableList.of("menu.allow-spectators-description"), Material.REDSTONE_TORCH_ON,
             "menu.allow-spectators-enabled", "menu.allow-spectators-disabled", true, null),
-    RECEIVE_DUELS("menu.receive-duels-name", ImmutableList.of("menu.receive-duels-description"), Material.FIRE,
+    RECEIVE_DUELS("menu.receive-duels-name", ImmutableList.of("menu.receive-duels-description"), Material.FIREBALL,
             "menu.receive-duels-enabled", "menu.receive-duels-disabled", true, null),
     VIEW_OTHERS_LIGHTNING("menu.view-others-lightning-name", ImmutableList.of("menu.view-others-lightning-description"), Material.TORCH,
             "menu.view-others-lightning-enabled", "menu.view-others-lightning-disabled", true, null),
