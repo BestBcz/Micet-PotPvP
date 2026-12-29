@@ -20,6 +20,25 @@
         <minehq.mavenLevel>minehq-high</minehq.mavenLevel>
     </properties>
 
+    <repositories>
+        <!-- Resolve public releases from Central before trying the pinned lib branch. -->
+        <repository>
+            <id>central</id>
+            <url>https://repo.maven.apache.org/maven2</url>
+            <snapshots><enabled>false</enabled></snapshots>
+        </repository>
+        <repository>
+            <id>micet-lib-github</id>
+            <url>https://raw.githubusercontent.com/BestBcz/Micet-PotPvP/8e89a5743263676722ba0c28a3a2601a889611c4/lib/repository</url>
+            <releases><checksumPolicy>fail</checksumPolicy></releases>
+            <snapshots>
+                <enabled>true</enabled>
+                <updatePolicy>never</updatePolicy>
+                <checksumPolicy>fail</checksumPolicy>
+            </snapshots>
+        </repository>
+    </repositories>
+
     <build>
         <sourceDirectory>src/main/java</sourceDirectory>
 
@@ -159,8 +178,7 @@
             <groupId>net.mineaus.lunar</groupId>
             <artifactId>LunarClientAPI</artifactId>
             <version>4c84083</version>
-            <scope>system</scope>
-            <systemPath>${project.basedir}/lib/LunarClient-API-4c84083.jar</systemPath>
+            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>org.jspecify</groupId>
@@ -193,8 +211,7 @@
             <groupId>com.sk89q</groupId>
             <artifactId>worldedit</artifactId>
             <version>6.1</version>
-            <scope>system</scope>
-            <systemPath>${project.basedir}/lib/worldedit-bukkit-6.1.jar</systemPath>
+            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>org.mongodb</groupId>
@@ -204,6 +221,37 @@
     </dependencies>
 
     <profiles>
+        <!-- Keep existing local builds working even with just one legacy jar. -->
+        <profile>
+            <id>local-lunar</id>
+            <activation>
+                <file><exists>${basedir}/lib/LunarClient-API-4c84083.jar</exists></file>
+            </activation>
+            <dependencies>
+                <dependency>
+                    <groupId>net.mineaus.lunar</groupId>
+                    <artifactId>LunarClientAPI</artifactId>
+                    <version>4c84083</version>
+                    <scope>system</scope>
+                    <systemPath>${project.basedir}/lib/LunarClient-API-4c84083.jar</systemPath>
+                </dependency>
+            </dependencies>
+        </profile>
+        <profile>
+            <id>local-worldedit</id>
+            <activation>
+                <file><exists>${basedir}/lib/worldedit-bukkit-6.1.jar</exists></file>
+            </activation>
+            <dependencies>
+                <dependency>
+                    <groupId>com.sk89q</groupId>
+                    <artifactId>worldedit</artifactId>
+                    <version>6.1</version>
+                    <scope>system</scope>
+                    <systemPath>${project.basedir}/lib/worldedit-bukkit-6.1.jar</systemPath>
+                </dependency>
+            </dependencies>
+        </profile>
         <!-- The lib branch ships a file repository so dependency scopes and shading stay unchanged. -->
         <profile>
             <id>micet-lib</id>

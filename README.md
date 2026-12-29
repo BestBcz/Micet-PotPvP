@@ -1,6 +1,6 @@
 # MicetPvP by BestBcz
 
-使用 JDK 17。[下载构建依赖](https://github.com/BestBcz/Micet-PotPvP/archive/refs/heads/lib.zip)，把解压出的整个 `lib` 文件夹放到 `pom.xml` 旁，执行 `mvn clean package`。
+拉取 `main` 后，使用 JDK 17 和 Maven 3.9 执行 `mvn clean package`。首次构建需要联网，Maven 会自动从 [lib 分支](https://github.com/BestBcz/Micet-PotPvP/tree/lib) 下载缺少的项目依赖。
 
 [1.8.8 R3 分支的构建、依赖与联测说明](docs/PORT-1.8.md)
 

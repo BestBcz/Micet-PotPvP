@@ -4,11 +4,20 @@
 
 ## 构建
 
-### 使用 lib 分支
+### 自动下载依赖
+
+1. 拉取 `main`，使用 JDK 17 和 Maven 3.9。在 IDEA 中将 Maven Runner 的 JRE 设为 JDK 17，关闭 Maven 离线模式并重新加载项目。
+2. 在项目根目录执行 `mvn clean package`。执行 `mvn clean verify` 还会检查打包结果。部署文件为 `target/MicetPvP-4.0.jar`。
+
+Maven 会从 [lib 分支的固定提交](https://github.com/BestBcz/Micet-PotPvP/tree/8e89a5743263676722ba0c28a3a2601a889611c4/lib/repository) 下载缺少的项目依赖并校验文件。缓存位置为 Maven 本地仓库，默认是 `~/.m2/repository`。已有的 `lib` 文件仍可使用。构建时无需先编译其他项目，运行服务器时仍需安装下文列出的插件。
+
+### 手动准备依赖
+
+如果构建机无法访问 `raw.githubusercontent.com`，可以在其他电脑上下载依赖后复制到构建机。
 
 1. 使用 JDK 17，下载 [lib 分支 ZIP](https://github.com/BestBcz/Micet-PotPvP/archive/refs/heads/lib.zip)。将解压出的 `lib` 目录放到项目根目录，与 `pom.xml` 同级。已有 `lib` 时合并目录。
 2. 确认 `lib` 下直接包含 `LunarClient-API-4c84083.jar`、`worldedit-bukkit-6.1.jar` 和 `repository` 目录。保留 `repository` 内的目录结构和校验文件。
-3. 在 IDEA 中将 Maven Runner 的 JRE 设为 JDK 17，重新加载 Maven 项目并运行 `clean package`。命令行可用 `mvn clean package`。执行 `mvn clean verify` 还会检查打包结果。部署文件为 `target/MicetPvP-4.0.jar`。
+3. 重新加载 Maven 项目并按上面的步骤构建。
 
 检测到 `lib/repository` 时，Maven 自动启用 `micet-lib`，从该目录解析项目依赖。首次构建请关闭 Maven 离线模式，公共依赖和插件仍由 Maven 下载。无需运行安装脚本或手动修改 `.m2`。
 
@@ -24,7 +33,7 @@
 mvn -N org.apache.maven.plugins:maven-install-plugin:3.1.2:install-file "-Dfile=release/AquaCore.jar" "-DgroupId=net.hylist" "-DartifactId=aquacore-runtime" "-Dversion=3.1.9.1-r3-SNAPSHOT" "-Dpackaging=jar" "-DgeneratePom=true"
 ```
 
-4. 在本项目 `lib` 中保留原有的 `LunarClient-API-4c84083.jar` 和 [WorldEdit 6.1](https://dev.bukkit.org/projects/worldedit/files/880435) 的 `worldedit-bukkit-6.1.jar`。两个文件均由部署者提供。WorldEdit 必须含 R3 适配器。使用 `mvn clean verify`，部署 `target/MicetPvP-4.0.jar`。
+4. 执行 `mvn clean verify`。若本项目 `lib` 中已有 `LunarClient-API-4c84083.jar` 或 [WorldEdit 6.1](https://dev.bukkit.org/projects/worldedit/files/880435) 的 `worldedit-bukkit-6.1.jar`，将优先使用对应文件。WorldEdit 必须含 R3 适配器。
 
 | 文件 | 本次联测使用的 SHA-256 |
 | --- | --- |
@@ -65,6 +74,8 @@ MicetPvP 用后端已有的 PacketEvents 发送 1.8 隐形标记盔甲架，ViaR
 - 如果移除不兼容的代理组件后仍停在登录阶段，可在测试代理把 SkinsRestorer 15.11.0 的 `advanced.disableOnJoinSkins` 临时设为 `true`，对照登录耗时。此项会停用进服自动应用皮肤。正式代理的皮肤服务连通性需要单独检查。
 
 ## 本机隔离联测
+
+脚本优先使用项目 `lib` 中的 WorldEdit 和 LunarClient API，再查找 Maven 本地仓库。使用自定义仓库时可传入 `--maven-repo 仓库路径`。
 
 先在相邻目录构建 qLib、AquaCore、Killeffect 的迁移分支。核心目录需有对应的 Via 系列、PacketEvents、Grim Lite 和可选的 Velocity。以下命令适用于已接受 Minecraft EULA 的测试环境。
 

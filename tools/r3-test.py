@@ -19,6 +19,7 @@ MP = HERE.parent
 parser = argparse.ArgumentParser()
 parser.add_argument('--core', type=Path, required=True)
 parser.add_argument('--plugins', type=Path, default=MP.parent)
+parser.add_argument('--maven-repo', type=Path, default=Path.home()/'.m2/repository')
 parser.add_argument('--dependencies', type=Path, default=HERE/'stores/target/dependency')
 parser.add_argument('--bridge', type=Path, help='Optional MicetSiteBridge JAR. External sync stays disabled.')
 parser.add_argument('--lunar', action='store_true')
@@ -40,6 +41,16 @@ from packet_stack import PROVIDER, TARGET, LITE, verify
 
 AQUA = args.plugins/'AquaCore/release/AquaCore.jar'
 PLUGIN = MP/'target/MicetPvP-4.0.jar'
+
+
+def plugin_jar(filename, artifact):
+    local = MP/'lib'/filename
+    if local.is_file():
+        return local
+    cached = args.maven_repo.resolve()/artifact
+    if not cached.is_file():
+        raise FileNotFoundError(f'Missing {filename}. Run mvn package or specify --maven-repo. Checked {cached}')
+    return cached
 
 
 @contextmanager
@@ -523,11 +534,12 @@ def main():
                    ('ViaVersion-5.13.2.jar', 'ViaBackwards-5.13.2.jar', 'ViaRewind-4.2.1.jar')]
     args.plugin.extend([TARGET/PROVIDER, TARGET/LITE, args.plugins/'qLib/target/qLib.jar', AQUA,
                         args.plugins/'Killeffect/target/aKilleffect-1.0-SNAPSHOT.jar',
-                        MP/'lib/worldedit-bukkit-6.1.jar', PLUGIN])
+                        plugin_jar('worldedit-bukkit-6.1.jar', 'com/sk89q/worldedit/6.1/worldedit-6.1.jar'), PLUGIN])
     if args.bridge:
         args.plugin.append(args.bridge)
     if args.lunar:
-        args.plugin.append(MP/'lib/LunarClient-API-4c84083.jar')
+        args.plugin.append(plugin_jar('LunarClient-API-4c84083.jar',
+                                      'net/mineaus/lunar/LunarClientAPI/4c84083/LunarClientAPI-4c84083.jar'))
     out = ROOT/'target/r3-smoke'
     out.mkdir(parents=True, exist_ok=True)
     with stores() as ports, backend(args, out, configure_plugins=lambda p: configure(p, ports)) as (folder, port, lines, command, _):
