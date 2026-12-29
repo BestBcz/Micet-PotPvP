@@ -11,7 +11,6 @@ import eu.bcz.micetpvp.match.MatchTeam;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.setting.Setting;
-import eu.bcz.micetpvp.util.LegacyFeedback;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Sound;
@@ -150,8 +149,7 @@ public class MatchStatsListener implements Listener {
                     && totalHits.getOrDefault(damager.getUniqueId(), 0) >= BoxingRules.HIT_LIMIT) {
                 // Keep boxing end behavior consistent with normal death flow
                 // (death animation, event chain, and spectator conversion).
-                LegacyFeedback.playOrb(damager);
-                damagerMatch.eliminateOnScore(damaged);
+                damaged.setHealth(0.0D);
             }
         }
 

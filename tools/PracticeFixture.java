@@ -13,6 +13,7 @@ import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.match.MatchTeam;
 import java.util.List;
 import java.util.UUID;
+import net.minecraft.server.v1_8_R3.BlockPosition;
 import net.minecraft.server.v1_8_R3.DamageSource;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -81,6 +82,21 @@ public final class PracticeFixture extends JavaPlugin implements Listener {
             lobbyTrips = arenaReturns = 0;
         }
         Bukkit.getPluginManager().callEvent(new PlayerMoveEvent(player, edge, edge.clone().subtract(0, 1, 0)));
+    }
+
+    private void breakBed(Match round, Player breaker, MatchTeam target) {
+        // Use the same block break events as a player mining the bed.
+        for (int x : new int[]{84, 91}) {
+            Block bed = breaker.getWorld().getBlockAt(x, 4, 86);
+            if (bed.getType() != Material.BED_BLOCK) continue;
+            MatchTeam owner = round.getBedFightData() != null ? round.getBedFightData().getBedOwner(bed)
+                    : round.getFireballFightData().getBedOwner(bed);
+            if (owner != target) continue;
+            ((CraftPlayer) breaker).getHandle().playerInteractManager.breakBlock(new BlockPosition(x, 4, 86));
+            check(bed.getType() == Material.AIR, "bed was not removed");
+            return;
+        }
+        throw new AssertionError("missing target bed");
     }
 
     private void lethalHit(Player attacker, Player target) {
@@ -302,10 +318,13 @@ public final class PracticeFixture extends JavaPlugin implements Listener {
                         check(matches.getMatchSpectating(viewer) == round && round.isSpectator(viewer.getUniqueId()),
                                 "spectator join");
                         check(viewer.getAllowFlight() && viewer.isFlying(), "external spectator lost flight");
-                        round.removeSpectator(viewer);
+                        // BlockFight's original void score also reaches spectators.
+                        if (!block) {
+                            round.removeSpectator(viewer);
+                            check(matches.getMatchSpectating(viewer) == null, "spectator cleanup");
+                        }
                         ((CraftPlayer) first).getHandle().setAbsorptionHearts(0F);
                         first.setHealth(first.getMaxHealth());
-                        check(matches.getMatchSpectating(viewer) == null, "spectator cleanup");
                     }
                     played = true;
                     if (sumo || ground || boxing || drop || drowning) {
@@ -333,7 +352,7 @@ public final class PracticeFixture extends JavaPlugin implements Listener {
                         checkElimination(round, first);
                     } else if (ground || boxing) {
                         if (boxing) round.getTotalHits().put(second.getUniqueId(), BoxingRules.HIT_LIMIT - 1);
-                        else round.getBedFightData().destroyBed(second, round.getTeam(first.getUniqueId()));
+                        else breakBed(round, second, round.getTeam(first.getUniqueId()));
                         lethalHit(second, first);
                         checkElimination(round, first);
                     } else if (respawnMode) {
@@ -342,7 +361,7 @@ public final class PracticeFixture extends JavaPlugin implements Listener {
                                 : round.getEmeraldRushData().getVoidY(first);
                         if (fireball) {
                             // Victim can respawn, but the credited killer has lost their bed.
-                            round.getFireballFightData().destroyBed(first, round.getTeam(second.getUniqueId()));
+                            breakBed(round, first, round.getTeam(second.getUniqueId()));
                             lethalHit(second, first);
                             check(round.isRespawning(first), "no respawn after player kill");
                         } else {
@@ -376,8 +395,7 @@ public final class PracticeFixture extends JavaPlugin implements Listener {
                     waitingForRespawn = false;
                     check(!first.getAllowFlight() && !first.isFlying(), "flight after respawn");
                     MatchTeam team = round.getTeam(first.getUniqueId());
-                    if (bed) round.getBedFightData().destroyBed(second, team);
-                    if (fireball) round.getFireballFightData().destroyBed(second, team);
+                    if (bed || fireball) breakBed(round, second, team);
                     if (emerald) check(round.getEmeraldRushData().isFinalLife(team), "expected last life");
                     round.getLastDamagers().put(first.getUniqueId(), second.getUniqueId());
                     fall(first, voidY, true);

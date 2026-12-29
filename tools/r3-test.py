@@ -126,8 +126,8 @@ class TabViewer(Viewer):
         self.health_scores = []
         self.below_name = False
         self.flight_flags = []
-        self.orb_sounds = 0
-        self.orbs_at_final_kill = []
+        self.orb_sounds = []
+        self.bed_growls = 0
         self.corpses = {}
         self.labels = []
         self.holo_moves = []
@@ -176,10 +176,14 @@ class TabViewer(Viewer):
         if k == 7 and self.awaiting_respawn:
             self.awaiting_respawn = False
             self.respawns += 1
-        if k == 2 and b'FINAL KILL!!' in data:
-            self.orbs_at_final_kill.append(self.orb_sounds)
-        if k == 0x29 and text(io.BytesIO(data)) == 'random.orb':
-            self.orb_sounds += 1
+        if k == 0x29:
+            sound = io.BytesIO(data)
+            name = text(sound)
+            if name == 'random.orb':
+                sound.read(12)  # fixed-point x/y/z
+                self.orb_sounds.append(struct.unpack('>fB', sound.read(5)))
+            elif name == 'mob.enderdragon.growl':
+                self.bed_growls += 1
         if k == 0x39:
             self.flight_flags.append(data[0] & 6)
         if k == 0x3d and data[:1] == b'\x02' and text(io.BytesIO(data[1:])) == 'HealthDisplay':
@@ -413,12 +417,9 @@ def practice(port, players, lines, command, healthy):
         time.sleep(2)
         modern = next(c for c in players if c.protocol == 47)
         legacy = next(c for c in players if c.protocol == 5)
-        def orb_counts():
-            return {c.protocol: c.orb_sounds for c in players}
-
-        # Both 1.7 versions get private feedback. Failures and native 1.8 stay silent.
+        # Confirm the successful Party info response as well as the absence of extra audio.
         for client in players:
-            client.orb_sounds = 0
+            client.orb_sounds.clear()
         for action in ('info', 'create', 'info', 'disband'):
             for client in players:
                 client.send(1, string('/p ' + action))
@@ -426,18 +427,15 @@ def practice(port, players, lines, command, healthy):
             healthy()
             if failures:
                 raise failures[0]
-            if action == 'create':
-                assert orb_counts() == {4: 0, 5: 0, 47: 0}, orb_counts()
-        assert orb_counts() == {4: 1, 5: 1, 47: 0}, orb_counts()
-        print('PASS private Party info sound only for protocols 4 and 5', flush=True)
+        for client in players:
+            assert any(b'Leader' in msg and client.name.encode() in msg for _, msg in client.chat), client.protocol
+            assert not client.orb_sounds, (client.protocol, client.orb_sounds)
+        print('PASS named Party details without orb packets on 4, 5 and 47', flush=True)
 
         legacy.flight_flags.clear()
         before = [client.respawn_packets for client in players]
-        party_sounds = orb_counts()
         run('mixed')
-        party_sounds[5] += 1
-        assert orb_counts() == party_sounds, orb_counts()
-        print('PASS uncredited death without a fall only notifies the victim', flush=True)
+        assert all(not c.orb_sounds for c in players)
         for client in players:
             assert client.below_name and ('Test47', 16) in client.health_scores, (client.protocol, client.health_scores)
             if client.protocol != 4:
@@ -448,7 +446,7 @@ def practice(port, players, lines, command, healthy):
         for client in players:
             client.corpses.clear()
         run('corpse')
-        assert orb_counts() == party_sounds, orb_counts()
+        assert all(not c.orb_sounds for c in players)
         sign = next(int(line.split(b'CORPSE_DIRECTION ')[1]) for line in lines if b'CORPSE_DIRECTION ' in line)
         assert not legacy.corpses, legacy.corpses
         for client in (modern, next(c for c in players if c.protocol == 4)):
@@ -464,32 +462,20 @@ def practice(port, players, lines, command, healthy):
         for client in players:
             client.corpses.clear()
         run('farbody')
-        assert orb_counts() == party_sounds, orb_counts()
+        assert all(not c.orb_sounds for c in players)
         distant = next(c for c in players if c.protocol == 4)
         assert not distant.corpses and not legacy.corpses and len(modern.corpses) == 1, (
             distant.corpses, legacy.corpses, modern.corpses)
         print('PASS corpse visibility at 2 and 40 blocks with view distance 3', flush=True)
 
-        # Expected random.orb packets per client, including native BlockFight score feedback.
-        expected_orbs = {
-            'sky': {4: 1, 5: 1},       # uncredited fall
-            'sumo': {4: 1, 5: 1},      # water, no PlayerDeathEvent
-            'drop': {4: 1, 5: 1},      # lethal fall damage, no player credit
-            'drown': {4: 1},           # other environmental death without credit
-            'assist': {4: 1, 5: 1},    # drowning with a previous hit
-            'boxing': {5: 1},          # one winning hit, no death supplement
-            'bed': {4: 2, 5: 2},       # self-fall with a bed, then credited void defeat
-            'fireball': {5: 2},        # attacker lost their bed, then credited void defeat
-            'emerald': {5: 2},         # last respawn, then void defeat
-            'block': {5: 1, 47: 1},    # winning point, no additional death sounds
-            'ground': {},              # direct player final kill
-        }
-        for mode, expected in expected_orbs.items():
+        for mode in ('sky', 'sumo', 'drop', 'drown', 'assist', 'boxing', 'bed', 'fireball', 'emerald',
+                     'block', 'ground'):
             victim = distant if mode in legacy_pairs else legacy if mode == 'emerald' else modern
             for client in players:
-                client.orbs_at_final_kill.clear()
+                client.orb_sounds.clear()
+                client.bed_growls = 0
+                client.chat.clear()
             victim.flight_flags.clear()
-            baseline_sounds = orb_counts()
             run(mode)
             if args.holograms and mode == 'fireball':
                 for viewer in (modern, legacy):
@@ -499,19 +485,20 @@ def practice(port, players, lines, command, healthy):
                     assert any(e == entity and '§b5.'.encode() in data for e, data in viewer.labels)
                     assert entity in viewer.destroy, viewer.protocol
                 print('PASS Fireball Fight TNT countdown and removal on 1.7 and 1.8', flush=True)
-            for protocol, count in expected.items():
-                baseline_sounds[protocol] += count
-            assert orb_counts() == baseline_sounds, (mode, baseline_sounds, orb_counts())
+            # 1.7 broadcasts the BlockFight void point to both players and the active spectator.
+            expected = [(10.0, int(1.2 * 63))] if mode == 'block' else []
+            for client in players:
+                assert client.orb_sounds == expected, (mode, client.protocol, client.orb_sounds)
             if mode in ('bed', 'fireball', 'emerald', 'ground'):
                 for client in (victim, modern if mode == 'emerald' else legacy):
-                    before_final = baseline_sounds[client.protocol] - int(mode != 'ground' and client.protocol != 47)
-                    assert client.orbs_at_final_kill == [before_final], (
-                        mode, client.protocol, client.orbs_at_final_kill, before_final)
+                    assert sum(b'FINAL KILL!!' in msg for _, msg in client.chat) == 1, (mode, client.protocol)
+                    if mode != 'emerald':
+                        assert client.bed_growls == (2 if mode == 'fireball' else 1), (mode, client.protocol)
             if mode in ('bed', 'fireball', 'emerald'):
                 assert 6 in victim.flight_flags and victim.flight_flags[-1] == 0, (mode, victim.flight_flags)
             else:
                 assert not any(victim.flight_flags), (mode, victim.flight_flags)
-        print('PASS respawn, falls, environment, Sumo, winning scores and silent direct final kill', flush=True)
+        print('PASS original bed growls and only BlockFight void score orbs for players and spectator', flush=True)
         for client, baseline in zip(players, before):
             assert client.respawns == 0 and not client.awaiting_respawn, ('death screen', client.protocol)
             assert client.respawn_packets == baseline, ('unexpected respawn', client.protocol, baseline, client.respawn_packets)

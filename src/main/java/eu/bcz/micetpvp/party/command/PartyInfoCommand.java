@@ -5,7 +5,6 @@ import com.google.common.base.Joiner;
 import eu.bcz.micetpvp.party.Party;
 import eu.bcz.micetpvp.MicetPvPLang;
 import eu.bcz.micetpvp.MicetPvP;
-import eu.bcz.micetpvp.util.LegacyFeedback;
 import eu.bcz.micetpvp.util.PatchedPlayerUtils;
 import eu.revils.revilspvp.kt.command.Command;
 import eu.revils.revilspvp.kt.command.data.parameter.Param;
@@ -133,7 +132,6 @@ public final class PartyInfoCommand {
                 .replace("<count>", String.valueOf(memberCount))
                 .replace("<members>", members));
         sender.sendMessage(ChatColor.GRAY + MicetPvPLang.LONG_LINE);
-        LegacyFeedback.playOrb(sender);
     }
 
 }

@@ -94,7 +94,6 @@ public final class Match {
     private final Map<UUID, PostMatchPlayer> postMatchPlayers = new HashMap<>();
     private final Set<UUID> spectators = new HashSet<>();
     private transient UUID fallingPlayer;
-    private transient UUID scoreElimination;
     private final transient Set<UUID> returnedToLobbyEarly = new HashSet<>();
 
     @Getter
@@ -794,14 +793,7 @@ public final class Match {
         UUID previous = fallingPlayer;
         fallingPlayer = player.getUniqueId();
         try {
-            MatchTeam team = getTeam(fallingPlayer);
-            if (bedFightData != null && team != null && bedFightData.isBedAlive(team)) {
-                bedFightData.handleNonFinalDeath(player, null);
-            } else if (fireballFightData != null && team != null && fireballFightData.isBedAlive(team)) {
-                fireballFightData.handleNonFinalDeath(player, null);
-            } else if (emeraldRushData != null && team != null && !emeraldRushData.isFinalLife(team)) {
-                emeraldRushData.handleNonFinalDeath(player, null);
-            } else if (blockFightData != null) {
+            if (blockFightData != null) {
                 blockFightData.handleVoidFall(player);
             } else {
                 player.setHealth(0.0D);
@@ -811,29 +803,8 @@ public final class Match {
         }
     }
 
-    // A winning point can trigger synchronous death events for an entire team.
-    // The scorer has already sent the point sound, independently of those deaths.
-    public void eliminateOnScore(Player player) {
-        UUID previous = scoreElimination;
-        scoreElimination = player.getUniqueId();
-        try {
-            player.setHealth(0.0D);
-        } finally {
-            scoreElimination = previous;
-        }
-    }
-
-    public boolean isScoreElimination(Player player) {
-        return player.getUniqueId().equals(scoreElimination);
-    }
-
-    public boolean isHandlingVoidFall(Player player) {
-        return player.getUniqueId().equals(fallingPlayer);
-    }
-
     public boolean isVoidFall(Player player, int voidY) {
-        // Temporary deaths already have a respawn flight path based on the player's position.
-        if (isHandlingVoidFall(player) && !isRespawning(player)) return true;
+        if (player.getUniqueId().equals(fallingPlayer)) return true;
         int y = player.getLocation().getBlockY();
         return y <= voidY || y < arena.getBounds().getLowerY();
     }

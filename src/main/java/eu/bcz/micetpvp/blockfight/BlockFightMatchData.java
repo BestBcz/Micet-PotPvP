@@ -10,7 +10,6 @@ import eu.bcz.micetpvp.match.MatchTeam;
 import eu.bcz.micetpvp.match.TeamKitColorUtils;
 import eu.bcz.micetpvp.mode.shared.ModeConfig;
 import eu.bcz.micetpvp.util.EntitySyncUtils;
-import eu.bcz.micetpvp.util.LegacyFeedback;
 import eu.bcz.micetpvp.util.PatchedPlayerUtils;
 import eu.revils.revilspvp.kt.util.PlayerUtils;
 import org.bukkit.Bukkit;
@@ -314,7 +313,6 @@ public final class BlockFightMatchData {
         boolean won = addTeamHits(attackerTeam, 1);
         syncExperienceBars();
         if (won) {
-            LegacyFeedback.playOrb(attacker);
             eliminateLosingTeams(attackerTeam, victim, attacker.getUniqueId());
         }
         return won;
@@ -397,7 +395,7 @@ public final class BlockFightMatchData {
             }
             Player loser = Bukkit.getPlayer(loserUuid);
             if (loser != null && loser.isOnline() && !match.isSpectator(loserUuid)) {
-                match.eliminateOnScore(loser);
+                loser.setHealth(0.0D);
                 // Fallback if PlayerDeathEvent did not fire (e.g. unit test mocks)
                 if (loserTeam.isAlive(loserUuid)) {
                     match.markDead(loser);
@@ -411,22 +409,6 @@ public final class BlockFightMatchData {
 
         if (match.getState() == MatchState.IN_PROGRESS) {
             match.finishWithWinner(winningTeam, MatchEndReason.ENEMIES_ELIMINATED);
-        }
-    }
-
-    void playVoidScore(MatchTeam winner, Player victim, UUID lastDamager) {
-        if (winner == null) {
-            match.playSoundAll(Sound.ORB_PICKUP, 1.2F);
-            return;
-        }
-
-        // The score sound is native to both versions. Send it only once, before elimination.
-        victim.playSound(victim.getLocation(), Sound.ORB_PICKUP, 10F, 1.2F);
-        Player scorer = lastDamager != null && winner.isAlive(lastDamager) ? Bukkit.getPlayer(lastDamager) : null;
-        if (scorer != null) {
-            scorer.playSound(scorer.getLocation(), Sound.ORB_PICKUP, 10F, 1.2F);
-        } else {
-            winner.playSoundAlive(Sound.ORB_PICKUP, 1.2F);
         }
     }
 
@@ -487,7 +469,7 @@ public final class BlockFightMatchData {
                     + ChatColor.GRAY + ").");
         }
 
-        playVoidScore(winner, victim, lastDamagerUuid);
+        match.playSoundAll(Sound.ORB_PICKUP, 1.2F);
         syncExperienceBars();
         eu.bcz.micetpvp.match.listener.MatchHealthDisplayListener.refreshMatch(match);
 
