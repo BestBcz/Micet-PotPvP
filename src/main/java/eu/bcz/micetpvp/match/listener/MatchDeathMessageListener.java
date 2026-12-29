@@ -66,6 +66,7 @@ public final class MatchDeathMessageListener implements Listener {
         String suffix = finalKill ? ChatColor.AQUA.toString() + ChatColor.BOLD + " FINAL KILL!!" : "";
 
         boolean showKiller = killer != null && !match.isSpectator(killer.getUniqueId());
+        UUID visibleKiller = showKiller ? killer.getUniqueId() : null;
         for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
             UUID onlinePlayerUuid = onlinePlayer.getUniqueId();
 
@@ -90,11 +91,20 @@ public final class MatchDeathMessageListener implements Listener {
                         + suffix);
             }
 
-            if (onlinePlayerUuid.equals(killed.getUniqueId())
-                    || (showKiller && onlinePlayerUuid.equals(killer.getUniqueId()))) {
+            if (shouldPlayOrb(match, finalKill, killed.getUniqueId(), visibleKiller, onlinePlayerUuid)) {
                 LegacyFeedback.playOrb(onlinePlayer);
             }
         }
     }
 
+    static boolean shouldPlayOrb(Match match, boolean finalKill, UUID victim, UUID killer, UUID recipient) {
+        if (recipient.equals(victim)) {
+            // Ordinary eliminations also have finalKill=false. Only these modes grant another life.
+            // A real PlayerDeathEvent can be broadcast before the respawn timer is registered.
+            return !finalKill && (match.getBedFightData() != null || match.getFireballFightData() != null
+                    || match.getEmeraldRushData() != null);
+        }
+        return recipient.equals(killer)
+                && (match.getBlockFightData() == null || !match.getBlockFightData().isResolvingVoidWin());
+    }
 }

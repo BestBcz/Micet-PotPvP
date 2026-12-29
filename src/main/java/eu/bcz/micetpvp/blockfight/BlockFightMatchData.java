@@ -42,6 +42,8 @@ public final class BlockFightMatchData {
     private static final long WEAPON_WARNING_COOLDOWN_MS = 1500L;
 
     private final Match match;
+    private boolean resolvingVoidWin;
+
     private final Map<MatchTeam, Location> teamSpawns = new IdentityHashMap<>();
     private final Map<MatchTeam, Integer> teamHits = new IdentityHashMap<>();
     private final Map<UUID, Kit> selectedKits = new HashMap<>();
@@ -412,6 +414,19 @@ public final class BlockFightMatchData {
         }
     }
 
+    public boolean isResolvingVoidWin() {
+        return resolvingVoidWin;
+    }
+
+    void playVoidScore(MatchTeam winner) {
+        if (winner == null) {
+            match.playSoundAll(Sound.ORB_PICKUP, 1.2F);
+        } else {
+            winner.playSoundAlive(Sound.ORB_PICKUP, 1.2F);
+            match.playSoundSpectators(Sound.ORB_PICKUP, 1.2F);
+        }
+    }
+
     public void handleVoidFall(Player victim) {
         if (match.getState() != MatchState.IN_PROGRESS) {
             return;
@@ -469,7 +484,7 @@ public final class BlockFightMatchData {
                     + ChatColor.GRAY + ").");
         }
 
-        match.playSoundAll(Sound.ORB_PICKUP, 1.2F);
+        playVoidScore(winner);
         syncExperienceBars();
         eu.bcz.micetpvp.match.listener.MatchHealthDisplayListener.refreshMatch(match);
 
@@ -477,7 +492,13 @@ public final class BlockFightMatchData {
             UUID killerUuid = (lastDamagerUuid != null && winner.getAllMembers().contains(lastDamagerUuid))
                     ? lastDamagerUuid
                     : winner.getFirstMember();
-            eliminateLosingTeams(winner, victim, killerUuid);
+            // The score already notified the winning team, once even in multi-player eliminations.
+            resolvingVoidWin = true;
+            try {
+                eliminateLosingTeams(winner, victim, killerUuid);
+            } finally {
+                resolvingVoidWin = false;
+            }
             return;
         }
 

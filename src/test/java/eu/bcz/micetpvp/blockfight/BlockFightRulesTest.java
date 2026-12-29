@@ -9,6 +9,7 @@ import eu.bcz.micetpvp.testutil.MatchFixtures;
 import eu.bcz.micetpvp.testutil.PostMatchFixture;
 import net.minecraft.server.v1_8_R3.EntityPlayer;
 import org.bukkit.Material;
+import org.bukkit.Sound;
 import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -26,6 +27,7 @@ import java.util.UUID;
 import static eu.bcz.micetpvp.testutil.MatchFixtures.allocate;
 import static eu.bcz.micetpvp.testutil.MatchFixtures.set;
 import static org.junit.Assert.*;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -105,6 +107,26 @@ public class BlockFightRulesTest {
         assertFalse(BlockFightMatchData.isScoringWeapon(new ItemStack(Material.WOOD_PICKAXE, 1)));
         assertFalse(BlockFightMatchData.isScoringWeapon(new ItemStack(Material.WOOL, 64)));
         assertFalse(BlockFightMatchData.isScoringWeapon(null));
+    }
+
+    @Test
+    public void voidScoreOnlyExcludesEliminatedPlayersOnTheWinningPoint() throws Exception {
+        try (PostMatchFixture fixture = new PostMatchFixture()) {
+            Player winner = fixture.player("Winner", 0);
+            Player loser = fixture.player("Loser", 0);
+            Player viewer = fixture.player("Viewer", 0);
+            Match match = MatchFixtures.match(fixture.kit, MatchContext.GENERIC, false, -1,
+                    Collections.singletonList(winner.getUniqueId()), Collections.singletonList(loser.getUniqueId()));
+            set(match, "spectators", Collections.singleton(viewer.getUniqueId()));
+            BlockFightMatchData data = allocateData(match);
+
+            data.playVoidScore(null);
+            verify(loser).playSound(null, Sound.ORB_PICKUP, 10F, 1.2F);
+            data.playVoidScore(match.getTeams().get(0));
+            verify(loser).playSound(null, Sound.ORB_PICKUP, 10F, 1.2F);
+            verify(winner, times(2)).playSound(null, Sound.ORB_PICKUP, 10F, 1.2F);
+            verify(viewer, times(2)).playSound(null, Sound.ORB_PICKUP, 10F, 1.2F);
+        }
     }
 
     @Test

@@ -102,8 +102,10 @@ public final class PracticeFixture extends JavaPlugin implements Listener {
         String phase = args[0];
         boolean bot = phase.equals("bot");
         boolean replay = phase.equals("replay");
-        Player first = Bukkit.getPlayerExact("Test47");
-        Player second = Bukkit.getPlayerExact("Test5");
+        // Exercise the 1.7 victim on both a temporary death and the last life in one round.
+        boolean legacyVictim = phase.equals("emerald");
+        Player first = Bukkit.getPlayerExact(legacyVictim ? "Test5" : "Test47");
+        Player second = Bukkit.getPlayerExact(legacyVictim ? "Test47" : "Test5");
         Player viewer = Bukkit.getPlayerExact("Test4");
         check(first != null && second != null, "missing 47/5");
         if (arena == null) arena = arenas.getArena(arenas.getSchematic("TestGrid"), 1);
@@ -178,7 +180,7 @@ public final class PracticeFixture extends JavaPlugin implements Listener {
                     check(first.getInventory().getItem(0).getType() == selected.getDefaultInventory()[0].getType(),
                             "kit inventory " + first.getInventory().getItem(0));
                     if (!bot) check(second.getInventory().getItem(0).getType() == selected.getDefaultInventory()[0].getType(),
-                            "legacy kit inventory " + second.getInventory().getItem(0) + " dead=" + second.isDead());
+                            "second kit inventory " + second.getInventory().getItem(0) + " dead=" + second.isDead());
                     check(first.getLocation().distanceSquared(arena.getTeam1Spawn()) < 4
                             || first.getLocation().distanceSquared(arena.getTeam2Spawn()) < 4, "arena spawn");
                     marker.setType(Material.GOLD_BLOCK, false);
@@ -252,7 +254,10 @@ public final class PracticeFixture extends JavaPlugin implements Listener {
                     waitingForRespawn = false;
                     check(!first.getAllowFlight() && !first.isFlying(), "flight after respawn");
                     MatchTeam team = round.getTeam(first.getUniqueId());
-                    if (bed) round.getBedFightData().destroyBed(second, team);
+                    if (bed) {
+                        round.getBedFightData().destroyBed(second, team);
+                        round.getLastDamagers().put(first.getUniqueId(), second.getUniqueId());
+                    }
                     if (fireball) round.getFireballFightData().destroyBed(second, team);
                     if (emerald) check(round.getEmeraldRushData().isFinalLife(team), "expected last life");
                     fall(first, voidY, true);

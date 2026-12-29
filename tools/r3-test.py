@@ -326,9 +326,10 @@ def practice(port, players, lines, command, healthy):
 
         legacy.flight_flags.clear()
         before = [client.respawn_packets for client in (legacy, modern)]
+        party_sounds = orb_counts()
         run('mixed')
-        assert orb_counts() == {4: 1, 5: 2, 47: 0}, orb_counts()
-        print('PASS legacy defeat sound without a spectator or native duplicate', flush=True)
+        assert orb_counts() == party_sounds, orb_counts()
+        print('PASS silent elimination without a killer', flush=True)
         for client in players:
             assert client.below_name and ('Test47', 16) in client.health_scores, (client.protocol, client.health_scores)
             if client.protocol != 4:
@@ -339,6 +340,7 @@ def practice(port, players, lines, command, healthy):
         for client in players:
             client.corpses.clear()
         run('corpse')
+        assert orb_counts() == party_sounds, orb_counts()
         sign = next(int(line.split(b'CORPSE_DIRECTION ')[1]) for line in lines if b'CORPSE_DIRECTION ' in line)
         assert not legacy.corpses, legacy.corpses
         for client in (modern, next(c for c in players if c.protocol == 4)):
@@ -354,18 +356,26 @@ def practice(port, players, lines, command, healthy):
         for client in players:
             client.corpses.clear()
         run('farbody')
+        assert orb_counts() == party_sounds, orb_counts()
         distant = next(c for c in players if c.protocol == 4)
         assert not distant.corpses and not legacy.corpses and len(modern.corpses) == 1, (
             distant.corpses, legacy.corpses, modern.corpses)
         print('PASS corpse visibility at 2 and 40 blocks with view distance 3', flush=True)
 
         for mode in ('bed', 'fireball', 'emerald', 'block', 'sky'):
-            modern.flight_flags.clear()
+            victim = legacy if mode == 'emerald' else modern
+            victim.flight_flags.clear()
+            baseline_sounds = orb_counts()
             run(mode)
+            if mode in ('bed', 'emerald', 'block'):
+                # Legacy final killer, one temporary death, one winning score respectively.
+                baseline_sounds[5] += 1
+                assert orb_counts() == baseline_sounds, (mode, baseline_sounds, orb_counts())
             if mode in ('bed', 'fireball', 'emerald'):
-                assert 6 in modern.flight_flags and modern.flight_flags[-1] == 0, (mode, modern.flight_flags)
+                assert 6 in victim.flight_flags and victim.flight_flags[-1] == 0, (mode, victim.flight_flags)
             else:
-                assert not any(modern.flight_flags), (mode, modern.flight_flags)
+                assert not any(victim.flight_flags), (mode, victim.flight_flags)
+        print('PASS legacy respawn and killer sounds, silent defeat and single BlockFight score', flush=True)
         for client, baseline in zip((legacy, modern), before):
             assert client.respawns == 0 and not client.awaiting_respawn, ('death screen', client.protocol)
             assert client.respawn_packets == baseline, ('unexpected respawn', client.protocol, baseline, client.respawn_packets)
