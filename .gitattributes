@@ -1,0 +1,8 @@
+*.jar binary
+*.pom text eol=lf
+*.sha1 text eol=lf
+
+# Keep the download ready to unpack beside pom.xml.
+/.gitattributes export-ignore
+/README.md export-ignore
+/legacy-1.7 export-ignore
