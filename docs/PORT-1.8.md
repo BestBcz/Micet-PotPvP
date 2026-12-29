@@ -5,8 +5,8 @@
 ## 构建
 
 1. 在 MineralBot-Velocity 仓库运行 `./gradlew :bot-identity-contract:test :bot-identity-contract:publishToMavenLocal`。所有项目使用同一 Maven 本地仓库。
-2. 按 [MicetSpigot 联测说明](https://github.com/BestBcz/MicetSpigot/blob/port/1.8/docs/port-1.8/INTEGRATION.md) 构建核心和固定版本的 PacketEvents 与 Grim Lite。核心打包后执行 `python tools/r3/install-plugin-deps.py`。测试 API 要使用带完整同包类的版本，至少包含核心提交 `888b818`。
-3. 在 qLib 的 `port/1.8` 分支执行 `mvn clean install`。它同时提供运行时使用的 Fanciful 类。构建 AquaCore 的 `port/1.8` 分支，从该项目的根目录安装完整发布包。
+2. 按 [MicetSpigot 联测说明](https://github.com/BestBcz/MicetSpigot/blob/main/docs/port-1.8/INTEGRATION.md) 构建核心和固定版本的 PacketEvents 与 Grim Lite。核心打包后执行 `python tools/r3/install-plugin-deps.py`。测试 API 要使用带完整同包类的版本，至少包含核心提交 `888b818`。
+3. 在 qLib 的 `main` 分支执行 `mvn clean install`。它同时提供运行时使用的 Fanciful 类。构建 AquaCore 的 `main` 分支，从该项目的根目录安装完整发布包。
 
 ```powershell
 mvn -N org.apache.maven.plugins:maven-install-plugin:3.1.2:install-file "-Dfile=release/AquaCore.jar" "-DgroupId=net.hylist" "-DartifactId=aquacore-runtime" "-Dversion=3.1.9.1-r3-SNAPSHOT" "-Dpackaging=jar" "-DgeneratePom=true"
@@ -63,7 +63,7 @@ python -B tools/r3-test.py --core $core --eula-agreed --velocity "$core/referenc
 
 脚本在回环地址运行内存 MongoDB 和三套临时 Redis，分别供 LocalRedis、BackboneRedis 和 AquaCore 使用。MicetPvP 使用固定库名 `MicetPvP`，只改 `Mongo.Database` 无法隔离数据。AquaCore 账号使用临时平面文件，qLib 使用测试模式。脚本为转发和机器人准入生成本次进程专用的密钥。整个目录位于核心的 `target/r3-smoke`，请勿复制到生产。
 
-在相邻项目 MineralBot-Velocity 的 port/1.8 分支用 Java 21 执行 `./gradlew :bot-velocity:shadowJar`。回到本项目，Java 17 启动后端并指定 Java 21 启动代理。
+在相邻项目 MineralBot-Velocity 的 `main` 分支用 Java 21 执行 `./gradlew :bot-velocity:shadowJar`。回到本项目，Java 17 启动后端并指定 Java 21 启动代理。
 
 ```powershell
 $bot = "../MineralBot-Velocity/bot-velocity/build/libs/bot-velocity-6.7-SNAPSHOT-all.jar"

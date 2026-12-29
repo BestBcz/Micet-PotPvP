@@ -4,8 +4,7 @@ node {
    }
    
    stage('Build') {
-       def verb = env.BRANCH_NAME == 'master' ? 'deploy' : 'package'
-       sh "${tool 'M3'}/bin/mvn clean ${verb} -U"
+       sh "${tool 'M3'}/bin/mvn clean package -U"
    }
    
    stage('Archive') {
