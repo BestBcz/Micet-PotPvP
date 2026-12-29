@@ -27,6 +27,17 @@ mvn -N org.apache.maven.plugins:maven-install-plugin:3.1.2:install-file "-Dfile=
 - 1.7 的 60 格列表只在客户端协议一侧拦截真实名字行。原生玩家资料保留给 ViaRewind 填充实体名称和纹理。1.8 仅同步原生列表中的显示名及页眉页脚。实体隐藏仍保留列表项，完全隐身时不恢复该项。
 - 玩家交互、假人、全息点击区、尸体、方块破坏进度和火球朝向同步通过 PacketEvents 处理。只有修改过的包需要显式请求重编码。背包与延迟事件由 qLib 统一分发。
 
+## 全息文字
+
+MicetPvP 用后端已有的 PacketEvents 发送 1.8 隐形标记盔甲架，ViaRewind 负责 1.7 的显示。大厅排行榜、对局 TNT 倒计时、商店、生命方块和绿宝石生成器均可独立显示。旧的 HolographicDisplays、HolographicDisplaysPatch、ProtocolLib 和 PLProtect 均无需安装。
+
+- 原有静态文字保留在 `config/HolographicDisplays/database.yml`。目录按 MicetPvP 数据目录的同级目录定位。每项沿用 `location: world, x, y, z` 和 `lines`，保留 UTF-8 文本、颜色代码和空行。默认行距 0.25 格，有旧版 `config.yml` 时读取 `space-between-lines`。插件只读这些文件。若 HolographicDisplays 本身仍启用，静态显示由该插件负责，以免重叠。
+- 内置读取器仅处理普通文字。编辑文件后运行 `/lbholo reload` 可重载旧文字和排行榜。不提供 `/hd`、动画、物品图标或 HolographicDisplays 专用变量。
+- ELO 排行榜继续使用 `config/MicetPvP/config.yml` 的 `LeaderboardHolograms.Boards`。请保留原有条目。轮换榜需要支持排位的 Kit，左右键切换时会优先处理准星对准的榜单。对局文字由游戏创建和清理，不写入数据库。
+- 在旧世界的 48 格内检查显示。首次加载时日志中的 `PacketEvents holograms` 计数只统计旧文字。世界名称需与服务端已加载的世界一致，稍后加载的世界也会显示对应文字。
+
+可在下方隔离联测命令中增加 `--holograms`，验证三个协议的中文旧文字、轮换榜点击、倒计时、移动、清理和重载。同时使用 `--practice` 会验证 Fireball Fight 内真实 TNT 的文字更新和销毁。
+
 ## 对局血量与判负
 
 - 与 MicetSpigot `64a4481` 或包含补丁 0026 的后续版本配套使用。核心先写入致死血量，再触发死亡事件，插件恢复的生命值会保留。这样既能结算胜负和击杀特效，也能避免触发客户端死亡界面。
@@ -61,4 +72,4 @@ python -B tools/r3-test.py --core $core --eula-agreed --velocity "$core/referenc
 
 `--bot` 自动开启 `--practice`，先通过机器人接口请求 NODEBUFF 并检查协议 5 机器人入场和清理。可加 `--bridge ../MicetSiteBridge/build/MicetSiteBridge.jar` 验证桥接插件加载，测试时关闭网站同步。仅用 `--practice` 会跳过机器人场。两种方式都会让协议 4 的旁观者重新加入，安排协议 5 和 47 的玩家进入 NODEBUFF，检查头顶分数与普通淘汰。随后测试 BedFight、FireballFight、EmeraldRush、BlockFight 和 SkyWars 的虚空判负，再复用同一场地进行 CLASSIC。协议客户端选择 Kit 并读取分数、飞行权限、血量和重生包。临时插件驱动匹配、旁观、跨越虚空线的移动事件和认输，并监测结算传送次数。每轮都修改地形，核对房间释放与快照还原，并读取上局持有的 Block 验证旧引用。
 
-本轮通过 317 个单元测试、5 个成品测试、三种协议同时登录、首份大厅背包、列表、菜单、机器人场和连续跨版本对局检查。未加载 HolographicDisplays，排行榜交互路径只使用自动化测试验证。临时内存服务不覆盖真实数据库的持久化、重启恢复、故障重试或历史数据清理。模拟客户端的正常登录不能证明反作弊准确率。
+临时内存服务不覆盖真实数据库的持久化、重启恢复、故障重试或历史数据清理。联测检查客户端收发的数据包，画面效果和反作弊准确率仍需实机验证。

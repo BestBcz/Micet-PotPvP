@@ -24,6 +24,7 @@ parser.add_argument('--bridge', type=Path, help='Optional MicetSiteBridge JAR. E
 parser.add_argument('--lunar', action='store_true')
 parser.add_argument('--velocity', type=Path)
 parser.add_argument('--practice', action='store_true', help='Include practice rounds and a reconnect')
+parser.add_argument('--holograms', action='store_true', help='Check old text, boards and live match labels without HD')
 parser.add_argument('--bot', type=Path, help='Optional MineralBot Velocity all.jar for live practice checks')
 parser.add_argument('--proxy-java', type=Path, default=Path(os.environ['JAVA_HOME'])/'bin/java')
 parser.add_argument('--eula-agreed', action='store_true', required=True)
@@ -34,7 +35,7 @@ if args.bot and (not args.velocity or not args.bot.is_file()):
     parser.error('--bot requires an existing all.jar and --velocity')
 sys.path.insert(0, str(args.core.resolve()/'tools/r3'))
 from disguise_test import Viewer
-from smoke import JAR, ROOT, backend, run_proxy, text, string, number, validate_jar
+from smoke import JAR, ROOT, backend, run_proxy, text, string, number, varint, validate_jar
 from packet_stack import PROVIDER, TARGET, LITE, verify
 
 AQUA = args.plugins/'AquaCore/release/AquaCore.jar'
@@ -69,7 +70,7 @@ def configure(plugins, ports):
         folder = plugins/'MicetSiteBridge'
         folder.mkdir()
         (folder/'config.yml').write_text('enabled: false\n', encoding='utf-8')
-    if args.practice:
+    if args.practice or args.holograms:
         prepare_practice(plugins)
     (plugins.parent/'forwarding.secret').write_text(os.urandom(32).hex(), encoding='ascii')
     if args.lunar:
@@ -84,6 +85,16 @@ def configure(plugins, ports):
         f'Mongo:\n  Host: 127.0.0.1\n  Port: {ports[0]}\n  Auth:\n    Enabled: false\n'
         f'LocalRedis:\n  Host: 127.0.0.1\n  Port: {ports[1]}\n'
         f'BackboneRedis:\n  Host: 127.0.0.1\n  Port: {ports[2]}\n', encoding='utf-8')
+    if args.holograms:
+        # Fixed flat-world spawn from smoke.backend. The real plugin and its old patch are absent.
+        legacy = plugins/'HolographicDisplays'
+        legacy.mkdir()
+        (legacy/'database.yml').write_text(
+            "board:\n  location: world, -303.5, 8.0, 1473.5\n  lines: ['&b旧大厅', '', '&aLegacyBottom']\n",
+            encoding='utf8')
+        with (folder/'config.yml').open('a', encoding='utf8') as config:
+            config.write("LeaderboardHolograms:\n  Enabled: true\n  Boards:\n"
+                         "    TestGlobal: {Type: GLOBAL, World: world, X: -306.5, Y: 8, Z: 1473.5, Title: '&bGlobalProbe'}\n")
     folder = plugins/'AquaCore'
     folder.mkdir()
     (folder/'database.yml').write_text(
@@ -117,11 +128,31 @@ class TabViewer(Viewer):
         self.flight_flags = []
         self.orb_sounds = 0
         self.corpses = {}
+        self.labels = []
+        self.holo_moves = []
+        self.board_targets = []
         super().__init__(port, protocol)
 
     def receive(self):
         k, pkt = super().receive()
         data = pkt.getvalue()[pkt.tell():]
+
+        if args.holograms and k in (0x0f, 0x1c, 0x18):
+            buf = io.BytesIO(data)
+            entity = number(buf) if self.protocol == 47 or k == 0x0f else int.from_bytes(buf.read(4), 'big')
+            if k == 0x18:
+                self.holo_moves.append((entity, struct.unpack('>iii', buf.read(12))))
+            elif k == 0x1c:
+                self.labels.append((entity, buf.read()))
+            else:
+                kind = buf.read(1)[0]
+                body = buf.read()
+                if kind == (30 if self.protocol == 47 else 100):
+                    self.labels.append((entity, body))
+                if kind == (30 if self.protocol == 47 else 55) and entity >= 0x80000000:
+                    x, _, z = struct.unpack('>iii', body[:12])
+                    if x == -301.5 * 32 and z == 1469.5 * 32 and b'\x0a\x10' not in body[21:]:
+                        self.board_targets.append(entity)
         if k == 0x1a and data[4:] == bytes([3]):
             # Entity Status uses a fixed-width ID even on protocol 47.
             entity = int.from_bytes(data[:4], 'big')
@@ -252,6 +283,76 @@ def configure_proxy(proxy):
         'bungeeguard-secret-file=../../forwarding.secret\nbot-forwarded-ip=127.0.0.1\n', encoding='ascii')
 
 
+def holograms(players, command, healthy):
+    def phase(name):
+        if not name.startswith('click'):
+            command('practiceprobe holo-' + name)
+        time.sleep(.7)
+        command('say HOLO_END_' + name)
+        for player in players:
+            player.wait_for(set(), lambda: any(('HOLO_END_' + name).encode() in msg for _, msg in player.chat))
+        healthy()
+
+    def find(player, name):
+        return [entity for entity, packet in player.labels if name.encode('utf8') in packet]
+
+    def one(player, name):
+        ids = set(find(player, name))
+        assert len(ids) == 1, (player.protocol, name, ids, [s[:45] for _, s in player.labels[-4:]])
+        return ids.pop()
+
+    for player in players:
+        for label in ('§b旧大厅', '§aLegacyBottom', '§bGlobalProbe', '§eRotateProbe'):
+            one(player, label)
+
+    modern = next(player for player in players if player.protocol == 47)
+    before = one(modern, '§b旧大厅')
+    for i, player in enumerate(players):
+        # Right-click the rotating board's actual hitbox, including the ViaRewind slime.
+        assert player.board_targets, player.protocol
+        target = player.board_targets[-1]
+        wire = varint(target) if player.protocol == 47 else struct.pack('>I', target)
+        for viewer in players:
+            viewer.labels.clear()
+        player.send(5, struct.pack('>ff?', -90, 0, True))
+        player.send(2, wire + bytes([0]))
+        player.send(5, struct.pack('>ff?', 0, 0, True))
+        phase('click' + str(i))
+        for viewer in players:
+            one(viewer, 'RotateProbe ' + ('BUILDUHC' if i % 2 == 0 else 'NODEBUFF'))
+        print('PASS rotating leaderboard click', player.protocol, flush=True)
+
+    phase('add')
+    ids = {}
+    for player in players:
+        ids[player] = [one(player, name) for name in ('§bFuseA', 'Emerald Generator', '00:31')]
+        player.holo_moves.clear()
+    phase('update')
+    for player in players:
+        assert one(player, '§cFuseB') == ids[player][0]
+        assert one(player, '00:30') == ids[player][2]
+        assert any(x == -302.5 * 32 and z == 1469.5 * 32 for _, (x, _, z) in player.holo_moves), (
+            player.protocol, player.holo_moves[-6:])
+    phase('clear')
+    for player in players:
+        assert all(entity in player.destroy for entity in ids[player]), (player.protocol, ids[player], player.destroy)
+        assert not find(player, 'deleted')
+        print('PASS static text, both ELO boards, moving labels, generator and removal', player.protocol, flush=True)
+    phase('away')
+    assert before in modern.destroy
+    modern.labels.clear()
+    phase('back')
+    assert one(modern, '§b旧大厅') == before
+    for player in players:
+        player.labels.clear()
+    phase('reload')
+    assert one(modern, '§b旧大厅') != before
+    for player in players:
+        one(player, '§bGlobalProbe')
+        one(player, '§eRotateProbe')
+    print('PASS visibility range, return and reload without HolographicDisplays or ProtocolLib', flush=True)
+
+
 def practice(port, players, lines, command, healthy):
     # The three-slot fixture allows two normal players while the actual bot connects.
     players.pop(0).close()
@@ -367,6 +468,14 @@ def practice(port, players, lines, command, healthy):
             victim.flight_flags.clear()
             baseline_sounds = orb_counts()
             run(mode)
+            if args.holograms and mode == 'fireball':
+                for viewer in (modern, legacy):
+                    fuse = {entity for entity, data in viewer.labels if '§b6.00'.encode() in data}
+                    assert len(fuse) == 1, (viewer.protocol, fuse)
+                    entity = fuse.pop()
+                    assert any(e == entity and '§b5.'.encode() in data for e, data in viewer.labels)
+                    assert entity in viewer.destroy, viewer.protocol
+                print('PASS Fireball Fight TNT countdown and removal on 1.7 and 1.8', flush=True)
             if mode in ('bed', 'emerald', 'block'):
                 # Legacy final killer, one temporary death, one winning score respectively.
                 baseline_sounds[5] += 1
@@ -458,6 +567,8 @@ def main():
             for viewer in players:
                 check_menus(viewer)
                 healthy()
+            if args.holograms:
+                holograms(players, command, healthy)
             if args.practice:
                 practice(port, players, lines, command, healthy)
         finally:

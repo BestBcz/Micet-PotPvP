@@ -116,6 +116,7 @@ public final class LeaderboardHologramCommand {
         }
 
         MicetPvP.getInstance().reloadConfig();
+        MicetPvP.getInstance().getHologramService().reloadText();
         handler.reloadFromConfig();
         sender.sendMessage(ChatColor.GREEN + "Reloaded leaderboard holograms. Running: " + handler.isRunning());
     }
@@ -124,7 +125,7 @@ public final class LeaderboardHologramCommand {
         MicetPvP plugin = MicetPvP.getInstance();
         LeaderboardHologramHandler handler = plugin == null ? null : plugin.getLeaderboardHologramHandler();
         if (handler == null || !handler.isHookAvailable()) {
-            sender.sendMessage(ChatColor.RED + "HolographicDisplays is not installed, enabled, or API-compatible.");
+            sender.sendMessage(ChatColor.RED + "The hologram service is not running.");
             return null;
         }
         return handler;

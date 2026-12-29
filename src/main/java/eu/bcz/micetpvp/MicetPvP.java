@@ -16,6 +16,7 @@ import eu.bcz.micetpvp.follow.FollowHandler;
 import eu.bcz.micetpvp.freeze.PlayerFreezeHandler;
 import eu.bcz.micetpvp.kit.KitHandler;
 import eu.bcz.micetpvp.leaderboard.LeaderboardHologramHandler;
+import eu.bcz.micetpvp.util.hologram.HologramService;
 import eu.bcz.micetpvp.lobby.LobbyHandler;
 import eu.bcz.micetpvp.party.PartyHandler;
 import eu.revils.revilspvp.kt.menu.ButtonListeners;
@@ -140,6 +141,8 @@ public final class MicetPvP extends JavaPlugin {
     @Getter
     private EloHandler eloHandler;
     @Getter
+    private HologramService hologramService;
+    @Getter
     private LeaderboardHologramHandler leaderboardHologramHandler;
     @Getter
     private PvPClassHandler pvpClassHandler;
@@ -215,6 +218,8 @@ public final class MicetPvP extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new eu.bcz.micetpvp.listener.FancyInventoryListener(), this);
         followHandler = new FollowHandler();
         eloHandler = new EloHandler();
+        hologramService = new HologramService(this);
+        hologramService.start();
         leaderboardHologramHandler = new LeaderboardHologramHandler(this);
         leaderboardHologramHandler.enable();
         pvpClassHandler = new PvPClassHandler();
@@ -327,6 +332,9 @@ public final class MicetPvP extends JavaPlugin {
 
         if (leaderboardHologramHandler != null) {
             leaderboardHologramHandler.shutdown();
+        }
+        if (hologramService != null) {
+            hologramService.shutdown();
         }
 
         if (playerFreezeHandler != null) {

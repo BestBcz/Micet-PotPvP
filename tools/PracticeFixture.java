@@ -3,6 +3,9 @@ import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.Micet.botduel.BotDifficulty;
 import eu.bcz.micetpvp.Micet.botduel.BotDuelHandler;
 import eu.bcz.micetpvp.arena.Arena;
+import eu.bcz.micetpvp.emeraldrush.EmeraldGenerator;
+import eu.bcz.micetpvp.mode.shared.MatchHologramHelper;
+import eu.bcz.micetpvp.mode.shared.ExplosiveCombatHelper;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchState;
@@ -35,9 +38,28 @@ public final class PracticeFixture extends JavaPlugin implements Listener {
     private Player eliminated;
     private int lobbyTrips;
     private int arenaReturns;
+    private final MatchHologramHelper labels = new MatchHologramHelper();
+    private MatchHologramHelper.Handle moving;
+    private EmeraldGenerator generator;
+    private Location start;
 
     @Override public void onEnable() {
         Bukkit.getPluginManager().registerEvents(this, this);
+        var plugin = MicetPvP.getInstance();
+        // The in-memory test database starts empty. Give the rotating board two ranked kits.
+        if (plugin.getConfig().contains("LeaderboardHolograms.Boards.TestGlobal")) {
+            kit("NODEBUFF").setSupportsRanked(true);
+            kit("BUILDUHC").setSupportsRanked(true);
+            var board = plugin.getConfig().createSection("LeaderboardHolograms.Boards.TestRotate");
+            board.set("Type", "ROTATING");
+            board.set("Title", "&eRotateProbe {kit}");
+            board.set("World", "world");
+            // Keep the spawn camera facing away so normal compass right-clicks reach the menu.
+            board.set("X", -301.5);
+            board.set("Y", 8);
+            board.set("Z", 1469.5);
+            plugin.getLeaderboardHologramHandler().reloadFromConfig();
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -100,6 +122,37 @@ public final class PracticeFixture extends JavaPlugin implements Listener {
         var matches = plugin.getMatchHandler();
         var arenas = plugin.getArenaHandler();
         String phase = args[0];
+        if (phase.startsWith("holo-")) {
+            Player viewer = Bukkit.getPlayerExact("Test47");
+            switch (phase) {
+                case "holo-add" -> {
+                    start = viewer.getLocation();
+                    check(plugin.getLeaderboardHologramHandler().isRunning(), "inactive ELO boards");
+                    generator = new EmeraldGenerator(start, false, 31);
+                    generator.attachHologram(labels);
+                    moving = labels.create(start.clone().add(0, 3, 0), "&bFuseA");
+                }
+                case "holo-update" -> {
+                    moving.teleport(start.clone().add(1, 3.5, 0));
+                    moving.setLine(0, "&cFuseB");
+                    generator.tickOneSecond(8);
+                }
+                case "holo-clear" -> {
+                    generator.cleanup();
+                    labels.clearAll();
+                    labels.clearAll();
+                    moving.setLine(0, "deleted");
+                }
+                case "holo-away" -> check(viewer.teleport(start.clone().add(80, 0, 0)), "teleport away");
+                case "holo-back" -> check(viewer.teleport(start), "return to lobby");
+                case "holo-reload" -> {
+                    plugin.getHologramService().reloadText();
+                    plugin.getLeaderboardHologramHandler().reloadFromConfig();
+                }
+                default -> throw new IllegalArgumentException(phase);
+            }
+            return true;
+        }
         boolean bot = phase.equals("bot");
         boolean replay = phase.equals("replay");
         // Exercise the 1.7 victim on both a temporary death and the last life in one round.
@@ -176,6 +229,15 @@ public final class PracticeFixture extends JavaPlugin implements Listener {
                 }
                 if (!played && round.getState() == MatchState.IN_PROGRESS) {
                     if (++activeTicks < 5) return; // allow the delayed below-name objective to initialize
+                    if (fireball && plugin.getConfig().contains("LeaderboardHolograms.Boards.TestGlobal")) {
+                        if (activeTicks == 5) {
+                            ExplosiveCombatHelper.primeTnt(round, first, arenas.getArenaWorld().getBlockAt(87, 7, 88),
+                                    ExplosiveCombatHelper.ExplosiveProfile.tnt(120),
+                                    round.getFireballFightData().getHolograms());
+                        }
+                        if (activeTicks < 14) return;
+                        ExplosiveCombatHelper.clearMatch(round);
+                    }
                     check(selected.getId().toLowerCase(java.util.Locale.ROOT).equals(first.getMisplaceKit()), "active combat kit");
                     check(first.getInventory().getItem(0).getType() == selected.getDefaultInventory()[0].getType(),
                             "kit inventory " + first.getInventory().getItem(0));

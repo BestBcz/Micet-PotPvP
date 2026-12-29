@@ -9,7 +9,7 @@ import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.kittype.KitType;
 import eu.bcz.micetpvp.lobby.LobbyHandler;
 import eu.bcz.micetpvp.util.ItemListener;
-import eu.bcz.micetpvp.util.hologram.HolographicDisplaysBridge;
+import eu.bcz.micetpvp.util.hologram.HologramService;
 import eu.revils.revilspvp.kt.menu.Menu;
 import eu.revils.revilspvp.kt.util.PlayerUtils;
 import org.bukkit.Bukkit;
@@ -31,10 +31,8 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
-import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -51,18 +49,7 @@ import java.util.concurrent.ConcurrentMap;
 import java.util.function.BiConsumer;
 import java.util.regex.Pattern;
 
-/**
- * Optional HolographicDisplays 2.x integration. Reflection is intentional: the
- * Practice jar must remain loadable when HolographicDisplays is not installed,
- * and the HolographicDisplays API jar must never be shaded into this plugin.
- *
- * Rotating boards intentionally avoid HolographicDisplays' TouchHandler API:
- * on 1.7.10 cores TouchHandler spawns TouchSlime entities riding WitherSkulls
- * at visible hologram height (rendered visibly to 1.8 clients) and suffers from
- * narrow 0.5-block hitboxes and tracking desyncs. Instead, rotating boards use
- * self-managed, WitherSkull-free packet hitboxes paired with billboard raycast
- * fallback.
- */
+/** Packet-rendered ELO boards with separate click targets and a billboard raycast fallback. */
 public final class LeaderboardHologramHandler implements Listener {
 
     private static final String ROOT = "LeaderboardHolograms";
@@ -81,7 +68,6 @@ public final class LeaderboardHologramHandler implements Listener {
     private static final int LOBBY_ITEM_SUPPRESS_MS = 250;
     private static final double HITBOX_SPAWN_RANGE_SQ = 48.0D * 48.0D;
     private static final double HITBOX_DESPAWN_RANGE_SQ = 64.0D * 64.0D;
-    private static final double DEFAULT_LINE_HEIGHT = 0.25D;
 
 
     private final MicetPvP plugin;
@@ -91,7 +77,7 @@ public final class LeaderboardHologramHandler implements Listener {
     private final ConcurrentMap<UUID, Long> lastBoardClickNanos = new ConcurrentHashMap<>();
     private final ConcurrentMap<UUID, Long> lastOtherEntityClickNanos = new ConcurrentHashMap<>();
 
-    private HolographicDisplaysBridge bridge;
+    private HologramService holograms;
     private BukkitTask refreshTask;
     private BukkitTask hitboxSyncTask;
     private InteractListener interactionPacketListener;
@@ -114,27 +100,7 @@ public final class LeaderboardHologramHandler implements Listener {
     }
 
     public void enable() {
-        Plugin holographicDisplays = Bukkit.getPluginManager().getPlugin("HolographicDisplays");
-        if (holographicDisplays == null || !holographicDisplays.isEnabled()) {
-            plugin.getLogger().info("HolographicDisplays not found; leaderboard holograms are disabled.");
-            return;
-        }
-
-        try {
-            bridge = HolographicDisplaysBridge.hook(holographicDisplays);
-        } catch (ReflectiveOperationException exception) {
-            plugin.getLogger().severe("Unsupported HolographicDisplays API; leaderboard holograms are disabled.");
-            exception.printStackTrace();
-            return;
-        }
-
-        Plugin patch = Bukkit.getPluginManager().getPlugin("HolographicDisplaysPatch");
-        String patchStatus = patch != null && patch.isEnabled()
-                ? " with HolographicDisplaysPatch " + patch.getDescription().getVersion()
-                : "";
-        plugin.getLogger().info("Hooked HolographicDisplays "
-                + holographicDisplays.getDescription().getVersion() + patchStatus + ".");
-
+        holograms = plugin.getHologramService();
         reloadFromConfig();
     }
 
@@ -144,7 +110,7 @@ public final class LeaderboardHologramHandler implements Listener {
         lastBoardClickNanos.clear();
         lastOtherEntityClickNanos.clear();
 
-        if (bridge == null || !plugin.getConfig().getBoolean(ROOT + ".Enabled", true)) {
+        if (holograms == null || !plugin.getConfig().getBoolean(ROOT + ".Enabled", true)) {
             unregisterInteractionListeners();
             return;
         }
@@ -185,11 +151,11 @@ public final class LeaderboardHologramHandler implements Listener {
         unregisterInteractionListeners();
         lastBoardClickNanos.clear();
         lastOtherEntityClickNanos.clear();
-        bridge = null;
+        holograms = null;
     }
 
     public boolean isHookAvailable() {
-        return bridge != null;
+        return holograms != null;
     }
 
     public boolean isRunning() {
@@ -213,7 +179,7 @@ public final class LeaderboardHologramHandler implements Listener {
 
     public void saveRotatingBoard(String id, Location location) {
         if (!isHookAvailable()) {
-            throw new IllegalStateException("HolographicDisplays is not available.");
+            throw new IllegalStateException("Hologram service is not running.");
         }
 
         List<KitType> rankedKits = getRankedKitTypes();
@@ -261,7 +227,7 @@ public final class LeaderboardHologramHandler implements Listener {
 
     private void saveBoard(String id, BoardType type, KitType kitType, Location location) {
         if (!isHookAvailable()) {
-            throw new IllegalStateException("HolographicDisplays is not available.");
+            throw new IllegalStateException("Hologram service is not running.");
         }
         if (!isValidBoardId(id)) {
             throw new IllegalArgumentException("Board id must use 1-32 letters, numbers, '_' or '-'.");
@@ -340,34 +306,16 @@ public final class LeaderboardHologramHandler implements Listener {
         String title = section.getString("Title", defaultTitle(type,
                 type == BoardType.ROTATING ? currentKitType : kitType));
 
-        Object hologram = null;
-        try {
-            hologram = bridge.createHologram(plugin, location);
-            ActiveBoard board = new ActiveBoard(id, type, kitType, currentKitType, location, title, hologram);
-            List<String> lines = buildLines(board);
-            for (String line : lines) {
-                Object textLine = bridge.appendTextLine(hologram, line);
-                board.textLines.add(textLine);
-                board.lastLines.add(line);
+        ActiveBoard board = new ActiveBoard(id, type, kitType, currentKitType, location, title);
+        List<String> lines = buildLines(board);
+        board.hologram = holograms.create(location, lines);
+        if (type == BoardType.ROTATING) {
+            board.hitbox = new RotatingBoardHitbox(location, lines.size() * HologramService.LINE_HEIGHT);
+            for (int entityId : board.hitbox.getAllEntityIds()) {
+                entityIdToBoard.put(entityId, board);
             }
-            if (type == BoardType.ROTATING) {
-                double height = bridge.getHeight(hologram, lines.size() * DEFAULT_LINE_HEIGHT);
-                board.hitbox = new RotatingBoardHitbox(location, height);
-                for (int entityId : board.hitbox.getAllEntityIds()) {
-                    entityIdToBoard.put(entityId, board);
-                }
-            }
-            activeBoards.put(id, board);
-        } catch (ReflectiveOperationException exception) {
-            if (hologram != null) {
-                try {
-                    bridge.deleteHologram(hologram);
-                } catch (ReflectiveOperationException ignored) {
-                }
-            }
-            plugin.getLogger().warning("Could not create leaderboard hologram '" + id + "': "
-                    + rootMessage(exception));
         }
+        activeBoards.put(id, board);
     }
 
     private void refreshBoards() {
@@ -378,20 +326,8 @@ public final class LeaderboardHologramHandler implements Listener {
 
     private void refreshBoard(ActiveBoard board) {
         List<String> newLines = buildLines(board);
-        for (int index = 0; index < newLines.size(); index++) {
-            String newLine = newLines.get(index);
-            if (newLine.equals(board.lastLines.get(index))) {
-                continue;
-            }
-
-            try {
-                bridge.setText(board.textLines.get(index), newLine);
-                board.lastLines.set(index, newLine);
-            } catch (ReflectiveOperationException exception) {
-                plugin.getLogger().warning("Could not update leaderboard hologram '" + board.id + "': "
-                        + rootMessage(exception));
-                break;
-            }
+        for (int i = 0; i < newLines.size(); i++) {
+            board.hologram.setLine(i, newLines.get(i));
         }
     }
 
@@ -807,14 +743,7 @@ public final class LeaderboardHologramHandler implements Listener {
                 }
                 board.viewerEntityIds.clear();
             }
-            if (bridge != null) {
-                try {
-                    bridge.deleteHologram(board.hologram);
-                } catch (ReflectiveOperationException exception) {
-                    plugin.getLogger().warning("Could not delete leaderboard hologram '" + board.id + "': "
-                            + rootMessage(exception));
-                }
-            }
+            board.hologram.delete();
         }
         activeBoards.clear();
         entityIdToBoard.clear();
@@ -854,14 +783,6 @@ public final class LeaderboardHologramHandler implements Listener {
         return String.format(java.util.Locale.US, "%.2f", coordinate);
     }
 
-    private static String rootMessage(Throwable throwable) {
-        Throwable current = throwable;
-        while (current instanceof InvocationTargetException && current.getCause() != null) {
-            current = current.getCause();
-        }
-        return current.getMessage() == null ? current.getClass().getSimpleName() : current.getMessage();
-    }
-
     enum BoardType {
         GLOBAL,
         KIT,
@@ -880,22 +801,19 @@ public final class LeaderboardHologramHandler implements Listener {
         KitType currentKitType;
         final Location location;
         final String title;
-        final Object hologram;
-        final List<Object> textLines = new ArrayList<>();
-        final List<String> lastLines = new ArrayList<>();
+        HologramService.Display hologram;
         final Map<UUID, int[]> viewerEntityIds = new HashMap<>();
         RotatingBoardHitbox hitbox;
         long lastSwitchNanos;
 
         ActiveBoard(String id, BoardType type, KitType kitType, KitType currentKitType, Location location,
-                    String title, Object hologram) {
+                    String title) {
             this.id = id;
             this.type = type;
             this.kitType = kitType;
             this.currentKitType = currentKitType;
             this.location = location;
             this.title = title;
-            this.hologram = hologram;
         }
     }
 }

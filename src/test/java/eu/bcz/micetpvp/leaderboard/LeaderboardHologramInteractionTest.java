@@ -7,6 +7,7 @@ import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientIn
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnLivingEntity;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDestroyEntities;
 import eu.bcz.micetpvp.MicetPvP;
+import eu.bcz.micetpvp.util.hologram.HologramService;
 import eu.bcz.micetpvp.elo.EloHandler;
 import eu.bcz.micetpvp.elo.repository.EloRepository;
 import eu.bcz.micetpvp.kittype.KitType;
@@ -141,22 +142,11 @@ public class LeaderboardHologramInteractionTest {
         Location topLocation = new Location(world, 0.5D, 70.0D, 0.5D);
         board = new LeaderboardHologramHandler.ActiveBoard(
                 "ranked", LeaderboardHologramHandler.BoardType.ROTATING,
-                null, kitA, topLocation, "{kit} Top 10", new Object());
+                null, kitA, topLocation, "{kit} Top 10");
         board.hitbox = new RotatingBoardHitbox(topLocation, 3.22D);
-        for (int i = 0; i < 14; i++) {
-            board.textLines.add(new Object());
-            board.lastLines.add("placeholder-" + i);
-        }
-
-        // Stub bridge.setText via reflection-free no-op: keep lastLines matching buildLines?
-        // Actually set a lightweight bridge that ignores setText calls.
-        Object stubBridge = allocate(Class.forName(
-                "eu.bcz.micetpvp.util.hologram.HolographicDisplaysBridge"));
-        set(stubBridge, "setText", NoopTextLine.class.getMethod("setText", String.class));
-        for (int i = 0; i < 14; i++) {
-            board.textLines.set(i, new NoopTextLine());
-        }
-        set(handler, "bridge", stubBridge);
+        HologramService service = new HologramService(plugin);
+        board.hologram = service.create(topLocation, Collections.nCopies(14, "placeholder"));
+        set(handler, "holograms", service);
 
         @SuppressWarnings("unchecked")
         Map<String, LeaderboardHologramHandler.ActiveBoard> boards =
@@ -348,11 +338,6 @@ public class LeaderboardHologramInteractionTest {
         Field f = type.getDeclaredField(name);
         f.setAccessible(true);
         return f;
-    }
-
-    public static final class NoopTextLine {
-        public void setText(String text) {
-        }
     }
 
     public static class Viewer extends CraftPlayer {

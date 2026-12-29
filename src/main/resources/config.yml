@@ -14,7 +14,7 @@ BackboneRedis:
   Host: localhost
   Port: 6379
 
-# Optional HolographicDisplays 2.x ELO boards. Create or move boards in-game
+# PacketEvents ELO boards. Create or move boards in-game
 # with /lbholo setglobal <id>, /lbholo setkit <id> <kit>, or
 # /lbholo setrotating <id>. ROTATING boards restart from their StartKit.
 LeaderboardHolograms:
