@@ -1,8 +1,14 @@
 # MicetPvP 构建依赖
 
-## main · 1.8.8 R3
+## Maven 自动下载
 
-1. 更新 [main 分支](https://github.com/BestBcz/Micet-PotPvP/tree/main)，使用 JDK 17。
+Micet-PotPvP、qLib、AquaCore、Killeffect 和 MicetSiteBridge 使用 JDK 17。更新对应仓库的 `main` 后，直接运行 `mvn clean package`。首次构建需要联网，Maven 会自动从本分支的 `lib/repository` 下载缺少的项目依赖并缓存到本地仓库。
+
+各项目的 POM 固定引用本分支的提交。更新依赖时保留旧版本，提交新版本的 JAR、POM 和对应的 `.sha1` 校验文件，再更新使用方的版本和仓库地址。MicetSiteBridge 使用的 MicetPvP 4.0 来自 [8a2160b](https://github.com/BestBcz/Micet-PotPvP/commit/8a2160b8e0360a48fd350affe7141c3a9ba2ef98) 的打包产物。
+
+## 手动准备 Micet-PotPvP 1.8.8 R3
+
+1. 如果构建机无法访问 GitHub Raw，可以在其他电脑下载 ZIP 后复制到构建机。
 2. [下载依赖 ZIP](https://github.com/BestBcz/Micet-PotPvP/archive/refs/heads/lib.zip)，将解压后的整个 `lib` 文件夹复制到项目根目录，与 `pom.xml` 同级。已有 `lib` 时合并目录，保留 `repository` 的层级。
 3. 在 IDEA 重新加载 Maven 项目，运行 `clean package`，或在项目根目录执行 `mvn clean package`。插件输出到 `target/MicetPvP-4.0.jar`。
 
@@ -17,7 +23,7 @@ Micet-PotPvP/
         └── net/
 ```
 
-Maven 自动从 `lib/repository` 解析 MicetSpigot 运行包和测试 API、PacketEvents、AquaCore、qLib、bot-identity-contract。首次构建时请关闭 Maven 离线模式，公共依赖和插件仍由 Maven 下载。无需运行安装脚本或手动复制到 `.m2`。
+公共依赖和 Maven 插件仍需通过 Maven 下载。首次使用文件仓库时也请关闭 Maven 离线模式。
 
 ## backup/1.7
 
