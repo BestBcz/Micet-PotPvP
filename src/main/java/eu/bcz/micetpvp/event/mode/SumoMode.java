@@ -4,6 +4,7 @@ import eu.bcz.micetpvp.event.EventSession;
 import eu.bcz.micetpvp.event.EventState;
 import eu.bcz.micetpvp.event.EventTeam;
 import eu.bcz.micetpvp.event.EventType;
+import eu.bcz.micetpvp.util.LegacyFeedback;
 import eu.revils.revilspvp.kt.util.PlayerUtils;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -45,6 +46,15 @@ public final class SumoMode extends AbstractBracketMode {
         if (event.getTo().getBlockY() + 5 < spawns[0].getBlockY()) {
             team.markEliminated(player.getUniqueId());
             if (team.isFinished()) {
+                LegacyFeedback.playOrb(player);
+                EventTeam winner = team == currentFighter ? currentOpponent : currentFighter;
+                if (winner != null) {
+                    for (Player opponent : winner.getOnlinePlayers()) {
+                        if (!winner.isEliminated(opponent.getUniqueId())) {
+                            LegacyFeedback.playOrb(opponent);
+                        }
+                    }
+                }
                 checkRoundOutcome(session);
             } else {
                 session.moveToSpectator(player, false);

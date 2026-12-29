@@ -110,7 +110,7 @@ public class BlockFightRulesTest {
     }
 
     @Test
-    public void voidScoreOnlyExcludesEliminatedPlayersOnTheWinningPoint() throws Exception {
+    public void winningVoidPointPlaysOnceForBothPlayersEvenWithoutCredit() throws Exception {
         try (PostMatchFixture fixture = new PostMatchFixture()) {
             Player winner = fixture.player("Winner", 0);
             Player loser = fixture.player("Loser", 0);
@@ -120,12 +120,12 @@ public class BlockFightRulesTest {
             set(match, "spectators", Collections.singleton(viewer.getUniqueId()));
             BlockFightMatchData data = allocateData(match);
 
-            data.playVoidScore(null);
-            verify(loser).playSound(null, Sound.ORB_PICKUP, 10F, 1.2F);
-            data.playVoidScore(match.getTeams().get(0));
-            verify(loser).playSound(null, Sound.ORB_PICKUP, 10F, 1.2F);
-            verify(winner, times(2)).playSound(null, Sound.ORB_PICKUP, 10F, 1.2F);
-            verify(viewer, times(2)).playSound(null, Sound.ORB_PICKUP, 10F, 1.2F);
+            data.playVoidScore(null, loser, null);
+            data.playVoidScore(match.getTeams().get(0), loser, null);
+            data.playVoidScore(match.getTeams().get(0), loser, winner.getUniqueId());
+            verify(loser, times(3)).playSound(null, Sound.ORB_PICKUP, 10F, 1.2F);
+            verify(winner, times(3)).playSound(null, Sound.ORB_PICKUP, 10F, 1.2F);
+            verify(viewer).playSound(null, Sound.ORB_PICKUP, 10F, 1.2F);
         }
     }
 

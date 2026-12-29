@@ -242,12 +242,7 @@ public final class MatchGeneralListener implements Listener {
                 && shouldProcessVoidDeath(match, player)
                 && to.getBlockY() <= match.getBedFightData().getVoidY(player)) {
             outsideSoftBoundary.remove(player.getUniqueId());
-            MatchTeam team = match.getTeam(player.getUniqueId());
-            if (team != null && match.getBedFightData().isBedAlive(team)) {
-                match.getBedFightData().handleNonFinalDeath(player, null);
-            } else {
-                match.handleVoidFall(player);
-            }
+            match.handleVoidFall(player);
             return;
         }
 
@@ -255,12 +250,7 @@ public final class MatchGeneralListener implements Listener {
                 && shouldProcessVoidDeath(match, player)
                 && to.getBlockY() <= match.getFireballFightData().getVoidY(player)) {
             outsideSoftBoundary.remove(player.getUniqueId());
-            MatchTeam team = match.getTeam(player.getUniqueId());
-            if (team != null && match.getFireballFightData().isBedAlive(team)) {
-                match.getFireballFightData().handleNonFinalDeath(player, null);
-            } else {
-                match.handleVoidFall(player);
-            }
+            match.handleVoidFall(player);
             return;
         }
 
@@ -268,12 +258,7 @@ public final class MatchGeneralListener implements Listener {
             match.getEmeraldRushData().tryDepositNearLifeBlock(player);
             if (to.getBlockY() <= match.getEmeraldRushData().getVoidY(player)) {
                 outsideSoftBoundary.remove(player.getUniqueId());
-                MatchTeam team = match.getTeam(player.getUniqueId());
-                if (team != null && !match.getEmeraldRushData().isFinalLife(team)) {
-                    match.getEmeraldRushData().handleNonFinalDeath(player, null);
-                } else {
-                    match.handleVoidFall(player);
-                }
+                match.handleVoidFall(player);
                 return;
             }
         }
@@ -331,7 +316,7 @@ public final class MatchGeneralListener implements Listener {
             } else if (match.getKitType().isTopFight() && shouldProcessVoidDeath(match, player)) {
                 outsideSoftBoundary.remove(player.getUniqueId());
                 Player killer = resolveOpponentForKillEffect(match, player);
-                MatchDeathMessageListener.broadcast(match, player, killer, false);
+                MatchDeathMessageListener.broadcastMessage(match, player, killer, false);
                 PlayerUtils.animateDeath(player, true);
                 eliminateWithoutDeathEvent(match, player);
                 player.teleport(match.getSpectatorReturn(player));
@@ -486,7 +471,11 @@ public final class MatchGeneralListener implements Listener {
     }
 
     private void eliminateWithoutDeathEvent(Match match, Player player) {
-        playOpponentKillEffect(match, player);
+        Player opponent = resolveOpponentForKillEffect(match, player);
+        MatchDeathMessageListener.playDeathOrb(match, player, opponent, true);
+        if (opponent != null) {
+            KillEffectBridge.play(player, opponent);
+        }
         match.markDead(player);
         player.getInventory().clear();
         player.getInventory().setArmorContents(null);

@@ -10,6 +10,7 @@ import eu.bcz.micetpvp.match.MatchTeam;
 import eu.bcz.micetpvp.match.TeamKitColorUtils;
 import eu.bcz.micetpvp.mode.shared.ModeConfig;
 import eu.bcz.micetpvp.util.EntitySyncUtils;
+import eu.bcz.micetpvp.util.LegacyFeedback;
 import eu.bcz.micetpvp.util.PatchedPlayerUtils;
 import eu.revils.revilspvp.kt.util.PlayerUtils;
 import org.bukkit.Bukkit;
@@ -42,8 +43,6 @@ public final class BlockFightMatchData {
     private static final long WEAPON_WARNING_COOLDOWN_MS = 1500L;
 
     private final Match match;
-    private boolean resolvingVoidWin;
-
     private final Map<MatchTeam, Location> teamSpawns = new IdentityHashMap<>();
     private final Map<MatchTeam, Integer> teamHits = new IdentityHashMap<>();
     private final Map<UUID, Kit> selectedKits = new HashMap<>();
@@ -315,6 +314,7 @@ public final class BlockFightMatchData {
         boolean won = addTeamHits(attackerTeam, 1);
         syncExperienceBars();
         if (won) {
+            LegacyFeedback.playOrb(attacker);
             eliminateLosingTeams(attackerTeam, victim, attacker.getUniqueId());
         }
         return won;
@@ -397,7 +397,7 @@ public final class BlockFightMatchData {
             }
             Player loser = Bukkit.getPlayer(loserUuid);
             if (loser != null && loser.isOnline() && !match.isSpectator(loserUuid)) {
-                loser.setHealth(0.0D);
+                match.eliminateOnScore(loser);
                 // Fallback if PlayerDeathEvent did not fire (e.g. unit test mocks)
                 if (loserTeam.isAlive(loserUuid)) {
                     match.markDead(loser);
@@ -414,16 +414,19 @@ public final class BlockFightMatchData {
         }
     }
 
-    public boolean isResolvingVoidWin() {
-        return resolvingVoidWin;
-    }
-
-    void playVoidScore(MatchTeam winner) {
+    void playVoidScore(MatchTeam winner, Player victim, UUID lastDamager) {
         if (winner == null) {
             match.playSoundAll(Sound.ORB_PICKUP, 1.2F);
+            return;
+        }
+
+        // The score sound is native to both versions. Send it only once, before elimination.
+        victim.playSound(victim.getLocation(), Sound.ORB_PICKUP, 10F, 1.2F);
+        Player scorer = lastDamager != null && winner.isAlive(lastDamager) ? Bukkit.getPlayer(lastDamager) : null;
+        if (scorer != null) {
+            scorer.playSound(scorer.getLocation(), Sound.ORB_PICKUP, 10F, 1.2F);
         } else {
             winner.playSoundAlive(Sound.ORB_PICKUP, 1.2F);
-            match.playSoundSpectators(Sound.ORB_PICKUP, 1.2F);
         }
     }
 
@@ -484,7 +487,7 @@ public final class BlockFightMatchData {
                     + ChatColor.GRAY + ").");
         }
 
-        playVoidScore(winner);
+        playVoidScore(winner, victim, lastDamagerUuid);
         syncExperienceBars();
         eu.bcz.micetpvp.match.listener.MatchHealthDisplayListener.refreshMatch(match);
 
@@ -492,13 +495,7 @@ public final class BlockFightMatchData {
             UUID killerUuid = (lastDamagerUuid != null && winner.getAllMembers().contains(lastDamagerUuid))
                     ? lastDamagerUuid
                     : winner.getFirstMember();
-            // The score already notified the winning team, once even in multi-player eliminations.
-            resolvingVoidWin = true;
-            try {
-                eliminateLosingTeams(winner, victim, killerUuid);
-            } finally {
-                resolvingVoidWin = false;
-            }
+            eliminateLosingTeams(winner, victim, killerUuid);
             return;
         }
 

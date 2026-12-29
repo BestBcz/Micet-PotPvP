@@ -7,11 +7,13 @@ import eu.bcz.micetpvp.emeraldrush.EmeraldGenerator;
 import eu.bcz.micetpvp.mode.shared.MatchHologramHelper;
 import eu.bcz.micetpvp.mode.shared.ExplosiveCombatHelper;
 import eu.bcz.micetpvp.kittype.KitType;
+import eu.bcz.micetpvp.match.BoxingRules;
 import eu.bcz.micetpvp.match.Match;
 import eu.bcz.micetpvp.match.MatchState;
 import eu.bcz.micetpvp.match.MatchTeam;
 import java.util.List;
 import java.util.UUID;
+import net.minecraft.server.v1_8_R3.DamageSource;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer;
@@ -79,6 +81,15 @@ public final class PracticeFixture extends JavaPlugin implements Listener {
             lobbyTrips = arenaReturns = 0;
         }
         Bukkit.getPluginManager().callEvent(new PlayerMoveEvent(player, edge, edge.clone().subtract(0, 1, 0)));
+    }
+
+    private void lethalHit(Player attacker, Player target) {
+        Location point = target.getLocation();
+        check(attacker.teleport(point.add(point.getX() < 87.5 ? 2 : -2, 0, 0)), "attacker teleport");
+        var victim = ((CraftPlayer) target).getHandle();
+        target.setHealth(1.0D);
+        victim.noDamageTicks = victim.invulnerableTicks = 0;
+        ((CraftPlayer) attacker).getHandle().attack(victim);
     }
 
     private void checkElimination(Match round, Player player) {
@@ -155,25 +166,31 @@ public final class PracticeFixture extends JavaPlugin implements Listener {
         }
         boolean bot = phase.equals("bot");
         boolean replay = phase.equals("replay");
-        // Exercise the 1.7 victim on both a temporary death and the last life in one round.
-        boolean legacyVictim = phase.equals("emerald");
-        Player first = Bukkit.getPlayerExact(legacyVictim ? "Test5" : "Test47");
-        Player second = Bukkit.getPlayerExact(legacyVictim ? "Test47" : "Test5");
-        Player viewer = Bukkit.getPlayerExact("Test4");
-        check(first != null && second != null, "missing 47/5");
+        boolean ground = phase.equals("ground");
+        boolean bed = phase.equals("bed") || ground;
+        boolean sumo = phase.equals("sumo");
+        boolean emerald = phase.equals("emerald");
+        boolean boxing = phase.equals("boxing");
+        boolean drop = phase.equals("drop");
+        boolean drowning = phase.equals("drown") || phase.equals("assist");
+        boolean legacyPair = bed || sumo || phase.equals("sky") || boxing || drop || drowning;
+        Player first = Bukkit.getPlayerExact(legacyPair ? "Test4" : emerald ? "Test5" : "Test47");
+        Player second = Bukkit.getPlayerExact(emerald ? "Test47" : "Test5");
+        Player viewer = Bukkit.getPlayerExact(legacyPair ? "Test47" : "Test4");
+        check(first != null && second != null, "missing participants");
         if (arena == null) arena = arenas.getArena(arenas.getSchematic("TestGrid"), 1);
         check(arena != null && !arena.isInUse(), "arena unavailable");
         Block marker = arenas.getArenaWorld().getBlockAt(82, 4, 82);
         check(marker.getType() == Material.AIR, "arena not reset");
         check(plugin.getMatchWinService().isReady(), "Match wins service unavailable");
-        boolean bed = phase.equals("bed");
         boolean fireball = phase.equals("fireball");
-        boolean emerald = phase.equals("emerald");
         boolean block = phase.equals("block");
         boolean sky = phase.equals("sky");
         boolean respawnMode = bed || fireball || emerald;
-        boolean voidMode = respawnMode || block || sky;
+        boolean firstLoses = respawnMode || block || sky || sumo || boxing || drop || drowning;
         var schematic = arenas.getSchematic("TestGrid");
+        schematic.setBoxingOnly(boxing);
+        schematic.setSumoOnly(sumo);
         schematic.setBedFightOnly(bed);
         schematic.setFireballFightOnly(fireball);
         schematic.setEmeraldRushOnly(emerald);
@@ -185,7 +202,9 @@ public final class PracticeFixture extends JavaPlugin implements Listener {
             }
         }
         KitType selected = kit(switch (phase) {
-            case "bed" -> "BEDFIGHT";
+            case "bed", "ground" -> "BEDFIGHT";
+            case "sumo" -> "SUMO";
+            case "boxing" -> "BOXING";
             case "fireball" -> "FIREBALLFIGHT";
             case "emerald" -> "EMERALDRUSH";
             case "block" -> "BLOCKFIGHT";
@@ -197,7 +216,7 @@ public final class PracticeFixture extends JavaPlugin implements Listener {
         if (bot) {
             check(bots.requestBotDuel(first, selected, BotDifficulty.NORMAL) != null, "bot request");
         } else {
-            check(viewer != null && protocol(viewer) == 4, "viewer did not reconnect");
+            check(viewer != null && protocol(viewer) == (legacyPair ? 47 : 4), "viewer did not reconnect");
             check(matches.startMatch(List.of(new MatchTeam(first.getUniqueId()), new MatchTeam(second.getUniqueId())),
                     selected, false, true) != null, "match request");
         }
@@ -217,8 +236,10 @@ public final class PracticeFixture extends JavaPlugin implements Listener {
                     round = matches.getMatchPlaying(first);
                     if (round == null) return;
                     check(round != previous && round.getArena() == arena && arena.isInUse(), "arena allocation");
-                    check(first.getInventory().getItem(0).getType() == Material.ENCHANTED_BOOK, "selector");
-                    getLogger().info("SELECT_KIT " + phase);
+                    if (!sumo) {
+                        check(first.getInventory().getItem(0).getType() == Material.ENCHANTED_BOOK, "selector");
+                        getLogger().info("SELECT_KIT " + phase);
+                    }
                     if (bot) {
                         check(bots.isBotMatch(round), "not a bot match");
                         for (UUID id : bots.getActiveBots()) if (bots.getBotMatch(id) == round) botId = id;
@@ -239,9 +260,9 @@ public final class PracticeFixture extends JavaPlugin implements Listener {
                         ExplosiveCombatHelper.clearMatch(round);
                     }
                     check(selected.getId().toLowerCase(java.util.Locale.ROOT).equals(first.getMisplaceKit()), "active combat kit");
-                    check(first.getInventory().getItem(0).getType() == selected.getDefaultInventory()[0].getType(),
+                    if (!sumo) check(first.getInventory().getItem(0).getType() == selected.getDefaultInventory()[0].getType(),
                             "kit inventory " + first.getInventory().getItem(0));
-                    if (!bot) check(second.getInventory().getItem(0).getType() == selected.getDefaultInventory()[0].getType(),
+                    if (!bot && !sumo) check(second.getInventory().getItem(0).getType() == selected.getDefaultInventory()[0].getType(),
                             "second kit inventory " + second.getInventory().getItem(0) + " dead=" + second.isDead());
                     check(first.getLocation().distanceSquared(arena.getTeam1Spawn()) < 4
                             || first.getLocation().distanceSquared(arena.getTeam2Spawn()) < 4, "arena spawn");
@@ -287,12 +308,48 @@ public final class PracticeFixture extends JavaPlugin implements Listener {
                         check(matches.getMatchSpectating(viewer) == null, "spectator cleanup");
                     }
                     played = true;
-                    if (respawnMode) {
+                    if (sumo || ground || boxing || drop || drowning) {
+                        eliminated = first;
+                        lobbyTrips = arenaReturns = 0;
+                    }
+                    if (sumo) {
+                        Location from = first.getLocation();
+                        Location to = from.clone().add(1, 0, 0);
+                        Block water = to.getBlock();
+                        water.setType(Material.STATIONARY_WATER, false);
+                        Bukkit.getPluginManager().callEvent(new PlayerMoveEvent(first, from, to));
+                        water.setType(Material.AIR, false);
+                        checkElimination(round, first);
+                    } else if (drop || drowning) {
+                        if (phase.equals("assist")) {
+                            round.getLastDamagers().put(first.getUniqueId(), second.getUniqueId());
+                        } else {
+                            check(first.getKiller() == null && !round.getLastDamagers().containsKey(first.getUniqueId()),
+                                    "unexpected credit for environmental death");
+                        }
+                        var target = ((CraftPlayer) first).getHandle();
+                        target.noDamageTicks = target.invulnerableTicks = 0;
+                        target.damageEntity(drop ? DamageSource.FALL : DamageSource.DROWN, 40F);
+                        checkElimination(round, first);
+                    } else if (ground || boxing) {
+                        if (boxing) round.getTotalHits().put(second.getUniqueId(), BoxingRules.HIT_LIMIT - 1);
+                        else round.getBedFightData().destroyBed(second, round.getTeam(first.getUniqueId()));
+                        lethalHit(second, first);
+                        checkElimination(round, first);
+                    } else if (respawnMode) {
                         voidY = bed ? round.getBedFightData().getVoidY(first)
                                 : fireball ? round.getFireballFightData().getVoidY(first)
                                 : round.getEmeraldRushData().getVoidY(first);
-                        fall(first, voidY, false);
-                        check(round.isRespawning(first) && first.getAllowFlight() && first.isFlying(), "no respawn flight");
+                        if (fireball) {
+                            // Victim can respawn, but the credited killer has lost their bed.
+                            round.getFireballFightData().destroyBed(first, round.getTeam(second.getUniqueId()));
+                            lethalHit(second, first);
+                            check(round.isRespawning(first), "no respawn after player kill");
+                        } else {
+                            if (emerald) round.getLastDamagers().put(first.getUniqueId(), second.getUniqueId());
+                            fall(first, voidY, false);
+                            check(round.isRespawning(first) && first.getAllowFlight() && first.isFlying(), "no respawn flight");
+                        }
                         waitingForRespawn = true;
                     } else if (block || sky) {
                         if (block) {
@@ -301,6 +358,9 @@ public final class PracticeFixture extends JavaPlugin implements Listener {
                             for (int i = 0; i < hits; i++) check(!data.recordValidHit(second, first), "early win");
                             check(data.getHitsRemaining(first.getUniqueId()) == data.getVoidPenaltyHits(), "penalty threshold");
                         }
+                        if (block) round.getLastDamagers().put(first.getUniqueId(), second.getUniqueId());
+                        if (sky) check(first.getKiller() == null && !round.getLastDamagers().containsKey(first.getUniqueId()),
+                                "expected an uncredited fall");
                         fall(first, block ? round.getBlockFightData().getVoidY(first) : round.getSkyWarsData().getVoidY(first), true);
                         checkElimination(round, first);
                     } else if (bot || replay) {
@@ -316,17 +376,15 @@ public final class PracticeFixture extends JavaPlugin implements Listener {
                     waitingForRespawn = false;
                     check(!first.getAllowFlight() && !first.isFlying(), "flight after respawn");
                     MatchTeam team = round.getTeam(first.getUniqueId());
-                    if (bed) {
-                        round.getBedFightData().destroyBed(second, team);
-                        round.getLastDamagers().put(first.getUniqueId(), second.getUniqueId());
-                    }
+                    if (bed) round.getBedFightData().destroyBed(second, team);
                     if (fireball) round.getFireballFightData().destroyBed(second, team);
                     if (emerald) check(round.getEmeraldRushData().isFinalLife(team), "expected last life");
+                    round.getLastDamagers().put(first.getUniqueId(), second.getUniqueId());
                     fall(first, voidY, true);
                     checkElimination(round, first);
                 }
                 if (played && round.getState() == MatchState.ENDING && !bot && !replay) {
-                    checkElimination(round, voidMode ? first : second);
+                    checkElimination(round, firstLoses ? first : second);
                 }
                 if (round.getState() == MatchState.TERMINATED && (!bot || Bukkit.getPlayer(botId) == null)) {
                     check(played && round.getWinner() != null, "winner missing");
@@ -335,10 +393,10 @@ public final class PracticeFixture extends JavaPlugin implements Listener {
                     check(restored == Material.AIR, "snapshot failed " + restored);
                     check(marker.getType() == Material.AIR, "stale block after reload " + marker.getType());
                     check(!bot || bots.getBotMatch(botId) == null, "stale bot match");
-                    if (voidMode) {
+                    if (firstLoses) {
                         check(round.getWinner().getAllMembers().contains(second.getUniqueId()), "wrong winner");
                         check(!waitingForRespawn && lobbyTrips == 1 && arenaReturns == 0,
-                                "void teleport sequence " + lobbyTrips + "/" + arenaReturns);
+                                "elimination teleport sequence " + lobbyTrips + "/" + arenaReturns);
                         eliminated = null;
                     }
                     previous = round;
