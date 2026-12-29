@@ -204,6 +204,26 @@
     </dependencies>
 
     <profiles>
+        <!-- The lib branch ships a file repository so dependency scopes and shading stay unchanged. -->
+        <profile>
+            <id>micet-lib</id>
+            <activation>
+                <file><exists>${basedir}/lib/repository</exists></file>
+            </activation>
+            <repositories>
+                <repository>
+                    <id>micet-lib</id>
+                    <url>file://${project.basedir}/lib/repository</url>
+                    <releases>
+                        <checksumPolicy>fail</checksumPolicy>
+                    </releases>
+                    <snapshots>
+                        <enabled>true</enabled>
+                        <checksumPolicy>fail</checksumPolicy>
+                    </snapshots>
+                </repository>
+            </repositories>
+        </profile>
         <!-- A checkout built before the Java port can still have generated Kotlin
              classes in target/classes. javac does not remove obsolete inner classes. -->
         <profile>

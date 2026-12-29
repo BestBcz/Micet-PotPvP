@@ -1,5 +1,7 @@
 # MicetPvP by BestBcz
 
+使用 JDK 17。[下载构建依赖](https://github.com/BestBcz/Micet-PotPvP/archive/refs/heads/lib.zip)，把解压出的整个 `lib` 文件夹放到 `pom.xml` 旁，执行 `mvn clean package`。
+
 [1.8.8 R3 分支的构建、依赖与联测说明](docs/PORT-1.8.md)
 
  "MineHQ's PotPvP fork made for Revils Network"'s fork made for Micet

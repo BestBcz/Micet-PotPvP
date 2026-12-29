@@ -4,6 +4,18 @@
 
 ## 构建
 
+### 使用 lib 分支
+
+1. 使用 JDK 17，下载 [lib 分支 ZIP](https://github.com/BestBcz/Micet-PotPvP/archive/refs/heads/lib.zip)。将解压出的 `lib` 目录放到项目根目录，与 `pom.xml` 同级。已有 `lib` 时合并目录。
+2. 确认 `lib` 下直接包含 `LunarClient-API-4c84083.jar`、`worldedit-bukkit-6.1.jar` 和 `repository` 目录。保留 `repository` 内的目录结构和校验文件。
+3. 在 IDEA 中将 Maven Runner 的 JRE 设为 JDK 17，重新加载 Maven 项目并运行 `clean package`。命令行可用 `mvn clean package`。执行 `mvn clean verify` 还会检查打包结果。部署文件为 `target/MicetPvP-4.0.jar`。
+
+检测到 `lib/repository` 时，Maven 自动启用 `micet-lib`，从该目录解析项目依赖。首次构建请关闭 Maven 离线模式，公共依赖和插件仍由 Maven 下载。无需运行安装脚本或手动修改 `.m2`。
+
+### 从源码构建依赖
+
+需要联调其他项目的本地构建时，可省去 `lib/repository`，按以下步骤准备依赖。
+
 1. 在 MineralBot-Velocity 仓库运行 `./gradlew :bot-identity-contract:test :bot-identity-contract:publishToMavenLocal`。所有项目使用同一 Maven 本地仓库。
 2. 按 [MicetSpigot 联测说明](https://github.com/BestBcz/MicetSpigot/blob/main/docs/port-1.8/INTEGRATION.md) 构建核心和固定版本的 PacketEvents 与 Grim Lite。核心打包后执行 `python tools/r3/install-plugin-deps.py`。测试 API 要使用带完整同包类的版本，至少包含核心提交 `888b818`。
 3. 在 qLib 的 `main` 分支执行 `mvn clean install`。它同时提供运行时使用的 Fanciful 类。构建 AquaCore 的 `main` 分支，从该项目的根目录安装完整发布包。
