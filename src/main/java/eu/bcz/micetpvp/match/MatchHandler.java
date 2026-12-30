@@ -55,6 +55,7 @@ public final class MatchHandler {
         Bukkit.getPluginManager().registerEvents(new MatchBlockPickupListener(), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new MatchBuildListener(), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new CaveUhcEntityRepairListener(), MicetPvP.getInstance());
+        Bukkit.getPluginManager().registerEvents(new CaveUhcSneakListener(), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new MatchComboListener(), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new MatchCountdownListener(), MicetPvP.getInstance());
         Bukkit.getPluginManager().registerEvents(new MatchDeathMessageListener(), MicetPvP.getInstance());

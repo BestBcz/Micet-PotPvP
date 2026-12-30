@@ -34,6 +34,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /** Main-thread, client-only labels. ViaRewind translates the native 1.8 markers for protocols 4 and 5. */
 public final class HologramService implements Listener {
@@ -91,6 +92,10 @@ public final class HologramService implements Listener {
         return new Display(location, lines, LINE_HEIGHT);
     }
 
+    public Display create(Location location, List<String> lines, Predicate<Player> visibleTo) {
+        return new Display(location, lines, LINE_HEIGHT, visibleTo);
+    }
+
     @EventHandler public void loaded(WorldLoadEvent event) {
         loadWorld(event.getWorld());
     }
@@ -126,6 +131,7 @@ public final class HologramService implements Listener {
 
     public final class Display {
         private final Set<Player> viewers = new HashSet<>();
+        private final Predicate<Player> visibleTo;
         private final double spacing;
         private final int[] ids;
         private final String[] text;
@@ -133,6 +139,11 @@ public final class HologramService implements Listener {
         private boolean deleted;
 
         private Display(Location location, List<String> lines, double spacing) {
+            this(location, lines, spacing, viewer -> true);
+        }
+
+        private Display(Location location, List<String> lines, double spacing, Predicate<Player> visibleTo) {
+            this.visibleTo = visibleTo;
             this.top = location.clone();
             this.spacing = spacing;
             this.ids = new int[lines.size()];
@@ -150,7 +161,8 @@ public final class HologramService implements Listener {
         private void sync(Player player, Location position) {
             boolean watching = viewers.contains(player);
             if (top.getWorld() != position.getWorld()
-                    || top.distanceSquared(position) > (watching ? 64 * 64 : 48 * 48)) {
+                    || top.distanceSquared(position) > (watching ? 64 * 64 : 48 * 48)
+                    || !visibleTo.test(player)) {
                 if (watching) hide(player);
             } else if (viewers.add(player)) {
                 for (int i = 0; i < text.length; i++) spawn(player, i);
