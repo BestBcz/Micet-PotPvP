@@ -90,6 +90,10 @@ public class MicetMenuTest {
         assertFalse(zhButtons.containsKey(13));
         assertFalse(zhButtons.containsKey(15));
 
+        String staffVersion = ChatColor.translateAlternateColorCodes('&', "&3» &bMicet &7- &bREv3");
+        assertTrue(zhButtons.get(53).getDescription(chinese).contains(staffVersion));
+        assertTrue(enButtons.get(53).getDescription(english).contains(staffVersion));
+
         Button zhHost = zhButtons.get(MicetMenu.HOST_EVENT_SLOT);
         Button enHost = enButtons.get(MicetMenu.HOST_EVENT_SLOT);
         assertEquals(Material.FIREWORK, zhHost.getMaterial(chinese));

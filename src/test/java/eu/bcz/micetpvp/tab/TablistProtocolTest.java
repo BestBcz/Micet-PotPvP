@@ -169,7 +169,7 @@ public class TablistProtocolTest {
             assertEquals(originalTeams, wire.client.membership);
             wire.update(builder.set(3, 19, "Changed").build());
             assertEquals(originalVisible, wire.client.visible());
-            assertEquals("Micet REv2", wire.client.header);
+            assertEquals("Micet REv3", wire.client.header);
             assertFalse(wire.client.footer.contains("Cell"));
             assertEquals(originalTeams, wire.client.membership);
             assertEquals(1, wire.emitted.size());

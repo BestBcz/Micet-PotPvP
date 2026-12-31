@@ -79,7 +79,7 @@ public class TablistTest {
             TabFrame frame = new TabFrame.Builder(false, settings).set(0, 3, "&fYour Elo: &b1234")
                     .rosters(roster, matches, page * 5000L).build();
             assertEquals("Your Elo: 1234", plain(frame.text(0, 3)));
-            assertEquals("Micet REv2", plain(frame.text(1, 0)));
+            assertEquals("Micet REv3", plain(frame.text(1, 0)));
             assertEquals("Micet.cc", plain(frame.text(0, 19)));
             assertEquals("QQ群: 1076097032", plain(frame.text(2, 19)));
             assertEquals("Online: 60", plain(frame.text(0, 8)));
@@ -113,8 +113,8 @@ public class TablistTest {
         TabFrame frame = builder.build();
         builder.set(0, 3, "&fChanged");
         assertEquals("Original", plain(frame.text(0, 3)));
-        assertEquals("Micet REv2", plain(ChatColor.translateAlternateColorCodes('&', frame.header)));
-        assertTrue(frame.header.contains("&b&lMicet &f&lREv2"));
+        assertEquals("Micet REv3", plain(ChatColor.translateAlternateColorCodes('&', frame.header)));
+        assertTrue(frame.header.contains("&b&lMicet &f&lREv3"));
         assertTrue(frame.footer.contains("1076097032"));
         assertEquals("", frame.text(1, 0));
         assertEquals("", frame.text(0, 19));

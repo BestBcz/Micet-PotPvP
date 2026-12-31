@@ -3,7 +3,7 @@ package eu.bcz.micetpvp.tab;
 import org.bukkit.ChatColor;
 
 final class TabText {
-    static final String BRAND = "&b&lMicet &f&lREv2";
+    static final String BRAND = "&b&lMicet &f&lREv3";
 
     private TabText() { }
 

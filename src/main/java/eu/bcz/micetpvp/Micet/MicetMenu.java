@@ -127,7 +127,7 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
                 Arrays.asList(
                         "&3&m⇒⇒&8&m-------------------&3&m⇐⇐",
                         "",
-                        "&3» &bMicet &7- &bREv2",
+                        "&3» &bMicet &7- &bREv3",
                         "    &8• &fBestBcz",
                         MenuText.text(player, "ui.owner"),
                         "    &8• &fCeydo",

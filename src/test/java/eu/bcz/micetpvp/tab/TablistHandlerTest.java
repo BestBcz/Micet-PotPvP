@@ -680,7 +680,7 @@ public class TablistHandlerTest {
             if (modern) {
                 assertEquals(1, sent.size());
                 assertTrue(sent.get(0) instanceof WrapperPlayServerPlayerListHeaderAndFooter);
-                assertEquals("Micet REv2", client.header);
+                assertEquals("Micet REv3", client.header);
                 assertTrue(client.footer.contains("1076097032"));
                 assertFalse(client.header.contains("Your Profile"));
                 assertFalse(client.footer.contains("Your Elo"));
@@ -693,7 +693,7 @@ public class TablistHandlerTest {
                 assertEquals("Bob [Test kit]", client.text(28));
                 assertTrue(frame.text(0, 9).startsWith("\u00a7f"));
                 assertFalse(frame.text(0, 9).contains("\u00a7l"));
-                assertEquals("Micet REv2", client.text(1));
+                assertEquals("Micet REv3", client.text(1));
                 assertEquals("Micet.cc", client.text(57));
                 assertEquals("QQ群: 1076097032", client.text(59));
             }
@@ -712,7 +712,7 @@ public class TablistHandlerTest {
         set(handler, "running", true);
         handler.refresh();
         for (TabFrame frame : frames().values()) {
-            assertEquals("Micet REv2", ChatColor.stripColor(ChatColor.translateAlternateColorCodes('&', frame.header)));
+            assertEquals("Micet REv3", ChatColor.stripColor(ChatColor.translateAlternateColorCodes('&', frame.header)));
             assertEquals("Micet.cc     QQ群: 1076097032",
                     ChatColor.stripColor(ChatColor.translateAlternateColorCodes('&', frame.footer)));
             for (int x = 0; x < frame.width; x++) for (int y = 0; y < 20; y++) assertEquals("", frame.text(x, y));
