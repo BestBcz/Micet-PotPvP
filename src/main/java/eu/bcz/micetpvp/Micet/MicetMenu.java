@@ -1,5 +1,6 @@
 package eu.bcz.micetpvp.Micet;
 
+import eu.bcz.micetpvp.MicetPvPLang;
 import eu.bcz.micetpvp.event.EventScope;
 import eu.bcz.micetpvp.event.EventType;
 import eu.bcz.micetpvp.event.menu.HostEventMenu;
@@ -127,7 +128,7 @@ public class MicetMenu extends eu.revils.revilspvp.kt.menu.Menu {
                 Arrays.asList(
                         "&3&m⇒⇒&8&m-------------------&3&m⇐⇐",
                         "",
-                        "&3» &bMicet &7- &bREv3",
+                        "&3» &bMicet &7- &b" + MicetPvPLang.REVISION,
                         "    &8• &fBestBcz",
                         MenuText.text(player, "ui.owner"),
                         "    &8• &fCeydo",

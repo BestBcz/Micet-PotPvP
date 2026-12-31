@@ -1,9 +1,10 @@
 package eu.bcz.micetpvp.tab;
 
+import eu.bcz.micetpvp.MicetPvPLang;
 import org.bukkit.ChatColor;
 
 final class TabText {
-    static final String BRAND = "&b&lMicet &f&lREv3";
+    static final String BRAND = "&b&lMicet &f&l" + MicetPvPLang.REVISION;
 
     private TabText() { }
 

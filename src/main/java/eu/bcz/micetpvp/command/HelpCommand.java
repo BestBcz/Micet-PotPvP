@@ -1,14 +1,16 @@
 package eu.bcz.micetpvp.command;
 
-import com.google.common.collect.ImmutableList;
 import eu.bcz.micetpvp.MicetPvP;
-import eu.revils.revilspvp.kt.command.Command;
+import eu.bcz.micetpvp.MicetPvPLang;
 import eu.bcz.micetpvp.match.MatchHandler;
+import eu.revils.revilspvp.kt.command.Command;
 import org.bukkit.entity.Player;
 
-import java.util.List;
+import java.util.regex.Pattern;
 
 public final class HelpCommand {
+    // Existing servers keep their own messages.yml. Only refresh the Micet version label.
+    private static final Pattern FOOTER_VERSION = Pattern.compile("(?i)(Micet(?:[ -]|§[0-9a-fk-or])+)REv\\d+(?=\\s*$)");
 
     @Command(names = { "help", "?", "halp", "helpme" }, permission = "")
     public static void help(Player sender) {
@@ -22,7 +24,8 @@ public final class HelpCommand {
             MicetPvP.getInstance().getMessageConfig().getList("help.lobby").forEach(sender::sendMessage);
         }
 
-        MicetPvP.getInstance().getMessageConfig().getList("help.footer").forEach(sender::sendMessage);
+        MicetPvP.getInstance().getMessageConfig().getList("help.footer").forEach(line ->
+                sender.sendMessage(FOOTER_VERSION.matcher(line).replaceFirst("$1" + MicetPvPLang.REVISION)));
     }
 
 }

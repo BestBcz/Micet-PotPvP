@@ -15,6 +15,8 @@ import lombok.experimental.UtilityClass;
 @UtilityClass
 public final class MicetPvPLang {
 
+    public static final String REVISION = "REv3";
+
     /**
      * `&7&l» ` - Arrow used on the left side of item display names
      * Named left arrow due to its usage on the left side of items, despite the fact
