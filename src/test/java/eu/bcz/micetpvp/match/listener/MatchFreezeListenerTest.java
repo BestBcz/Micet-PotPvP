@@ -8,7 +8,12 @@ import eu.bcz.micetpvp.match.event.MatchCountdownStartEvent;
 import eu.bcz.micetpvp.match.event.MatchEndEvent;
 import eu.bcz.micetpvp.match.event.MatchStartEvent;
 import eu.bcz.micetpvp.testutil.PostMatchFixture;
+import net.minecraft.server.v1_8_R3.EntityPlayer;
+import net.minecraft.server.v1_8_R3.PlayerAbilities;
+import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer;
 import org.bukkit.entity.Player;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -19,7 +24,7 @@ import java.util.UUID;
 
 import static eu.bcz.micetpvp.testutil.MatchFixtures.*;
 import static org.junit.Assert.*;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 public class MatchFreezeListenerTest {
 
@@ -39,6 +44,46 @@ public class MatchFreezeListenerTest {
         if (f != null) {
             f.close();
         }
+    }
+
+    @Test
+    public void countdownOnlyReappliesWalkSpeedAfterItChanges() throws Exception {
+        CraftPlayer player = (CraftPlayer) f.player("Alice", 0);
+        // Exercise R3's actual speed clamp, with no live client connection.
+        EntityPlayer handle = allocate(EntityPlayer.class);
+        handle.abilities = new PlayerAbilities();
+        when(player.getHandle()).thenReturn(handle);
+        when(player.getWalkSpeed()).thenCallRealMethod();
+        doCallRealMethod().when(player).setWalkSpeed(anyFloat());
+        when(player.getFoodLevel()).thenReturn(16);
+        when(player.isSprinting()).thenReturn(true);
+        when(player.getActivePotionEffects()).thenReturn(Collections.emptyList());
+
+        float originalSpeed = player.getWalkSpeed();
+        assertTrue(freezeHandler.freeze(player));
+        assertEquals(0.0001F, player.getWalkSpeed(), 0.0F);
+        verify(player).setFoodLevel(0);
+        verify(player).setSprinting(false);
+        PotionEffect jump = new PotionEffect(PotionEffectType.JUMP, Integer.MAX_VALUE, 200);
+        verify(player).addPotionEffect(jump, true);
+
+        when(player.getFoodLevel()).thenReturn(0);
+        when(player.isSprinting()).thenReturn(false);
+        when(player.getActivePotionEffects()).thenReturn(Collections.singletonList(jump));
+        f.ticks.advance(100);
+        verify(player).setWalkSpeed(0.0F);
+
+        player.setWalkSpeed(0.3F); // A kit changed the player's movement speed.
+        f.ticks.advance(1);
+        assertEquals(0.0001F, player.getWalkSpeed(), 0.0F);
+        f.ticks.advance(20);
+        verify(player, times(2)).setWalkSpeed(0.0F);
+
+        assertTrue(freezeHandler.unfreeze(player));
+        assertEquals(originalSpeed, player.getWalkSpeed(), 0.0F);
+        verify(player).setFoodLevel(16);
+        verify(player).setSprinting(true);
+        verify(player, times(2)).removePotionEffect(PotionEffectType.JUMP);
     }
 
     @Test

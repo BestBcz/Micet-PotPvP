@@ -25,6 +25,8 @@ import java.util.UUID;
 public final class PlayerFreezeHandler implements Listener {
 
     private static final float FROZEN_WALK_SPEED = 0.0F;
+    // R3 reports this minimum after setWalkSpeed(0). Each redundant write sends abilities.
+    private static final float R3_MIN_WALK_SPEED = 0.0001F;
     private static final int FROZEN_FOOD_LEVEL = 0;
     private static final int FROZEN_JUMP_AMPLIFIER = 200;
 
@@ -123,7 +125,8 @@ public final class PlayerFreezeHandler implements Listener {
     }
 
     private void applyFrozenState(Player player, FreezeSession session) {
-        if (Float.compare(player.getWalkSpeed(), FROZEN_WALK_SPEED) != 0) {
+        float walkSpeed = player.getWalkSpeed();
+        if (walkSpeed != FROZEN_WALK_SPEED && walkSpeed != R3_MIN_WALK_SPEED) {
             player.setWalkSpeed(FROZEN_WALK_SPEED);
         }
         if (player.getFoodLevel() != FROZEN_FOOD_LEVEL) {
