@@ -55,7 +55,7 @@ MicetPvP 用后端已有的 PacketEvents 发送 1.8 隐形标记盔甲架，ViaR
 - 原有静态文字保留在 `config/HolographicDisplays/database.yml`。目录按 MicetPvP 数据目录的同级目录定位。每项沿用 `location: world, x, y, z` 和 `lines`，保留 UTF-8 文本、颜色代码和空行。默认行距 0.25 格，有旧版 `config.yml` 时读取 `space-between-lines`。插件只读这些文件。若 HolographicDisplays 本身仍启用，静态显示由该插件负责，以免重叠。
 - 内置读取器仅处理普通文字。编辑文件后运行 `/lbholo reload` 可重载旧文字和排行榜。不提供 `/hd`、动画、物品图标或 HolographicDisplays 专用变量。
 - ELO 排行榜继续使用 `config/MicetPvP/config.yml` 的 `LeaderboardHolograms.Boards`。请保留原有条目。轮换榜需要支持排位的 Kit，左右键切换时会优先处理准星对准的榜单。对局文字由游戏创建和清理，不写入数据库。
-- CaveUHC 开战后，存活玩家连续潜行超过 20 tick 时，头顶会显示跟随移动的公开昵称。仅同场能看见该玩家的其他选手和旁观者可见，站起即移除，重新潜行会重新计时。
+- CaveUHC 开战后，存活玩家连续潜行超过 20 tick 时，头顶会显示跟随移动的公开昵称。本人在第三人称视角下可见，同场能看见该玩家的其他选手和旁观者也可见。站起即移除，重新潜行会重新计时。
 - 在旧世界的 48 格内检查显示。首次加载时日志中的 `PacketEvents holograms` 计数只统计旧文字。世界名称需与服务端已加载的世界一致，稍后加载的世界也会显示对应文字。
 
 可在下方隔离联测命令中增加 `--holograms`，验证三个协议的中文旧文字、轮换榜点击、倒计时、移动、清理和重载。同时使用 `--practice` 会验证 Fireball Fight 内真实 TNT 的文字更新和销毁。

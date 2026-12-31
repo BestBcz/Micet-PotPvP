@@ -33,6 +33,7 @@ import static org.mockito.Mockito.*;
 public class CaveUhcSneakListenerTest {
     private final CaveUhcSneakListener listener = new CaveUhcSneakListener();
     private final List<PacketWrapper<?>> received = new ArrayList<>();
+    private final List<PacketWrapper<?>> self = new ArrayList<>();
     private PacketFixture packets;
     private PostMatchFixture f;
     private Player target, opponent;
@@ -52,7 +53,7 @@ public class CaveUhcSneakListenerTest {
             when(player.getWorld()).thenReturn(position.getWorld());
             when(player.getLocation()).thenAnswer(call -> position.clone());
             when(player.canSee(target)).thenReturn(true);
-            var user = PacketFixture.user(player, 47);
+            var user = PacketFixture.user(player, player == target ? 5 : 47);
             when(packets.getPlayerManager().getUser(player)).thenReturn(user);
         }
         when(target.getDisguisedName()).thenReturn("PublicName");
@@ -64,8 +65,9 @@ public class CaveUhcSneakListenerTest {
         f.playing.put(target.getUniqueId(), round);
         f.playing.put(opponent.getUniqueId(), round);
         doAnswer(call -> {
-            assertSame("Only the opponent should see this label", opponent, call.getArguments()[0]);
-            received.add((PacketWrapper<?>) call.getArguments()[1]);
+            Object viewer = call.getArguments()[0];
+            assertTrue("No labels outside the match", viewer == target || viewer == opponent);
+            (viewer == target ? self : received).add((PacketWrapper<?>) call.getArguments()[1]);
             return null;
         }).when(packets.getPlayerManager()).sendPacket(any(), any(PacketWrapper.class));
     }
@@ -100,6 +102,25 @@ public class CaveUhcSneakListenerTest {
         assertArrayEquals(new int[]{spawn.getEntityId()}, destroy.getEntityIds());
     }
 
+    @Test public void legacyPlayerSeesOwnPublicNameWithoutRevealingItToHiddenViewers() {
+        when(opponent.canSee(target)).thenReturn(false);
+        listener.onStart(new MatchStartEvent(round));
+        f.ticks.advance(20);
+        assertTrue(self.isEmpty());
+        f.ticks.advance(1);
+        var spawn = (WrapperPlayServerSpawnLivingEntity) self.get(0);
+        assertTrue(spawn.getEntityMetadata().stream()
+                .anyMatch(data -> data.getIndex() == 2 && "PublicName".equals(data.getValue())));
+        position.add(1, 0, 0);
+        f.ticks.advance(1);
+        var move = (WrapperPlayServerEntityTeleport) self.get(1);
+        assertEquals(spawn.getEntityId(), move.getEntityId());
+        listener.onToggle(new PlayerToggleSneakEvent(target, false));
+        var destroy = (WrapperPlayServerDestroyEntities) self.get(2);
+        assertArrayEquals(new int[]{spawn.getEntityId()}, destroy.getEntityIds());
+        assertTrue(received.isEmpty());
+    }
+
     @Test public void endingOrLosingParticipantStatusClearsTheName() {
         listener.onStart(new MatchStartEvent(round));
         f.ticks.advance(21);
@@ -109,6 +130,8 @@ public class CaveUhcSneakListenerTest {
         assertTrue(received.get(1) instanceof WrapperPlayServerDestroyEntities);
         f.ticks.advance(25);
         assertEquals(2, received.size());
+        assertEquals(2, self.size());
+        assertTrue(self.get(1) instanceof WrapperPlayServerDestroyEntities);
     }
 
     @Test public void matchEndRemovesLabelImmediately() {
@@ -116,6 +139,7 @@ public class CaveUhcSneakListenerTest {
         f.ticks.advance(21);
         listener.onEnd(new MatchEndEvent(round));
         assertTrue(received.get(1) instanceof WrapperPlayServerDestroyEntities);
+        assertTrue(self.get(1) instanceof WrapperPlayServerDestroyEntities);
     }
 
     @Test public void otherModesAndHiddenPlayersAreNotRevealed() throws Exception {
@@ -123,6 +147,7 @@ public class CaveUhcSneakListenerTest {
         listener.onStart(new MatchStartEvent(round));
         f.ticks.advance(30);
         assertTrue(received.isEmpty());
+        assertTrue(self.isEmpty());
         set(f.kit, "id", "CAVEUHC");
         when(opponent.canSee(target)).thenReturn(false);
         listener.onStart(new MatchStartEvent(round));

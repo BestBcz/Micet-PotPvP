@@ -105,7 +105,7 @@ public final class CaveUhcSneakListener implements Listener {
             String name = player.getDisguisedName();
             if (label == null) {
                 label = plugin.getHologramService().create(top, List.of(name),
-                        viewer -> viewer != player && matches.getMatchPlayingOrSpectating(viewer) == match
+                        viewer -> matches.getMatchPlayingOrSpectating(viewer) == match
                                 && viewer.canSee(player));
             } else {
                 label.teleport(top);
