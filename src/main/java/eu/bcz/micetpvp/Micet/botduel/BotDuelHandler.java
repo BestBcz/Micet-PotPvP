@@ -11,17 +11,15 @@ import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
-import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.permissions.PermissionAttachment;
-import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -31,10 +29,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 public class BotDuelHandler {
 
-    private static final String FF_BYPASS_PERMISSION = "fairfight.bypass";
-    private static final String VERUS_BYPASS_PERMISSION = "verus.bypass";
-    private static final String HAWK_BYPASS_RESYNC_PERMISSION = "hawk.bypassresync";
-    private static final String VERUS_FAKE_METADATA = "fake";
+    private static final String GRIM_EXEMPT_PERMISSION = "grim.exempt";
     private static final String REQUEST_TOKEN_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     private static final int REQUEST_TOKEN_LENGTH = 6;
     private static final String BOT_USERNAME_PREFIX = "_";
@@ -68,7 +63,8 @@ public class BotDuelHandler {
     private final Map<UUID, Boolean> activeBotRequeueAllowed = new ConcurrentHashMap<>();
     private final Map<UUID, UUID> botTargets = new ConcurrentHashMap<>();
     private final Map<UUID, Long> botTargetSwitchTimes = new ConcurrentHashMap<>();
-    private final Map<UUID, PermissionAttachment> botBypassAttachments = new ConcurrentHashMap<>();
+    // Login, join and quit run on the main thread. Scope permissions to the exact connection.
+    private final Map<Player, PermissionAttachment> grimExemptions = new IdentityHashMap<>();
     private BukkitTask pendingCleanupTask;
 
     private BotDuelHandler() {
@@ -754,66 +750,19 @@ public class BotDuelHandler {
     }
 
     public void grantAntiCheatBypass(Player bot) {
-        if (bot == null) {
-            return;
-        }
-
-        // Verus-fork skips injection of players marked fake, whereas its bypass permission
-        // only suppresses automatic bans and does not stop checks or setbacks.
-        bot.setMetadata(VERUS_FAKE_METADATA, new FixedMetadataValue(MicetPvP.getInstance(), true));
-        botBypassAttachments.computeIfAbsent(bot.getUniqueId(), ignored -> {
-            PermissionAttachment attachment = bot.addAttachment(MicetPvP.getInstance());
-            attachment.setPermission(FF_BYPASS_PERMISSION, true);
-            attachment.setPermission(VERUS_BYPASS_PERMISSION, true);
-            attachment.setPermission(HAWK_BYPASS_RESYNC_PERMISSION, true);
-            grantHawkCheckBypasses(attachment);
-            return attachment;
-        });
-    }
-
-    /** Hawk checks query individual nodes; Hawk does not register hawk.bypass.* as a parent. */
-    private void grantHawkCheckBypasses(PermissionAttachment attachment) {
-        Plugin hawk = Bukkit.getPluginManager().getPlugin("Hawk");
-        if (hawk == null || !hawk.isEnabled()) {
-            return;
-        }
-
-        try {
-            Object checkManager = hawk.getClass().getMethod("getCheckManager").invoke(hawk);
-            if (checkManager == null) {
-                return;
-            }
-            Method getChecks = checkManager.getClass().getMethod("getChecks");
-            for (Object check : (Iterable<?>) getChecks.invoke(checkManager)) {
-                String permission = (String) check.getClass().getMethod("getBypassPermission").invoke(check);
-                attachment.setPermission(permission, true);
-            }
-        } catch (ReflectiveOperationException | ClassCastException e) {
-            MicetPvP.getInstance().getLogger().warning("Could not grant Hawk bot bypass permissions: " + e);
-        }
+        if (bot == null) return;
+        grimExemptions.computeIfAbsent(bot, player ->
+                player.addAttachment(MicetPvP.getInstance(), GRIM_EXEMPT_PERMISSION, true));
     }
 
     public void revokeAntiCheatBypass(Player player) {
-        if (player == null) {
-            return;
-        }
-
-        player.removeMetadata(VERUS_FAKE_METADATA, MicetPvP.getInstance());
-        PermissionAttachment attachment = botBypassAttachments.remove(player.getUniqueId());
-        if (attachment != null) {
-            player.removeAttachment(attachment);
-        }
+        PermissionAttachment attachment = grimExemptions.remove(player);
+        if (attachment != null) attachment.remove();
     }
 
     public void revokeAllAntiCheatBypasses() {
-        for (Map.Entry<UUID, PermissionAttachment> entry : botBypassAttachments.entrySet()) {
-            Player player = Bukkit.getPlayer(entry.getKey());
-            if (player != null) {
-                player.removeMetadata(VERUS_FAKE_METADATA, MicetPvP.getInstance());
-                player.removeAttachment(entry.getValue());
-            }
-        }
-        botBypassAttachments.clear();
+        grimExemptions.values().forEach(PermissionAttachment::remove);
+        grimExemptions.clear();
     }
 
     public synchronized UUID getBotTarget(UUID botUuid) {

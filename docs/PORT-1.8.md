@@ -43,6 +43,7 @@ mvn -N org.apache.maven.plugins:maven-install-plugin:3.1.2:install-file "-Dfile=
 ## 运行约定
 
 - 必需插件为 packetevents、qLib、AquaCore 和 WorldEdit。不要同时加载 ProtocolLib、旧的 qLib 或内嵌第二份 PacketEvents 的 Grim。当前测试组合为 PacketEvents 2.14.1-micet-addb80e 与 Grim 2.3.74 Lite。
+- MicetPvP 只给通过登录认证的对战机器人临时授予 `grim.exempt`。登录被拒、机器人退出或插件停用时撤销。无需为普通玩家或权限组配置该权限。
 - LunarClientAPI 是可选运行依赖。它的默认 `kick-player.enabled` 为 true，会在登录数秒后踢出普通客户端。需要同时允许普通玩家和机器人时，应核对该插件的准入设置。联测仅在临时目录中将其设为 false。
 - MicetPvP 使用核心提供的 Gson。单独重定位 Jedis 及 commons-pool2，避免与 qLib 混用。重定位目录必须位于命令扫描包 `eu.bcz.micetpvp` 之外。
 - 1.7 的 60 格列表只在客户端协议一侧拦截真实名字行。原生玩家资料保留给 ViaRewind 填充实体名称和纹理。1.8 仅同步原生列表中的显示名及页眉页脚。实体隐藏仍保留列表项，完全隐身时不恢复该项。
@@ -95,6 +96,6 @@ $bot = "../MineralBot-Velocity/bot-velocity/build/libs/bot-velocity-6.7-SNAPSHOT
 python -B tools/r3-test.py --core $core --eula-agreed --velocity "$core/reference-1.8/plugins/velocity.jar" --proxy-java "$env:JAVA21_HOME/bin/java.exe" --lunar --bot $bot
 ```
 
-`--bot` 自动开启 `--practice`，先通过机器人接口请求 NODEBUFF 并检查协议 5 机器人入场和清理。可加 `--bridge ../MicetSiteBridge/build/MicetSiteBridge.jar` 验证桥接插件加载，测试时关闭网站同步。仅用 `--practice` 会跳过机器人场。两种方式都会让协议 4 的旁观者重新加入，安排协议 5 和 47 的玩家进入 NODEBUFF，检查头顶分数与普通淘汰。随后测试 BedFight、FireballFight、EmeraldRush、BlockFight 和 SkyWars 的虚空判负，再复用同一场地进行 CLASSIC。协议客户端选择 Kit 并读取分数、飞行权限、血量和重生包。临时插件驱动匹配、旁观、跨越虚空线的移动事件和认输，并监测结算传送次数。每轮都修改地形，核对房间释放与快照还原，并读取上局持有的 Block 验证旧引用。
+`--bot` 自动开启 `--practice`，先通过机器人接口请求 NODEBUFF 并检查协议 5 机器人入场和清理。开战后通过 Grim API 验证机器人已豁免，真人对手仍受检测。可加 `--bridge ../MicetSiteBridge/build/MicetSiteBridge.jar` 验证桥接插件加载，测试时关闭网站同步。仅用 `--practice` 会跳过机器人场。两种方式都会让协议 4 的旁观者重新加入，安排协议 5 和 47 的玩家进入 NODEBUFF，检查头顶分数与普通淘汰。随后测试 BedFight、FireballFight、EmeraldRush、BlockFight 和 SkyWars 的虚空判负，再复用同一场地进行 CLASSIC。协议客户端选择 Kit 并读取分数、飞行权限、血量和重生包。临时插件驱动匹配、旁观、跨越虚空线的移动事件和认输，并监测结算传送次数。每轮都修改地形，核对房间释放与快照还原，并读取上局持有的 Block 验证旧引用。
 
 临时内存服务不覆盖真实数据库的持久化、重启恢复、故障重试或历史数据清理。联测检查客户端收发的数据包，画面效果和反作弊准确率仍需实机验证。

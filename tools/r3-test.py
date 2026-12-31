@@ -286,7 +286,7 @@ def prepare_practice(plugins):
                         '-classpath', cp, '-d', directory, HERE/'PracticeFixture.java'], check=True)
         with zipfile.ZipFile(plugins/'PracticeFixture.jar', 'w') as plugin:
             plugin.writestr('plugin.yml', 'name: PracticeFixture\nmain: PracticeFixture\nversion: 1\n'
-                            'depend: [MicetPvP, packetevents]\ncommands:\n  practiceprobe: {}\n')
+                            'depend: [MicetPvP, packetevents, GrimAC]\ncommands:\n  practiceprobe: {}\n')
             for cls in directory.glob('PracticeFixture*.class'):
                 plugin.write(cls, cls.name)
 

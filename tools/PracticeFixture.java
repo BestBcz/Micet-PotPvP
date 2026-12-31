@@ -1,3 +1,4 @@
+import ac.grim.grimac.api.GrimAbstractAPI;
 import com.github.retrooper.packetevents.PacketEvents;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.bcz.micetpvp.Micet.botduel.BotDifficulty;
@@ -266,6 +267,16 @@ public final class PracticeFixture extends JavaPlugin implements Listener {
                 }
                 if (!played && round.getState() == MatchState.IN_PROGRESS) {
                     if (++activeTicks < 5) return; // allow the delayed below-name objective to initialize
+                    if (bot) {
+                        Player participant = Bukkit.getPlayer(botId);
+                        GrimAbstractAPI grim = Bukkit.getServicesManager().load(GrimAbstractAPI.class);
+                        check(grim != null, "Grim API unavailable");
+                        check(participant != null && participant.isOnline() && participant.hasPermission("grim.exempt"),
+                                "authenticated bot missing Grim exemption");
+                        check(grim.getGrimUser(botId) == null, "Grim still tracking the bot");
+                        check(!first.hasPermission("grim.exempt") && grim.getGrimUser(first.getUniqueId()) != null,
+                                "Grim must still track the human opponent");
+                    }
                     if (fireball && plugin.getConfig().contains("LeaderboardHolograms.Boards.TestGlobal")) {
                         if (activeTicks == 5) {
                             ExplosiveCombatHelper.primeTnt(round, first, arenas.getArenaWorld().getBlockAt(87, 7, 88),
