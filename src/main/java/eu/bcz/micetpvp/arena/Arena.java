@@ -1,6 +1,7 @@
 package eu.bcz.micetpvp.arena;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -9,6 +10,8 @@ import java.util.function.Predicate;
 import eu.bcz.micetpvp.MicetPvP;
 import eu.revils.revilspvp.kt.util.Callback;
 import eu.revils.revilspvp.kt.util.Cuboid;
+import net.minecraft.server.v1_8_R3.Blocks;
+import net.minecraft.server.v1_8_R3.ChunkSection;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -16,6 +19,8 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.Skull;
+import org.bukkit.craftbukkit.v1_8_R3.CraftChunk;
+import org.bukkit.craftbukkit.v1_8_R3.CraftWorld;
 import org.bukkit.craftbukkit.v1_8_R3.util.LongHash;
 
 import com.google.common.base.Preconditions;
@@ -127,67 +132,145 @@ public final class Arena {
     }
 
     private void scanLocations() {
-        // iterating the cuboid doesn't work because
-        // its iterator is broken :(
-        forEachBlock(block -> {
-            Material type = block.getType();
-
-            if (type != Material.SKULL) {
-                return;
+        World world = bounds.getWorld();
+        if (world instanceof CraftWorld) {
+            for (Block skullBlock : findSkullBlocksFast((CraftWorld) world)) {
+                processSkullBlock(skullBlock);
             }
-
-            Skull skull = (Skull) block.getState();
-            Block below = block.getRelative(BlockFace.DOWN);
-
-            Location skullLocation = block.getLocation().clone().add(0.5, 1.5, 0.5);
-            skullLocation.setYaw(AngleUtils.faceToYaw(skull.getRotation()) + 90);
-
-            switch (skull.getSkullType()) {
-                case SKELETON:
-                    spectatorSpawn = skullLocation;
-
-                    block.setType(Material.AIR);
-
-                    if (below.getType() == Material.FENCE) {
-                        below.setType(Material.AIR);
-                    }
-
-                    break;
-                case PLAYER:
-                    if (team1Spawn == null) {
-                        team1Spawn = skullLocation;
-                    } else {
-                        team2Spawn = skullLocation;
-                    }
-
-                    block.setType(Material.AIR);
-
-                    if (below.getType() == Material.FENCE) {
-                        below.setType(Material.AIR);
-                    }
-
-                    break;
-                case CREEPER:
-                    block.setType(Material.AIR);
-
-                    if (below.getType() == Material.FENCE) {
-                        below.setType(Material.AIR);
-                    }
-
-                    if (eventSpawns == null) {
-                        eventSpawns = new ArrayList<>();
-                    }
-
-                    if (!(eventSpawns.contains(skullLocation))) {
-                        eventSpawns.add(skullLocation);
-                    }
-                default:
-                    break;
-            }
-        });
+        } else {
+            // iterating the cuboid doesn't work because
+            // its iterator is broken :(
+            forEachBlock(block -> {
+                if (block.getType() == Material.SKULL) {
+                    processSkullBlock(block);
+                }
+            });
+        }
 
         Preconditions.checkNotNull(team1Spawn, "Team 1 spawn (player skull) cannot be null.");
         Preconditions.checkNotNull(team2Spawn, "Team 2 spawn (player skull) cannot be null.");
+    }
+
+    private List<Block> findSkullBlocksFast(CraftWorld world) {
+        Location start = bounds.getLowerNE();
+        Location end = bounds.getUpperSW();
+
+        int minX = start.getBlockX();
+        int maxX = end.getBlockX() - 1;
+        int minY = Math.max(0, start.getBlockY());
+        int maxY = Math.min(world.getMaxHeight() - 1, end.getBlockY() - 1);
+        int minZ = start.getBlockZ();
+        int maxZ = end.getBlockZ() - 1;
+
+        List<Block> skullBlocks = new ArrayList<>();
+        if (minX > maxX || minY > maxY || minZ > maxZ) {
+            return skullBlocks;
+        }
+
+        int minChunkX = minX >> 4;
+        int maxChunkX = maxX >> 4;
+        int minChunkZ = minZ >> 4;
+        int maxChunkZ = maxZ >> 4;
+        int minSection = minY >> 4;
+        int maxSection = maxY >> 4;
+
+        for (int cx = minChunkX; cx <= maxChunkX; cx++) {
+            int chunkMinX = cx << 4;
+            int startLocalX = Math.max(0, minX - chunkMinX);
+            int endLocalX = Math.min(15, maxX - chunkMinX);
+
+            for (int cz = minChunkZ; cz <= maxChunkZ; cz++) {
+                int chunkMinZ = cz << 4;
+                int startLocalZ = Math.max(0, minZ - chunkMinZ);
+                int endLocalZ = Math.min(15, maxZ - chunkMinZ);
+
+                Chunk bukkitChunk = world.getChunkAt(cx, cz);
+                ChunkSection[] sections = ((CraftChunk) bukkitChunk).getHandle().getSections();
+
+                for (int sy = minSection; sy <= maxSection; sy++) {
+                    ChunkSection section = sections[sy];
+                    if (section == null || section.a()) {
+                        continue;
+                    }
+
+                    int sectionMinY = sy << 4;
+                    int startY = Math.max(minY, sectionMinY);
+                    int endY = Math.min(maxY, sectionMinY + 15);
+                    char[] blockIds = section.getIdArray();
+
+                    for (int y = startY; y <= endY; y++) {
+                        int ly = y & 15;
+                        int yOffset = ly << 8;
+                        for (int lz = startLocalZ; lz <= endLocalZ; lz++) {
+                            int yzOffset = yOffset | (lz << 4);
+                            for (int lx = startLocalX; lx <= endLocalX; lx++) {
+                                if (blockIds[yzOffset | lx] != 0 && section.b(lx, ly, lz) == Blocks.SKULL) {
+                                    skullBlocks.add(bukkitChunk.getBlock(lx, y, lz));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Preserve the exact (x, y, z) traversal order used by forEachBlock so
+        // team1Spawn / team2Spawn assignment remains deterministic.
+        skullBlocks.sort(Comparator.comparingInt(Block::getX)
+                .thenComparingInt(Block::getY)
+                .thenComparingInt(Block::getZ));
+        return skullBlocks;
+    }
+
+    private void processSkullBlock(Block block) {
+        Skull skull = (Skull) block.getState();
+        Block below = block.getRelative(BlockFace.DOWN);
+
+        Location skullLocation = block.getLocation().clone().add(0.5, 1.5, 0.5);
+        skullLocation.setYaw(AngleUtils.faceToYaw(skull.getRotation()) + 90);
+
+        switch (skull.getSkullType()) {
+            case SKELETON:
+                spectatorSpawn = skullLocation;
+
+                block.setType(Material.AIR);
+
+                if (below.getType() == Material.FENCE) {
+                    below.setType(Material.AIR);
+                }
+
+                break;
+            case PLAYER:
+                if (team1Spawn == null) {
+                    team1Spawn = skullLocation;
+                } else {
+                    team2Spawn = skullLocation;
+                }
+
+                block.setType(Material.AIR);
+
+                if (below.getType() == Material.FENCE) {
+                    below.setType(Material.AIR);
+                }
+
+                break;
+            case CREEPER:
+                block.setType(Material.AIR);
+
+                if (below.getType() == Material.FENCE) {
+                    below.setType(Material.AIR);
+                }
+
+                if (eventSpawns == null) {
+                    eventSpawns = new ArrayList<>();
+                }
+
+                if (!(eventSpawns.contains(skullLocation))) {
+                    eventSpawns.add(skullLocation);
+                }
+            default:
+                break;
+        }
     }
 
     private void forEachBlock(Callback<Block> callback) {

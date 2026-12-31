@@ -3,6 +3,7 @@ package eu.bcz.micetpvp.arena;
 import com.google.common.base.Preconditions;
 
 import eu.bcz.micetpvp.event.EventType;
+import com.sk89q.worldedit.CuboidClipboard;
 import com.sk89q.worldedit.Vector;
 
 import java.io.File;
@@ -148,9 +149,9 @@ public final class ArenaSchematic {
 
     public void pasteModelArena() throws Exception {
         Vector start = getModelArenaLocation();
-        Vector size = WorldEditUtils.readSchematicSize(this);
-        WorldEditUtils.clear(getModelSlotLower(), getModelSlotUpper(size));
-        WorldEditUtils.paste(this, start);
+        CuboidClipboard clipboard = WorldEditUtils.loadSchematic(this);
+        WorldEditUtils.clear(getModelSlotLower(), getModelSlotUpper(clipboard.getSize()));
+        WorldEditUtils.paste(clipboard, start);
     }
 
     public void removeModelArena() throws Exception {

@@ -19,6 +19,7 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
+import org.bukkit.craftbukkit.v1_8_R3.CraftWorld;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.InventoryHolder;
@@ -52,8 +53,23 @@ public final class WorldEditUtils {
         return session;
     }
 
+    public static CuboidClipboard loadSchematic(ArenaSchematic schematic) throws Exception {
+        return SchematicFormat.MCEDIT.load(schematic.getSchematicFile());
+    }
+
     public static CuboidClipboard paste(ArenaSchematic schematic, Vector pasteAt) throws Exception {
-        CuboidClipboard clipboard = SchematicFormat.MCEDIT.load(schematic.getSchematicFile());
+        CuboidClipboard clipboard = loadSchematic(schematic);
+        return paste(clipboard, pasteAt);
+    }
+
+    public static CuboidClipboard paste(CuboidClipboard clipboard, Vector pasteAt) throws Exception {
+        ArenaHandler arenaHandler = MicetPvP.getInstance().getArenaHandler();
+        World arenaWorld = arenaHandler.getArenaWorld();
+        if (arenaWorld instanceof CraftWorld) {
+            FastArenaPaster.paste((CraftWorld) arenaWorld, clipboard, pasteAt);
+            return clipboard;
+        }
+
         EditSession session = newEditSession(true);
         pasteClipboard(clipboard, session, pasteAt);
         return clipboard;
@@ -102,6 +118,11 @@ public final class WorldEditUtils {
     }
 
     static void clearWorldRegion(World world, Vector lower, Vector upper) {
+        if (world instanceof CraftWorld) {
+            FastArenaPaster.clearRegion((CraftWorld) world, lower, upper);
+            return;
+        }
+
         int minX = Math.min(lower.getBlockX(), upper.getBlockX());
         int maxX = Math.max(lower.getBlockX(), upper.getBlockX());
         int minY = Math.max(0, Math.min(lower.getBlockY(), upper.getBlockY()));

@@ -17,6 +17,7 @@ import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.InventoryView;
 
 import java.util.List;
+import java.util.logging.Level;
 
 final class RemoveCopiesButton extends Button {
 
@@ -64,6 +65,10 @@ final class RemoveCopiesButton extends Button {
 
         arenaHandler.getGrid().scaleCopies(schematic, desired, () -> {
             player.sendMessage(ChatColor.GREEN + "Scaled " + schematic.getName() + " to " + desired + ".");
+        }, throwable -> {
+            MicetPvP.getInstance().getLogger().log(Level.SEVERE,
+                    "Failed to remove copies of " + schematic.getName(), throwable);
+            player.sendMessage(ChatColor.RED + "Failed to remove copies of " + schematic.getName() + ": " + throwable.getMessage());
         });
     }
 

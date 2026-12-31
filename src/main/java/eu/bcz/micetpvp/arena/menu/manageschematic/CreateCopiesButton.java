@@ -17,6 +17,7 @@ import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.InventoryView;
 
 import java.util.List;
+import java.util.logging.Level;
 
 final class CreateCopiesButton extends Button {
 
@@ -65,6 +66,10 @@ final class CreateCopiesButton extends Button {
 
             arenaHandler.getGrid().scaleCopies(schematic, desired, () -> {
                 player.sendMessage(ChatColor.GREEN + "Scaled " + schematic.getName() + " to " + desired + ".");
+            }, throwable -> {
+                MicetPvP.getInstance().getLogger().log(Level.SEVERE,
+                        "Failed to paste " + schematic.getName(), throwable);
+                player.sendMessage(ChatColor.RED + "Failed to paste " + schematic.getName() + ": " + throwable.getMessage());
             });
         } catch (Exception ex) {
             player.sendMessage(ChatColor.RED + "Failed to paste " + schematic.getName() + ": " + ex.getMessage());

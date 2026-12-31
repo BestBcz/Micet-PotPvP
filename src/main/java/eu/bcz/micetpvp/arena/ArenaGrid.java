@@ -106,6 +106,7 @@ public final class ArenaGrid {
 
             int created = 0;
             int nextCopy = 1;
+            CuboidClipboard cachedClipboard = null;
 
             @Override
             public void run() {
@@ -118,7 +119,10 @@ public final class ArenaGrid {
                 int zStart = STARTING_POINT.getBlockZ() + (GRID_SPACING_Z * copy);
 
                 try {
-                    Arena createdArena = createArena(schematic, xStart, zStart, copy);
+                    if (cachedClipboard == null) {
+                        cachedClipboard = WorldEditUtils.loadSchematic(schematic);
+                    }
+                    Arena createdArena = createArena(schematic, cachedClipboard, xStart, zStart, copy);
                     arenaHandler.registerArena(createdArena);
                 } catch (Throwable throwable) {
                     finishFailure(throwable, failureCallback);
@@ -192,9 +196,8 @@ public final class ArenaGrid {
         failureCallback.accept(throwable);
     }
 
-    private Arena createArena(ArenaSchematic schematic, int xStart, int zStart, int copy) {
+    private Arena createArena(ArenaSchematic schematic, CuboidClipboard clipboard, int xStart, int zStart, int copy) {
         Vector pasteAt = new Vector(xStart, STARTING_POINT.getY(), zStart);
-        CuboidClipboard clipboard;
 
         try {
             WorldEditUtils.clear(
@@ -205,7 +208,7 @@ public final class ArenaGrid {
                     zStart + GRID_SPACING_Z - 1
                 )
             );
-            clipboard = WorldEditUtils.paste(schematic, pasteAt);
+            WorldEditUtils.paste(clipboard, pasteAt);
         } catch (Exception ex) {
             throw new RuntimeException(ex);
         }
